@@ -42,7 +42,7 @@ public sealed class SettingsViewModelTests
         _backend.UndoCountValue = 2;
         _backend.ZsoUndoCountValue = 1;
         var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
-        .Enqueue(e.PropertyName);
+        vm.PropertyChanged += (_, e) => raised.Enqueue(e.PropertyName);
         vm.Refresh();
         await vm.ZsoRefresh;
         Pairs(vm);
