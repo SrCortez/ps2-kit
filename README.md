@@ -1,7 +1,7 @@
 # PS2 Kit
 
-> **Versão de testes (0.9.0).** Ainda não foi conferida num pendrive formatado pelo PS2 Kit nem num PS2 ou PS3 de
-> verdade. Use com um pendrive que você possa apagar.
+> **Versão de testes (0.9.0).** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de
+> verdade, mas nada foi aberto ainda num PS2 ou PS3. Use com um pendrive que você possa apagar.
 
 Programa grátis para Windows que prepara o pendrive ou o HD externo do PS2 (e o pendrive do PS3): formata para o que
 você vai usar, põe os jogos com o nome certo para o Open PS2 Loader (OPL), baixa as capas e as artes, parte a ISO para o

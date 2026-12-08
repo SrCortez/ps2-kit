@@ -2,8 +2,9 @@
 
 ## 0.9.0 — 06/12/2026 (versão de testes)
 
-**Versão de testes.** Ainda não foi conferida num pendrive formatado pelo próprio PS2 Kit nem num PS2 ou PS3 de verdade.
-Use com um pendrive que você possa apagar e conte para a gente o que não funcionou.
+**Versão de testes.** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de verdade,
+mas nada foi aberto ainda num PS2 ou PS3. Use com um pendrive que você possa apagar e avise o que não funcionar em
+<https://github.com/SrCortez/ps2-kit/issues>.
 
 Primeira versão. O PS2 Kit prepara o pendrive ou o HD externo do seu PS2 (e o pendrive do PS3) sem
 você precisar de outros programas.
