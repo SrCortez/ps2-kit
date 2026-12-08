@@ -41,8 +41,8 @@ public sealed class SettingsViewModelTests
 
         _backend.UndoCountValue = 2;
         _backend.ZsoUndoCountValue = 1;
-        var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
+        .Enqueue(e.PropertyName);
         vm.Refresh();
         await vm.ZsoRefresh;
         Pairs(vm);
@@ -486,8 +486,10 @@ public sealed class SettingsViewModelTests
         var vm = new SettingsViewModel(_backend, _dialogs);
         Assert.False(vm.NewestApps);
 
-        var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        // The count of ZSO files is read in the background and raises its own changes from another thread: a plain list
+        // lost an item now and then (seen on the build server).
+        var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
+        vm.PropertyChanged += (_, e) => raised.Enqueue(e.PropertyName);
         vm.NewestApps = true;
 
         Assert.Contains(nameof(SettingsViewModel.NewestApps), raised);
