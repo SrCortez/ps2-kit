@@ -678,7 +678,9 @@ public sealed class FormatClientTests : IDisposable
             }
             return Worker().Run(args);
         }) { Id = null };
-        Assert.Equal(new FormatOutcome.Ready(Layout(_ops.Root), NewId), await Format(launcher));
+        // Two wrong programs come first, each with its own wait: on a slow machine (the build server) the usual 5 s to the
+        // first valid contact ran out before the real one arrived.
+        Assert.Equal(new FormatOutcome.Ready(Layout(_ops.Root), NewId), await Format(launcher, connect: 60));
     }
 
     [Fact]
