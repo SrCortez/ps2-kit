@@ -1,0 +1,322 @@
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace PS2Kit.App.ViewModels;
+
+/// <summary>
+/// Main window: left navigation ("Atualizar pendrive", "Jogos", "Apps", "Formatar", "Configurações"), the chosen
+/// drive on top, and the rule that only one of the screens uses a drive at a time.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    public MainViewModel(DriveViewModel drive, GamesViewModel games, FormatViewModel format, ClientViewModel client, SettingsViewModel settings,
+        AppsViewModel apps)
+    {
+        Drive = drive;
+        Games = games;
+        FormatPage = format;
+        Client = client;
+        Settings = settings;
+        Apps = apps;
+        CurrentPage = client;
+        Games.DriveBar = drive;
+        Client.DriveBar = drive;
+        Apps.DriveBar = drive;
+        ShowClient = new RelayCommand(() => CurrentPage = Client);
+        ShowGames = new RelayCommand(() => CurrentPage = Games);
+        RefreshCurrent = new RelayCommand(() => RefreshCommandOfPage()?.Execute(null), () => RefreshCommandOfPage()?.CanExecute(null) == true);
+        AddFilesCurrent = new RelayCommand(() => Games.AddFilesCommand.Execute(null), () => IsGamesPage && Games.AddFilesCommand.CanExecute(null));
+        Drive.TargetChanged = async target =>
+        {
+            await Task.WhenAll(Games.SetDriveAsync(target), Client.SetDriveAsync(target), Apps.SetDriveAsync(target));
+            OnPropertyChanged(nameof(CurrentDriveText));
+        };
+        Games.PropertyChanged += OnGamesChanged;
+        FormatPage.DiskChanged = Drive.Forget;
+        FormatPage.PropertyChanged += OnFormatChanged;
+        Client.PropertyChanged += OnClientChanged;
+        Settings.PropertyChanged += OnSettingsChanged;
+        Apps.PropertyChanged += OnAppsChanged;
+        Client.OpenSettings = () => CurrentPage = Settings;
+        Settings.ClientBusy = () => Client.HoldsStick || Client.IsRunning;
+        Settings.LibraryChanged += () => Forget(Client.LibraryChangedAsync());
+        Settings.LibraryRenamed += () => Forget(Client.LibraryRenamedAsync());
+        Settings.Ps1Changed += () => Forget(Client.LibraryChangedAsync());
+    }
+
+    /// <summary>
+    /// How a failure of something started and not waited for is told (the program sets the error window). Without it the
+    /// failure is only recorded.
+    /// </summary>
+    public Action<Exception>? ReportUnexpected { get; set; }
+
+    /// <summary>For a task nobody waits for: its failure is reported at once, not when the garbage collector finds it.</summary>
+    private void Forget(Task task) => _ = ObserveAsync(task);
+
+    /// <summary>Waits for the task and reports its failure (never a cancellation); the task returned never fails.</summary>
+    internal async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e)
+        {
+            if (ReportUnexpected is { } report) report(e);
+            else Errors.ErrorReporter.Record(e, Strings.Error_Unexpected);
+        }
+    }
+
+    public DriveViewModel Drive { get; }
+    public GamesViewModel Games { get; }
+    public FormatViewModel FormatPage { get; }
+    public ClientViewModel Client { get; }
+    public SettingsViewModel Settings { get; }
+    public AppsViewModel Apps { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGamesPage), nameof(IsFormatPage), nameof(IsClientPage), nameof(IsAppsPage), nameof(IsSettingsPage), nameof(BusyNotice))]
+    public partial object CurrentPage { get; set; }
+
+    // Files of the library may have come or gone while another page was shown: Configurações counts them again.
+    partial void OnCurrentPageChanged(object value)
+    {
+        if (Settings is not null && ReferenceEquals(value, Settings)) Settings.Refresh();
+    }
+
+    /// <summary>Bound two-way to the navigation buttons: checking one shows its page.</summary>
+    public bool IsGamesPage
+    {
+        get => ReferenceEquals(CurrentPage, Games);
+        set { if (value) CurrentPage = Games; }
+    }
+
+    /// <summary>Opening the tab reads the stick (and looks for new versions when the setting says so).</summary>
+    public bool IsAppsPage
+    {
+        get => ReferenceEquals(CurrentPage, Apps);
+        set
+        {
+            if (!value || IsAppsPage) return;
+            CurrentPage = Apps;
+            _appsOpening = ObserveAsync(Apps.OpenedAsync());
+        }
+    }
+
+    private Task _appsOpening = Task.CompletedTask;
+
+    /// <summary>The last reading made by opening the Apps tab (tests wait for it).</summary>
+    internal Task AppsOpening => _appsOpening;
+
+    public bool IsClientPage
+    {
+        get => ReferenceEquals(CurrentPage, Client);
+        set { if (value) CurrentPage = Client; }
+    }
+
+    public bool IsSettingsPage
+    {
+        get => ReferenceEquals(CurrentPage, Settings);
+        set { if (value) CurrentPage = Settings; }
+    }
+
+    /// <summary>Opening the screen reads the disks again: the stick was probably plugged in just now.</summary>
+    public bool IsFormatPage
+    {
+        get => ReferenceEquals(CurrentPage, FormatPage);
+        set
+        {
+            if (!value || IsFormatPage) return;
+            CurrentPage = FormatPage;
+            Forget(FormatPage.RefreshAsync());
+        }
+    }
+
+    /// <summary>What holds the window open; null when nothing does. The decision is <see cref="AllowsClosing"/>.</summary>
+    public string? CloseRefusal =>
+        FormatPage.IsFormatting || Client.IsFormatting ? Strings.Main_CloseWhileFormatting
+        : FormatPage.IsTesting ? Strings.Main_CloseWhileTesting
+        : null;
+
+    /// <summary>
+    /// Whether the window may close as far as formatting and testing go. A formatting that went silent for long does not
+    /// hold the window for ever: closing asks first, and neither cancels nor kills anything.
+    /// </summary>
+    /// <param name="ask">Yes/No question; true for Yes.</param>
+    /// <param name="tell">Shows why not.</param>
+    public bool AllowsClosing(Func<string, bool> ask, Action<string> tell)
+    {
+        // The update job copying: it is saved as it goes and picks up where it stopped at the next opening.
+        if (CloseRefusal is null)
+            return (!Client.IsRunning || ask(Strings.Main_CloseWhileClientWork)) && (!Apps.IsWriting || ask(Strings.Main_CloseWhileAppsWork))
+                // What has no cancelling of its own (covers, rename, delete, leftovers, memory card; names of the library): ask.
+                // A conversion is not here: it is cancelled and waited for (CloseStopQuestion).
+                && (!Games.IsPanelBusy || Games.IsConverting || ask(Strings.Main_CloseWhileGamesWork))
+                && (!Settings.IsOrganizing || Settings.IsConvertingZso || ask(Strings.Main_CloseWhileLibraryWork));
+        if (FormatPage.SilenceText is not null)
+        {
+            if (!ask(Strings.Main_CloseWhileSilent)) return false;
+            if (FormatPage.SilenceText is not null) return true;
+            // News arrived, or it ended, while the question was open: the answer was about something else.
+        }
+        if (CloseRefusal is { } refusal) tell(refusal);
+        return false;
+    }
+
+    /// <summary>
+    /// The question for a job that closing must cancel and wait for (the copy queue, a conversion on the stick or in the
+    /// library), so that it cleans up what it left half-written; null when there is none. After a Yes: <see cref="StopForClosingAsync"/>.
+    /// </summary>
+    public string? CloseStopQuestion =>
+        Games.IsAdding ? Strings.Main_CloseWhileCopying
+        : Games.IsConverting || Settings.IsConvertingZso ? Strings.Main_CloseWhileConverting
+        : null;
+
+    /// <summary>Cancels those jobs and returns when they have really stopped (partial files removed).</summary>
+    public async Task StopForClosingAsync()
+    {
+        await Games.CancelAddingAndWaitAsync();
+        await Games.CancelConvertAndWaitAsync();
+        await Settings.CancelZsoAndWaitAsync();
+    }
+
+    /// <summary>For the other screens, which are blocked meanwhile.</summary>
+    public string? BusyNotice =>
+        FormatPage.IsBusy ? (IsFormatPage ? null : FormatPage.IsFormatting ? Strings.Main_FormattingNotice : Strings.Main_TestingNotice)
+        : Client.IsRunning && !IsClientPage ? Strings.Main_ClientNotice
+        : Apps.IsWriting && !IsAppsPage ? Strings.Main_AppsNotice
+        : Settings.IsOrganizing && !IsSettingsPage ? Strings.Main_LibraryNotice
+        : null;
+
+    /// <summary>
+    /// Why the Formatar screen is locked, for its banner (bound from <c>FormatView.xaml</c> through the window): the
+    /// reading or copy of Jogos, the conversion or organizing of the library, the update job or a panel action.
+    /// </summary>
+    public string FormatLockNotice =>
+        Games.IsUsingDrive ? Strings.Format_LockedNotice
+        : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
+        : Client.IsRunning ? Strings.Games_WaitForClient
+        : Apps.IsBusy ? Strings.Games_WaitForPanel
+        : Strings.Format_LockedNotice;
+
+    /// <summary>
+    /// When the program opens: a half-done update job opens its screen, and backups older than 1 day are offered for
+    /// cleanup ("Agora não" asks again next time).
+    /// </summary>
+    public async Task StartupAsync()
+    {
+        await Client.CheckPendingAsync();
+        if (Client.PendingText is not null) CurrentPage = Client;
+        await Client.OfferCleanupAsync();
+    }
+
+    public IRelayCommand ShowClient { get; }
+    public IRelayCommand ShowGames { get; }
+
+    /// <summary>F5: "Atualizar" of the screen in front (Jogos reads the stick again, Apps rereads the stick from the cache (never GitHub), Atualizar pendrive rereads the drive list); nothing on the other screens.</summary>
+    public IRelayCommand RefreshCurrent { get; }
+
+    /// <summary>Ctrl+O: "Escolher ISOs…" of Jogos; nothing on the other screens.</summary>
+    public IRelayCommand AddFilesCurrent { get; }
+
+    private System.Windows.Input.ICommand? RefreshCommandOfPage() =>
+        IsGamesPage ? Games.RefreshCommand : IsAppsPage ? Apps.RereadCommand : IsClientPage ? Drive.Refresh : null;
+
+    public string CurrentDriveText => Games.Target is not { } t || Drive.Selected is not { } d
+        ? Strings.Main_NoDrive
+        : string.Format(Format.PtBr, Strings.Main_DriveLine, d.Name, d.FileSystem, Format.Size(t.FreeBytes));
+
+    private void OnGamesChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(GamesViewModel.IsUsingDrive)) UpdateLocks();
+        if (e.PropertyName == nameof(GamesViewModel.Target))
+        {
+            Drive.ShowFreeSpace(Games.Target);
+            OnPropertyChanged(nameof(CurrentDriveText));
+        }
+    }
+
+    private void OnFormatChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FormatViewModel.IsBusy)) return;
+        UpdateLocks();
+        OnPropertyChanged(nameof(BusyNotice));
+    }
+
+    private void OnClientChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ClientViewModel.HoldsStick)) UpdateLocks();
+        if (e.PropertyName != nameof(ClientViewModel.IsRunning)) return;
+        UpdateLocks();
+        OnPropertyChanged(nameof(BusyNotice));
+        if (!Client.IsRunning) _gamesRefresh = RefreshGamesAfterClientAsync();
+    }
+
+    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SettingsViewModel.IsOrganizing)) return;
+        UpdateLocks();
+        OnPropertyChanged(nameof(BusyNotice));
+    }
+
+    private void OnAppsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppsViewModel.IsBusy)) UpdateLocks();
+        if (e.PropertyName == nameof(AppsViewModel.IsWriting)) OnPropertyChanged(nameof(BusyNotice));
+    }
+
+    private Task _gamesRefresh = Task.CompletedTask;
+
+    /// <summary>The last re-reading of the Jogos screen after a update job (tests wait for it).</summary>
+    internal Task GamesRefresh => _gamesRefresh;
+
+    /// <summary>
+    /// The update job changed the stick (maybe formatted it, maybe with another file system): the Jogos screen reads
+    /// it again. Only Jogos: the update screen keeps its result, so the drive is not forgotten.
+    /// </summary>
+    private async Task RefreshGamesAfterClientAsync()
+    {
+        if (Games.Target is not { } old) return;
+        try
+        {
+            var fresh = await Task.Run(() => Drive.ReadTarget(old.Root));
+            if (Client.IsRunning || !string.Equals(Games.Target?.Root, old.Root, StringComparison.OrdinalIgnoreCase)) return;
+            await Games.SetDriveAsync(fresh);
+            OnPropertyChanged(nameof(CurrentDriveText));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Jogos keeps what it had; choosing the drive on top reads it again.
+        }
+    }
+
+    private void UpdateLocks()
+    {
+        FormatPage.IsLocked = Games.IsUsingDrive || Client.IsRunning || Settings.IsOrganizing || Apps.IsBusy;
+        Games.LockedText = FormatPage.IsBusy ? null
+            : Client.IsRunning ? Strings.Games_WaitForClient
+            : Client.HoldsStick ? Strings.Drive_InUseByClient
+            : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
+            : Apps.IsBusy ? Strings.Games_WaitForPanel
+            : null;
+        Games.IsLocked = FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing || Apps.IsBusy;
+        Client.IsLocked = Games.IsUsingDrive || FormatPage.IsBusy || Settings.IsOrganizing || Apps.IsBusy;
+        // The same phrases as the Jogos tab, plus the wait for a copy or a panel action there.
+        Apps.LockedText = FormatPage.IsBusy ? null
+            : Client.IsRunning ? Strings.Games_WaitForClient
+            : Client.HoldsStick ? Strings.Drive_InUseByClient
+            : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
+            : Games.IsUsingDrive ? Strings.Games_WaitForPanel
+            : null;
+        Apps.IsLocked = Games.IsUsingDrive || FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing;
+        // The drive cannot change while games are copied or ISOs are read (Prepare reads the chosen drive), nor while a
+        // panel action writes on it (a reread would clean the .part art being downloaded), nor while the update job
+        // works on the stick or holds it (step 2 on: the reading of step 1 would go stale).
+        Drive.IsLocked = Games.IsAdding || Games.IsPreparing || Games.IsPanelBusy || FormatPage.IsBusy || Client.IsRunning
+            || Client.HoldsStick || Apps.IsBusy;
+        Drive.LockedText = Client.HoldsStick ? Strings.Drive_InUseByClient : null;
+        OnPropertyChanged(nameof(FormatLockNotice));
+    }
+}

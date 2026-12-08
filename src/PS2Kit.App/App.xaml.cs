@@ -1,0 +1,242 @@
+﻿using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using PS2Kit.App.Elevation;
+using PS2Kit.App.Errors;
+using PS2Kit.App.Progress;
+using PS2Kit.App.Services;
+using PS2Kit.App.ViewModels;
+using PS2Kit.Core.Apps;
+using PS2Kit.Core.Art;
+using PS2Kit.Core.Cache;
+using PS2Kit.Core.Capacity;
+using PS2Kit.Core.Client;
+using PS2Kit.Core.Copy;
+using PS2Kit.Core.Disks;
+using PS2Kit.Core.Formatting;
+using PS2Kit.Core.GameConfig;
+using PS2Kit.Core.Games;
+using PS2Kit.Core.Net;
+using PS2Kit.Core.Ps1;
+
+namespace PS2Kit.App;
+
+public partial class App : Application
+{
+    // Uma instância só: a leitura do pendrive limpa as partes ".part" que o próprio app grava, e uma
+    // segunda janela apagaria as partes já terminadas de uma cópia em andamento na primeira.
+    private static Mutex? _singleInstance;
+
+    /// <summary>The option that shows "Usar pasta (teste)…" in the distributed program.</summary>
+    internal const string TestFolderSwitch = "--pasta-teste";
+
+    /// <summary>
+    /// "Usar pasta (teste)…" writes on any folder of the PC, so who downloads the program does not see it: only a development
+    /// build shows it, or the program started with <see cref="TestFolderSwitch"/>.
+    /// </summary>
+    internal static bool TestFolderAllowed(IReadOnlyList<string> args, bool developmentBuild = IsDevelopmentBuild) =>
+        developmentBuild || args.Any(a => string.Equals(a, TestFolderSwitch, StringComparison.OrdinalIgnoreCase));
+
+#if DEBUG
+    private const bool IsDevelopmentBuild = true;
+#else
+    private const bool IsDevelopmentBuild = false;
+#endif
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // The elevated copy that formats one disk: no window, no message, and never the "only one copy" rule below.
+        // Off the UI thread, because the Windows storage calls do not need a window thread.
+        if (FormatWorker.ExitCodeFor(
+                e.Args,
+                args => Task.Run(() => FormatWorker.ForThisPc().Run(args)).GetAwaiter().GetResult(),
+                error => FormatWorker.LogCrash(DiskLog.Default(), e.Args, error)) is { } code)
+        {
+            Shutdown(code);
+            return;
+        }
+
+        _singleInstance = new Mutex(initiallyOwned: true, @"Local\PS2Kit.SingleInstance", out bool createdNew);
+        if (!createdNew)
+        {
+            DialogService.ShowPlain(Strings.App_AlreadyRunning);
+            Shutdown();
+            return;
+        }
+
+        base.OnStartup(e);
+        // Light colours, or the Windows High Contrast ones, and follow Windows changing it while the program runs.
+        Themes.ThemeManager.Attach(this);
+        Views.AccessKeyGuard.Register();
+        DispatcherUnhandledException += OnUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            // A plain box with no owner: this runs on whatever thread failed, where no window of ours may be touched.
+            if (args.ExceptionObject is Exception ex)
+                ReportFatal(ex, text => MessageBox.Show(text, Strings.App_Title, MessageBoxButton.OK, MessageBoxImage.Error));
+        };
+
+        var http = new HttpSource();
+        var catalog = new ArtCatalog(http);
+        var installer = new ArtInstaller(http);
+        var dialogs = new DialogService();
+        var disks = new WmiDiskCatalog();
+        var drives = new DriveService(disks);
+        var art = new ArtService(catalog, installer);
+        // One formatting client for the whole program: the update screen formats through the very instance of the
+        // Formatar screen, so what it remembers of this session (disks left in doubt) holds for both.
+        // The same list for every place that decides "may this disk be formatted?": Windows and PS2 Kit, plus the disks
+        // of the user's games folders and of the stick backups still needed. Read again on every use.
+        var dataPaths = ClientDataPaths.Default;
+        Func<ProtectedPaths> protectedPaths = () => ProtectedPaths.Current().WithUserFolders(UserDataFolders.Read(dataPaths));
+        var formatClient = new FormatClient(disks, protectedPaths);
+        Func<string, DriveType> driveType = root => new DriveInfo(root).DriveType;
+        // One title list for the whole program: the Jogos screen and the update screen share it (and its one download).
+        var titles = new SharedTitles(http);
+        // PS1 art comes from its own catalog with its own cache, so it never mixes with the PS2 art of the same code.
+        var ps1Catalog = new ArtCatalog(http, Path.Combine(AppPaths.CacheDir, "ps1"), ArtSourceConfig.LoadDefault().ForPs1());
+        var ps1Adder = new Ps1Adder(new Ps1AssetStore(http, Path.Combine(AppPaths.DataDir, "ps1")), ps1Catalog, installer);
+        var client = new ClientBackend(
+            dataPaths,
+            new ClientPorts(new WindowsVolumeReader(), new WindowsDiskOfPath(), FragmentationChecker.CountExtents,
+                new LazyGameAdder(titles, catalog, installer), new CatalogArtFiller(catalog, installer), () => DateTime.UtcNow, ps1Adder)
+            {
+                // The job shows a fixed reason instead of Windows' own text: that text goes to the error record.
+                OnHiddenError = e => ErrorReporter.Record(e, Strings.Client_ItemFailedRecord),
+            },
+            new OneReadingCatalog(disks, TimeSpan.FromSeconds(30)), protectedPaths, driveType, ClientBackend.LocalBackupRoots,
+            formatClient, async ct => await titles.GetAsync(ct),
+            // Windows' questions about the Recycle Bin belong to the main window, which does not exist yet: looked up when used.
+            new RecycleBin(() => MainWindow is { } w ? new WindowInteropHelper(w).Handle : IntPtr.Zero));
+        var vmcStore = new VmcStore(FragmentationChecker.CountExtents);
+        // The taskbar button belongs to the main window, which does not exist yet: it is looked up when a job reports.
+        var taskbar = new TaskbarProgress(() => MainWindow?.TaskbarItemInfo);
+        var main = new MainViewModel(
+            new DriveViewModel(drives, dialogs) { ShowTestFolder = TestFolderAllowed(e.Args) },
+            new GamesViewModel(new GamesBackend(titles, catalog, ps1Catalog, installer,
+                // The library comes from the update screen's own backend: one index file, one reading.
+                () => client.LoadSettings().LibraryFolder,
+                (folder, ct) => client.LoadLibraryAsync(folder, new Progress<(int Done, int Total)>(), ct),
+                new GameConfigStore(vmcStore), vmcStore), art, drives, dialogs,
+                new ArtService(ps1Catalog, installer), new OpticalDriveService(), taskbar),
+            // As long as one WMI query may take by itself: shorter would call a slow hard drive a failure.
+            new FormatViewModel(new OneReadingCatalog(disks, TimeSpan.FromSeconds(30)), protectedPaths, driveType, formatClient,
+                (root, progress, ct) => new CapacityTester(new FolderTestStore(root)).RunAsync(progress, ct), dialogs),
+            new ClientViewModel(client, art, dialogs, taskbar),
+            new SettingsViewModel(client, dialogs, taskbar: taskbar),
+            // The choice between the tested versions (the default) and the newest ones is read from the settings at each action.
+            new AppsViewModel(new AppsBackend(new AppCenter(http, Path.Combine(AppPaths.CacheDir, "apps"), () => DateTimeOffset.UtcNow,
+                    newest: () => client.LoadSettings().NewestApps)),
+                dialogs, () => client.LoadSettings().ChecksAppsOnOpen(), taskbar));
+
+        // What a screen starts and does not wait for reports its failure at once, on the screen thread.
+        main.ReportUnexpected = ShowUnexpected;
+        var window = new MainWindow { DataContext = main };
+        MainWindow = window;
+        window.Show();
+        main.Drive.Refresh.Execute(null);
+        // A half-done update job and the old backups are looked at once the window is up. Fire and forget on purpose:
+        // the program opens whatever happens in there.
+        _ = RunStartupAsync(main.StartupAsync, ShowUnexpected);
+    }
+
+    /// <summary>
+    /// Runs what the program does after its window is shown, and never lets it end the program: an unexpected failure
+    /// is reported the way every other unexpected error is (the friendly message), and the program carries on.
+    /// </summary>
+    internal static async Task RunStartupAsync(Func<Task> startup, Action<Exception> report)
+    {
+        try
+        {
+            await startup();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            report(e);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_singleInstance is not null)
+        {
+            try { _singleInstance.ReleaseMutex(); } catch (ApplicationException) { }
+            _singleInstance.Dispose();
+        }
+        base.OnExit(e);
+    }
+
+    private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        ShowUnexpected(e.Exception);
+        e.Handled = true;
+    }
+
+    /// <summary>A background task failed and nobody awaited it: same friendly message, shown on the UI thread.</summary>
+    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        var error = e.Exception.InnerExceptions.Count == 1 ? e.Exception.InnerExceptions[0] : e.Exception;
+        LogOnly(error);
+        e.SetObserved();
+        Dispatcher.BeginInvoke(() => ShowUnexpected(error));
+    }
+
+    /// <summary>The Jogos screen's way of adding games, built when the update job first adds one.</summary>
+    private sealed class LazyGameAdder(SharedTitles titles, ArtCatalog catalog, ArtInstaller installer) : IGameAdder
+    {
+        private async Task<AddGamesAdder> AdderAsync(CancellationToken ct) =>
+            new(new AddGamesService(await titles.GetAsync(ct).ConfigureAwait(false), catalog, installer, new GameCopier()));
+
+        public async Task<IReadOnlyList<PendingGame>> PrepareAsync(IReadOnlyList<string> isoPaths, DriveTarget target,
+            IReadOnlyDictionary<string, string>? titles, CancellationToken ct) =>
+            await (await AdderAsync(ct).ConfigureAwait(false)).PrepareAsync(isoPaths, target, titles, ct).ConfigureAwait(false);
+
+        public async Task<GameAddResult> AddAsync(PendingGame game, DriveTarget target, IProgress<CopyProgress> progress, CancellationToken ct) =>
+            await (await AdderAsync(ct).ConfigureAwait(false)).AddAsync(game, target, progress, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Records the error and shows the one error window; never throws, whatever goes wrong while showing.</summary>
+    internal static void ShowUnexpected(Exception error) => Report(error, () => new DialogService(), () => ErrorLog.Default);
+
+    /// <summary>The log and the window are built inside the guard too: even they may throw, and this runs in the exception handlers.</summary>
+    internal static void Report(Exception error, Func<IDialogService> dialogs, Func<ErrorLog> log, Action<string>? lastResort = null)
+    {
+        try
+        {
+            var info = ErrorText.For(error, Strings.Error_Unexpected);
+            try { log().Write(info, error); }
+            catch (Exception) { /* the record is best effort */ }
+            dialogs().ShowError(info);
+        }
+        catch (Exception)
+        {
+            // The error window itself failed: the plain box is the last resort, and it must not throw either.
+            try
+            {
+                var text = Strings.Error_Unexpected + Environment.NewLine + Environment.NewLine + Strings.Error_DoUnknown;
+                if (lastResort is not null) lastResort(text);
+                else DialogService.ShowPlain(text, isError: true);
+            }
+            catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// A failure outside the screen thread that Windows is about to end the program for: the record first, then one plain
+    /// sentence, so that the window does not just vanish. Never throws.
+    /// </summary>
+    internal static void ReportFatal(Exception error, Action<string> show)
+    {
+        LogOnly(error);
+        try { show(Strings.Error_Fatal); }
+        catch (Exception) { /* nothing else can be done: the program is ending */ }
+    }
+
+    /// <summary>Log only, never throws: used where no window can be shown (any thread, program already ending).</summary>
+    internal static void LogOnly(Exception error)
+    {
+        try { ErrorLog.Default.Write(ErrorText.For(error, Strings.Error_Unexpected), error); }
+        catch (Exception) { }
+    }
+}

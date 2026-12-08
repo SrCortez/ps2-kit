@@ -1,0 +1,56 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\PS2Kit.Core\PS2Kit.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyTitle>PS2 Kit</AssemblyTitle>
+    <Product>PS2 Kit</Product>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <!-- The elevated copy must not load code named by an environment variable. See docs/formatacao.md. -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <!-- Gerado por tools/IconMaker a partir de Assets/IconDrawing.xaml. -->
+    <ApplicationIcon>Assets\ps2kit.ico</ApplicationIcon>
+    <!-- DPI per monitor (PerMonitorV2): without it the screen is stretched and blurred at 125-150%. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\ps2kit.ico" />
+  </ItemGroup>
+
+  <!-- WPF trims the implicit usings (System.IO clashes with System.Windows.Shapes.Path); the App never imports Shapes. -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+
+  <!-- The distributed licenses file travels inside the program too: the About section shows the same text. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\portatil\LICENCAS.txt" LogicalName="PS2Kit.App.LICENCAS.txt" />
+  </ItemGroup>
+
+  <!-- pt-BR texts shown by the ViewModels; the class is generated at build time (no designer file to keep in sync). -->
+  <ItemGroup>
+    <EmbeddedResource Update="Strings.resx" StronglyTypedLanguage="CSharp" StronglyTypedClassName="Strings"
+                      StronglyTypedNamespace="PS2Kit.App" StronglyTypedFileName="$(IntermediateOutputPath)Strings.Designer.cs"
+                      PublicClass="true" />
+  </ItemGroup>
+
+  <!-- WPF compiles a temporary assembly for the XAML before the normal resource step: generate Strings first. -->
+  <Target Name="GenerateStringsBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="PrepareResourceNames;ResGen" />
+  <ItemGroup Condition="'$(_TargetAssemblyProjectName)' != ''">
+    <Compile Include="$(IntermediateOutputPath)Strings.Designer.cs" />
+  </ItemGroup>
+
+</Project>

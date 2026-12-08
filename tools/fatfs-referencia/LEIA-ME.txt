@@ -1,0 +1,52 @@
+FATFS DE REFERÊNCIA
+===================
+
+Serve para uma coisa só: gerar, com a FatFs ORIGINAL em C, os bytes que o nosso código em C# tem que repetir.
+Nada desta pasta vai dentro do programa publicado.
+
+O QUE TEM AQUI
+  fonte\               ff.c, ff.h, ffconf.h, diskio.h e LICENSE.txt, sem nenhuma alteração.
+  fatfs_ref.c          programa mínimo nosso: faz a FatFs formatar um arquivo novo e imprime o que ela gravou.
+  gerar-fixtures.ps1   confere os SHA-256 da fonte, compila e gera as fixtures dos testes.
+
+DE ONDE VEIO A FONTE
+  Autor: ChaN (elm-chan.org). A cópia NÃO veio do site do autor: veio do espelho github.com/abbrev/fatfs,
+  commit ab992fcf2926b8a1ee3f0a8f9cefb6584174100d, baixada em 02/12/2026. O cabeçalho do ff.c diz
+  "R0.16 w/patch 2"; o histórico do espelho já inclui o commit "R0.16 patch 3" (10/07/2026).
+  SHA-256:
+    ff.c         ebe1f68592b3f51a9ee92dba97b5a0512fa61c48989b169fbe19e6071ffd6646
+    ff.h         42920ae4d6080bfc2a72d92a9969b5e94eeaff070e5e71d90da9ab6d7d8e158e
+    ffconf.h     202a7321066873fb3fa8c6ca83eba2b5964a091c366962f87ebd86332652430a
+    diskio.h     1c2b29f53e061c55d43b2e412c3a61320b2621bac7561a05e275514baa44785a
+    LICENSE.txt  2576183a3e1c2d2f4b3628a7ef93c2f937879698abdd6d554dd718e79062e079
+  O .gitattributes da pasta fonte impede o git de trocar o fim de linha (mudaria o SHA-256).
+
+COMO RODAR
+  Precisa do Visual Studio Build Tools com C++ (o script acha sozinho pelo vswhere). Sem administrador.
+    powershell -ExecutionPolicy Bypass -File tools\fatfs-referencia\gerar-fixtures.ps1
+  Com -Destino <pasta> ele grava em outro lugar, para comparar com o que está no repositório.
+  A mensagem "'vswhere.exe' não é reconhecido" que aparece vem do vcvars64.bat e não atrapalha.
+
+SEGURANÇA
+  Só arquivo. O programa recusa caminho que começa com barra (\\.\PhysicalDrive, \\.\X:), só cria arquivo novo
+  (CREATE_NEW) e o arquivo some ao fechar. Ele é marcado como esparso ANTES de ganhar tamanho; se não der, para.
+  Os zeros das FATs ocupam espaço de verdade: até cerca de 520 MB no caso de 2047 GiB.
+
+OPÇÕES DA FATFS
+  Só na cópia temporária do ffconf.h: FF_USE_MKFS 1, FF_USE_LABEL 1, FF_CODE_PAGE 437, FF_MULTI_PARTITION 1.
+  O resto é o padrão (setor de 512, FF_LBA64 0, sem exFAT). Chamada: FM_FAT32 | FM_SFD, n_fat 2, align = cluster.
+
+POR QUE FF_MULTI_PARTITION
+  Num volume sem tabela (SFD) a FatFs grava 0 no campo HiddSec, e a nossa partição começa no setor 2048. O
+  fatfs_ref grava antes um MBR com uma partição no setor pedido e liga a unidade a ela (VolToPart = {0, 1}).
+  Assim é a própria f_mkfs que lê o início da partição e preenche o HiddSec. Nesse caminho o FM_SFD não muda nada.
+
+DATA E NÚMERO DE SÉRIE
+  get_fattime devolve sempre 01/01/2026 00:00. A FatFs soma a data com o tamanho para fazer o número de série; ele
+  vai anotado na fixture e o teste passa o mesmo número ao código em C#.
+
+FORMATO DAS FIXTURES (tests\PS2Kit.Core.Tests\Formatting\Fixtures)
+  fatfs-<tamanho>.txt  cabeçalho e, para cada setor que não é todo zero, as linhas de 16 bytes que não são zero
+                       (posição em hexa e bytes). O número do setor conta do início da partição.
+  fatfs-layouts.txt    uma linha por tamanho: setores, ocultos, bytes por cluster, reservados, setores de cada FAT,
+                       clusters; ou RECUSADO e o código de erro da FatFs. Feito na memória, sem arquivo.

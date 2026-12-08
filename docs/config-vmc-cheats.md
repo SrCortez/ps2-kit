@@ -1,0 +1,131 @@
+# Configurar jogo, memory card virtual e cheats
+
+Para quem usa o PS2 Kit. Na aba **Jogos**, escolha um jogo de PS2 da lista "No pendrive" e
+use os botões **Configurar…** e **Cheats…**. As duas janelas gravam nos arquivos que o OPL já lê, dentro do pendrive; o
+PS2 Kit não precisa estar aberto para o OPL usar.
+
+Formatos conferidos no código do OPL:
+`docs/formato-cfg-vmc-cht.md`.
+
+## Quando usar
+
+- O jogo trava ou não abre no OPL: ligue um **modo de compatibilidade** (um de cada vez).
+- O jogo precisa de um **memory card só dele** (ou você não quer misturar os saves): crie um memory card virtual.
+- Quer **cheats** (vida infinita etc.): monte a lista na janela Cheats.
+
+Jogo de PS1 e jogo sem código não têm essas janelas (o OPL não guarda configuração nem cheats para eles); o botão fica
+desligado e diz por quê. As colunas **Config** e **Cheats** da lista mostram Sim ou Não (PS1 mostra "—").
+
+## Configurar…
+
+A configuração do jogo fica em `CFG\<CÓDIGO>.cfg` no pendrive. O que você muda na janela só vale depois de **Salvar**;
+**Cancelar** não grava nada. **Remover configuração** apaga o arquivo do jogo (o memory card e as cheats dele continuam
+no pendrive) e pergunta antes.
+
+### Compatibilidade
+
+Seis modos, com o nome que o OPL usa. **Ligue só se o jogo travar ou não abrir**, um de cada vez, e teste:
+
+| Modo | O que faz, em palavras simples |
+|---|---|
+| 1 – Leitura precisa | lê o disco com mais cuidado; use se o jogo travar ou falhar ao carregar |
+| 2 – Leitura síncrona | lê passo a passo, mais devagar e mais seguro |
+| 3 – Desligar ganchos do sistema | não deixa o jogo mexer nas funções do console; use se travar logo ao abrir |
+| 4 – Pular vídeos | pula os vídeos; use se o jogo travar num vídeo |
+| 5 – Simular DVD de duas camadas | faz o jogo achar que o disco tem duas camadas; use se travar no meio |
+| 6 – Desligar a volta ao menu pelo controle (IGR) | desliga o atalho do controle que volta ao menu |
+
+Quando você salva, o PS2 Kit marca a configuração como "ajustada por você". Assim a atualização de compatibilidade do
+OPL não sobrescreve o que você escolheu. No OPL o jogo passa a mostrar "Customized".
+
+### Memory card virtual (VMC)
+
+É um arquivo `VMC\<nome>.bin` que o OPL usa como se fosse um memory card. Cada jogo tem dois slots; cada slot pode ficar
+em **Não usar**, ou em **Usar** um cartão da lista. Um mesmo cartão pode servir a vários jogos, mas os **dois slots do
+mesmo jogo não podem ser o mesmo cartão** (a janela avisa e não deixa salvar).
+
+- **Criar novo:** escreva o nome (o padrão é `<CÓDIGO>_0` para o slot 1 e `<CÓDIGO>_1` para o slot 2, até 31 letras),
+  escolha 8, 16, 32 ou 64 MB e clique em **Criar**. **8 MB bastam** para quase todos os jogos; os maiores só gastam espaço.
+- O cartão criado já vem formatado. O PS2 Kit demora um pouco, porque grava o arquivo inteiro.
+- **Use FAT32 e um pendrive sem fragmentação.** O OPL só usa o VMC se o arquivo estiver inteiro num pedaço só (contíguo). O PS2 Kit
+  confere depois de criar; se o pendrive estiver fragmentado, ele apaga o arquivo e diz para liberar espaço ou formatar o
+  pendrive. Na lista, cartões fragmentados ou que não são memory card aparecem cinza, com o motivo, e não dá para escolher.
+- **exFAT:** a janela avisa que o memory card virtual pode não funcionar. Se o OPL reclamar, use um pendrive em FAT32.
+- No PS2, ao abrir o jogo, se o arquivo do VMC não existir o OPL pergunta se segue com o memory card de verdade.
+
+### Vídeo (GSM)
+
+Três escolhas: seguir a configuração geral do OPL, **forçar um modo de vídeo** (modo, deslocamento X e Y de -100 a 100 e
+"Corrigir FIELD") ou **desligar o GSM só neste jogo**.
+
+### Cheats
+
+Liga ou desliga as cheats do jogo, e escolhe se **todas** valem ou se você **escolhe no PS2** antes de jogar (nesse
+modo só a Mastercode fica ligada até você marcar as outras). Mostra quantas cheats o arquivo tem. **Editar cheats…** fecha
+esta janela **sem salvar** (o que você mudou aqui se perde) e abre o editor de cheats do mesmo jogo.
+
+### Informações
+
+Gênero, lançamento, desenvolvedora e descrição: aparecem no tema do OPL que mostra essas informações.
+
+### O que o PS2 Kit mantém sem mostrar
+
+Se o arquivo tiver outras chaves (modo DMA, DNAS, ELF alternativo, PADEMU, macros de controle, OSD), o PS2 Kit **mantém**
+como estão ao salvar, só não oferece para mudar.
+
+## Cheats…
+
+As cheats ficam em `CHT\<CÓDIGO>.cht`. Na janela, à esquerda a lista; à direita o nome e os códigos da cheat escolhida,
+**um código por linha**, como `201F9A54 000003E7` (16 dígitos de 0 a 9 e A a F; os espaços tanto faz).
+
+- **Só códigos sem criptografia (RAW).** O OPL não decifra códigos de CodeBreaker ou Action Replay: eles precisam ser
+  convertidos antes (o PS2 Kit não converte).
+- **+ Nova** cria uma cheat no fim; **Apagar** tira a escolhida; **↑** e **↓** mudam a ordem.
+- **Mastercode:** uma cheat chamada "Mastercode", "Master Code" ou "Enable Code (Must Be On)" é o código que fica sempre
+  ligado. O PS2 Kit grava a Mastercode **primeiro** no arquivo, onde o OPL espera.
+- **Colar texto…** abre uma caixa embaixo da lista: cole o texto (o nome da cheat numa linha e os códigos nas linhas de
+  baixo) e clique em **Usar este texto**. **Importar arquivo…** faz o mesmo com um arquivo `.cht` ou `.txt` (até 1 MB).
+  Se a lista já tem cheats, o programa pergunta: **Sim** troca a lista pelas novas; **Não** junta as novas ao fim.
+  Linhas que não viraram cheat (um nome sem código embaixo, por exemplo) são contadas: "N linhas não viraram cheat."
+- Comentários com `#` ou `//` são cortados, como no OPL.
+- Mais de 255 linhas de código no total **não bloqueia** o Salvar: o limite de 255 do OPL vale para os códigos ligados, e no modo
+  "Escolher no PS2" o arquivo pode ter mais. O editor só avisa: "Este arquivo tem mais de 255 linhas de código. No PS2, use
+  \"Escolher no PS2\" e ligue só parte das cheats."
+- **Antes de salvar** o programa confere e mostra, em vermelho acima do **Salvar**, o que está errado e o que fazer: nome
+  vazio; nome com `#` ou `//`, com quebra de linha, parecido com um código ou com mais de 128 letras; cheat sem código;
+  código que não tem 16 dígitos; mais de 250 cheats. Com problema, **Salvar** fica
+  desligado.
+- Ao salvar uma lista com cheats, se o jogo ainda não está com as cheats ligadas, o programa pergunta **"Ligar as cheats
+  deste jogo no OPL?"**. Com Sim, liga no modo "Escolher no PS2" e não mexe no resto da configuração.
+- **Lista vazia** com arquivo já existente: pergunta antes de apagar o `.cht`.
+
+## Configurações antigas
+
+Se o pendrive tem jogos com configuração gravada por um OPL antigo, aparece no alto da lista a linha **"N jogos têm
+configuração de OPL antigo."** com o botão **Atualizar**. Ele mostra a lista dos jogos, pede confirmação, converte todos e
+diz quantos mudou. O que muda: o "pular vídeos" antigo vira o modo 4, a chave `$CallbackTimer` sai e os bits dos modos que
+o OPL novo não usa são limpos. Ao salvar um jogo pela janela Configurar, a conversão também é aplicada a ele.
+
+## O que fica de fora
+
+- **Jogos de PS1:** o OPL não tem configuração nem cheats para eles; o formato do POPStarter não foi conferido.
+- **CFG-DEV:** essa pasta não existe no OPL (é coisa do OPL Manager).
+- **Configuração geral** (`conf_game.cfg`): o programa só mexe nas configurações **por jogo**.
+- **Baixar cheats da internet** (não há base com licença conferida) e **decifrar** CodeBreaker ou Action Replay.
+
+## Testes no PS2 (ainda por fazer)
+
+Nada daqui foi conferido num PS2 de verdade; os testes automáticos só mexem em pastas de teste. Roteiro:
+
+1. **Modo de compatibilidade.** Num jogo qualquer, ligue o **Modo 1** em Configurar…, salve, ponha o pendrive no PS2 e
+   abra o OPL. O jogo deve mostrar **"Customized"** (configuração personalizada) e o modo ligado nas opções do jogo.
+2. **Memory card virtual.** Crie um memory card de **8 MB** para um jogo, salve a configuração, abra o jogo no PS2, grave
+   um save e saia. Abra o jogo de novo e confira que o save voltou. Confira também que, no pendrive, o arquivo
+   `VMC\<nome>.bin` existe e tem 8 MB.
+3. **Cheats.** Monte um `.cht` com uma **Mastercode** e uma cheat de verdade (vida infinita, por exemplo), salve e aceite
+   "Ligar as cheats deste jogo no OPL?". No PS2, abra o jogo: o OPL deve mostrar a lista das cheats para você
+   **escolher** (modo "Escolher no PS2"). Ligue a cheat e confira o efeito no jogo.
+4. **exFAT.** Repita os três testes num pendrive em **exFAT** e anote o que mudar (em especial o memory card virtual, que
+   o programa avisa que pode não funcionar).
+5. **Olhar as janelas.** Nenhum teste automático abre as janelas Configurar e Cheats com o visual real: abra as duas,
+   mude de tamanho, e confira textos e botões.

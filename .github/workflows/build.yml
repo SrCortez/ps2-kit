@@ -1,0 +1,24 @@
+name: Compilar e testar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar (aviso é erro)
+        run: dotnet build -warnaserror
+      # Os testes não tocam disco físico nem rede. Os que formatam VHD ficam ignorados (pedem administrador e uma
+      # variável de ambiente que este fluxo nunca define).
+      - name: Testar
+        run: dotnet test --no-build

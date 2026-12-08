@@ -1,0 +1,40 @@
+{
+  "Assets": [
+    {
+      "Name": "POPSTARTER.ELF",
+      "What": "POPStarter (abre jogos de PS1)",
+      "Owner": "ConzZah (fãs do POPStarter)",
+      "License": "licença não conferida",
+      "Url": "https://raw.githubusercontent.com/ConzZah/POPSicle/main/POPSTARTER.ELF",
+      "Sha256": "734C813E8E8EC2C6729EC5E15DD46AB696E90DEEADE8D0B2CA3AD03782781AA1",
+      "Size": 167700
+    },
+    {
+      "Name": "POPS_IOX.PAK",
+      "What": "POPS, o emulador de PS1 do PS2",
+      "Owner": "Sony",
+      "License": "arquivo da Sony, baixado da fonte e nunca embutido",
+      "Url": "https://raw.githubusercontent.com/AnimMouse/POPS-binaries/main/POPS_IOX.PAK",
+      "Sha256": "9FA120429A73B632029B4F0FD554CD45C1E770F8EC020ECC3120B38A2B983E6E",
+      "Size": 938168
+    },
+    {
+      "Name": "usbd.irx",
+      "What": "driver de USB dos jogos de PS1",
+      "Owner": "Projeto PS2SDK/ps2dev (espelho de IceWeedo)",
+      "License": "licença não conferida",
+      "Url": "https://raw.githubusercontent.com/IceWeedo/PS2BBL-OpenTuna-Update-Pack/HEAD/MC/POPSTARTER/usbd.irx",
+      "Sha256": "5EA4818BA1CF5207F6D7CADB4C13B5AFA88C37C260750C21155B079A8C18F369",
+      "Size": 48500
+    },
+    {
+      "Name": "usbhdfsd.irx",
+      "What": "driver de pendrive dos jogos de PS1",
+      "Owner": "Projeto PS2SDK/ps2dev (espelho de IceWeedo)",
+      "License": "licença não conferida",
+      "Url": "https://raw.githubusercontent.com/IceWeedo/PS2BBL-OpenTuna-Update-Pack/HEAD/MC/POPSTARTER/usbhdfsd.irx",
+      "Sha256": "70A369E47745E7F995FA771EDBBFED086727B759FBA915A7070C0FBCF061DD34",
+      "Size": 34508
+    }
+  ]
+}

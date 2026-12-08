@@ -1,0 +1,65 @@
+<UserControl x:Class="PS2Kit.App.Views.DriveBarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PS2Kit.App">
+    <!-- The drive box on top of Jogos and Atualizar pendrive. DataContext: the shared DriveViewModel. Only reads the
+         drives: nothing is formatted or written here. -->
+    <StackPanel Margin="0,0,0,16">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Text="{x:Static app:Strings.Drive_Label}" Foreground="{DynamicResource BrushTextMuted}"
+                       VerticalAlignment="Center" Margin="0,0,8,0" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                <Button Content="{x:Static app:Strings.Drive_RefreshList}" Command="{Binding Refresh}" Margin="0,0,8,0" />
+                <Button Content="{x:Static app:Strings.Drive_UseFolder}" Command="{Binding UseFolderCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding ShowTestFolder, Converter={StaticResource BoolToVisible}}"
+                        ToolTip="{x:Static app:Strings.Drive_UseFolderTip}" />
+                <Button Content="{x:Static app:Strings.Drive_OpenInExplorer}" Command="{Binding OpenInExplorerCommand}"
+                        ToolTip="{x:Static app:Strings.Drive_OpenInExplorerTip}" />
+            </StackPanel>
+            <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding Selected}" MinWidth="260" Padding="8,6"
+                      IsEnabled="{Binding IsLocked, Converter={StaticResource InvertBool}}"
+                      AutomationProperties.Name="{x:Static app:Strings.Drive_Label}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Details}" Style="{StaticResource Muted}" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </DockPanel>
+
+        <TextBlock Text="{x:Static app:Strings.Drive_Searching}" Style="{StaticResource Muted}" Margin="0,8,0,0"
+                   Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
+
+        <!-- Why the box is off (another screen holds the stick). -->
+        <TextBlock Text="{Binding LockedText, NotifyOnTargetUpdated=True}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding LockedText, Converter={StaticResource NullToCollapsed}}" />
+
+        <Border Style="{StaticResource WarningBanner}" Margin="0,10,0,0"
+                Visibility="{Binding Message, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="{Binding Message, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
+        <!-- One orientation per screen: a screen whose own list already says "Escolha o pendrive…" turns this one off (ShowPickHint). -->
+        <TextBlock Text="{x:Static app:Strings.Drive_PickHint}" Margin="0,8,0,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Selected}" Value="{x:Null}" />
+                                <Condition Binding="{Binding ShowPickHint, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </StackPanel>
+</UserControl>

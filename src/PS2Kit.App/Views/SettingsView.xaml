@@ -1,0 +1,147 @@
+<UserControl x:Class="PS2Kit.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:PS2Kit.App.Views"
+             xmlns:app="clr-namespace:PS2Kit.App">
+    <UserControl.Resources>
+        <DataTemplate x:Key="CreditTemplate">
+            <StackPanel Margin="0,0,0,6">
+                <TextBlock Text="{Binding What}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock Text="{x:Static app:Strings.Settings_Title}" Style="{StaticResource PageTitle}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="0,0,10,0">
+                <TextBlock Text="{x:Static app:Strings.Settings_LibraryTitle}" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static app:Strings.Settings_LibraryHint}" Style="{StaticResource Muted}" Margin="0,0,0,12" />
+                        <TextBlock Text="{Binding LibraryFolder}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Visibility="{Binding LibraryFolder, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{x:Static app:Strings.Settings_LibraryNone}" Margin="0,0,0,12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LibraryFolder}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Content="{x:Static app:Strings.Settings_Choose}" Command="{Binding ChooseLibraryCommand}" HorizontalAlignment="Left"
+                                views:DisabledReason.Text="{Binding ChooseLibraryDisabledReason}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="{x:Static app:Strings.Settings_OrganizeButton}" Command="{Binding OrganizeLibraryCommand}"
+                                    views:DisabledReason.Text="{Binding OrganizeDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Settings_UndoButton}" Command="{Binding UndoLibraryCommand}" Margin="8,0,0,0"
+                                    views:DisabledReason.Text="{Binding UndoDisabledReason}" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="{x:Static app:Strings.Settings_ConvertZsoButton}" Command="{Binding ConvertZsoCommand}" Margin="0,0,8,0"
+                                    views:DisabledReason.Text="{Binding ZsoDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Settings_UndoZsoButton}" Command="{Binding UndoZsoCommand}"
+                                    views:DisabledReason.Text="{Binding UndoZsoDisabledReason}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ZsoCountText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding ZsoCountText, Converter={StaticResource NullToCollapsed}}" />
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
+                                Visibility="{Binding ZsoLeftoversText, Converter={StaticResource NullToCollapsed}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Settings_DeleteZsoLeftoversButton}"
+                                        Command="{Binding DeleteZsoLeftoversCommand}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        views:DisabledReason.Text="{Binding DeleteZsoLeftoversDisabledReason}" />
+                                <TextBlock Text="{Binding ZsoLeftoversText}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <views:ProgressPanel Margin="0,10,0,0" Visibility="{Binding IsConvertingZso, Converter={StaticResource BoolToVisible}}"
+                                             Title="{Binding ZsoProgressTitle}" Value="{Binding ZsoProgressValue}" Maximum="100"
+                                             Detail="{Binding ZsoProgressDetail}" Remaining="{Binding ZsoProgressRemaining}"
+                                             CancelCommand="{Binding CancelZsoCommand}" />
+                        <TextBlock Text="{Binding OrganizeMessage, NotifyOnTargetUpdated=True}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding OrganizeMessage, Converter={StaticResource NullToCollapsed}}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{x:Static app:Strings.Settings_Ps1Title}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static app:Strings.Settings_Ps1Hint}" Style="{StaticResource Muted}" Margin="0,0,0,12" />
+                        <TextBlock Text="{Binding Ps1Folder}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Visibility="{Binding Ps1Folder, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{x:Static app:Strings.Settings_Ps1None}" Margin="0,0,0,12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Ps1Folder}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{x:Static app:Strings.Settings_ChoosePs1}" Command="{Binding ChoosePs1Command}" />
+                            <Button Content="{x:Static app:Strings.Settings_ClearPs1}" Command="{Binding ClearPs1Command}" Margin="8,0,0,0"
+                                    Visibility="{Binding Ps1Folder, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{x:Static app:Strings.Settings_AppsTitle}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox IsChecked="{Binding NewestApps}">
+                            <TextBlock Text="{x:Static app:Strings.Settings_NewestApps}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="{x:Static app:Strings.Settings_NewestAppsHint}" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Margin="0,4,0,10" />
+                        <!-- With the tested versions there is nothing to look for when the tab opens: the box only counts with the newest. -->
+                        <CheckBox Content="{x:Static app:Strings.Settings_CheckAppUpdates}" IsChecked="{Binding CheckAppUpdates}"
+                                  IsEnabled="{Binding NewestApps}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{x:Static app:Strings.About_Title}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ProgramName}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding VersionText}" />
+                        <TextBlock Text="{x:Static app:Strings.About_Free}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{x:Static app:Strings.About_License}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding ProjectPageText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,12" />
+
+                        <TextBlock Text="{x:Static app:Strings.About_DownloadedTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding DownloadedCredits}" ItemTemplate="{StaticResource CreditTemplate}" Focusable="False" Margin="0,0,0,12"
+                                      AutomationProperties.Name="{x:Static app:Strings.About_DownloadedTitle}" />
+
+                        <TextBlock Text="{x:Static app:Strings.About_BundledTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding BundledCredits}" ItemTemplate="{StaticResource CreditTemplate}" Focusable="False" Margin="0,0,0,12"
+                                      AutomationProperties.Name="{x:Static app:Strings.About_BundledTitle}" />
+
+                        <TextBlock Text="{x:Static app:Strings.About_Trademarks}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                        <WrapPanel>
+                            <Button Content="{x:Static app:Strings.About_ShowLicenses}" Command="{Binding ShowLicensesCommand}" Margin="0,0,8,8" />
+                            <Button Content="{x:Static app:Strings.About_OpenData}" Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,8" />
+                            <Button Content="{x:Static app:Strings.About_OpenLog}" Command="{Binding OpenLogFolderCommand}" Margin="0,0,8,8" />
+                            <Button Content="{x:Static app:Strings.About_OpenProject}" Command="{Binding OpenProjectPageCommand}" Margin="0,0,8,8"
+                                    ToolTip="{Binding ProjectPageText}" />
+                            <Button Content="{x:Static app:Strings.About_ReportProblem}" Command="{Binding OpenIssuesPageCommand}" Margin="0,0,0,8"
+                                    ToolTip="{x:Static app:Strings.About_ReportProblemTip}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

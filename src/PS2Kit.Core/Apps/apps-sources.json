@@ -1,0 +1,77 @@
+{
+  "Apps": [
+    {
+      "Id": "opl",
+      "Kind": "App",
+      "Title": "Open PS2 Loader",
+      "Summary": "Abre os jogos do PS2 pelo pendrive ou HD.",
+      "Source": "github.com/ps2homebrew/Open-PS2-Loader (licença AFL-3.0)",
+      "Folder": "OPL",
+      "Boot": "OPNPS2LD.ELF",
+      "ReleaseApi": "https://api.github.com/repos/ps2homebrew/Open-PS2-Loader/releases/tags/latest",
+      "Asset": "OPNPS2LD.ELF",
+      "Files": ["OPNPS2LD.ELF"],
+      "Tested": {
+        "Version": "1.2.0 Beta 2271",
+        "Date": "2026-12-03T16:08:38+00:00",
+        "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD.ELF",
+        "Size": 1364708,
+        "Sha256": "E6009FF229B4A5984B768400AEA565EC2077534E7EE8BDDEE44574806BC7CEAF"
+      }
+    },
+    {
+      "Id": "opl-lang",
+      "Kind": "Language",
+      "Title": "Português do Brasil para o OPL",
+      "Summary": "Traduz os menus do OPL.",
+      "Source": "github.com/ps2homebrew/Open-PS2-Loader (licença AFL-3.0)",
+      "Folder": "LNG",
+      "ReleaseApi": "https://api.github.com/repos/ps2homebrew/Open-PS2-Loader/releases/tags/latest",
+      "Asset": "OPNPS2LD-LANGS.7z",
+      "Inner": ".zip",
+      "Files": ["lang_Portuguese_BR.lng", "font_Portuguese_BR.ttf"],
+      "Tested": {
+        "Version": "1.2.0 Beta 2271",
+        "Date": "2026-12-03T16:08:38+00:00",
+        "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD-LANGS.7z",
+        "Size": 3403929,
+        "Sha256": "44EC4FEC5FDEA410B9DF1453A06C61DFFB27D3A1A371F1E28C714D5C360BB64B"
+      }
+    },
+    {
+      "Id": "wlaunchelf",
+      "Kind": "App",
+      "Title": "wLaunchELF",
+      "Summary": "Gerenciador de arquivos do PS2.",
+      "Source": "github.com/ps2homebrew/wLaunchELF (sem licença declarada)",
+      "Folder": "wLaunchELF",
+      "Boot": "BOOT.ELF",
+      "ReleaseApi": "https://api.github.com/repos/ps2homebrew/wLaunchELF/releases/tags/latest",
+      "Asset": "BOOT.ELF",
+      "Files": ["BOOT.ELF"],
+      "Tested": {
+        "Version": "03/12/2026",
+        "Date": "2026-12-03T16:07:22+00:00",
+        "Url": "https://github.com/ps2homebrew/wLaunchELF/releases/download/latest/BOOT.ELF",
+        "Size": 499860,
+        "Sha256": "C377163F8C01F7FB04A6474AB09EEF62514CEC9DBC9FC2DE9FDAF4A7B26A6F4D"
+      }
+    },
+    {
+      "Id": "cheatdevice",
+      "Kind": "App",
+      "Title": "Cheat Device",
+      "Summary": "Aplica códigos de trapaça nos jogos.",
+      "Source": "github.com/root670/CheatDevicePS2 (licença GPL-3.0)",
+      "Folder": "CheatDevice",
+      "Boot": "cheatdevice.elf",
+      "Asset": "CheatDevicePS2-v1.7.5.zip",
+      "Url": "https://github.com/root670/CheatDevicePS2/releases/download/v1.7.5/CheatDevicePS2-v1.7.5.zip",
+      "Size": 1699985,
+      "Sha256": "3B3D8DA8247A099EE3200F46F78BB556019FD31F197144C819915188E30B7F84",
+      "Version": "1.7.5",
+      "Files": ["cheatdevice.elf", "CheatDatabase.zip", "CheatDevicePS2.ini"],
+      "Ini": { "File": "CheatDevicePS2.ini", "Key": "boot1", "Value": "mass:APPS/OPL/OPNPS2LD.ELF" }
+    }
+  ]
+}

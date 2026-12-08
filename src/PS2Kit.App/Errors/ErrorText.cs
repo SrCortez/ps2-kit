@@ -1,0 +1,51 @@
+using System.Net.Http;
+using PS2Kit.Core.Apps;
+using PS2Kit.Core.Client;
+using PS2Kit.Core.Games;
+using PS2Kit.Core.Iso;
+using PS2Kit.Core.Zso;
+
+namespace PS2Kit.App.Errors;
+
+/// <summary>Turns an exception into the four parts for the user: what was happening (the caller's phrase), and what to do.</summary>
+public static class ErrorText
+{
+    public static ErrorInfo For(Exception e, string what) => new(what, "", DoFor(e), DetailsOf(e));
+
+    /// <summary>Type, message, stack and the inner exceptions (often the real cause): the only part that keeps the technical text.</summary>
+    internal static string DetailsOf(Exception e) => e.ToString().TrimEnd();
+
+    /// <summary>
+    /// True when the exception was thrown by this program's own code, whose messages are in Portuguese: the BCL and WPF throw the
+    /// same types with English messages, and those must stay in the details.
+    /// </summary>
+    private static bool ThrownByOurCode(Exception e) =>
+        e.TargetSite?.DeclaringType?.Assembly.GetName().Name is "PS2Kit.Core" or "PS2Kit.App";
+
+    /// <summary>True when the exception's message is already ours, in Portuguese, and says what to do.</summary>
+    internal static bool HasOwnText(Exception e) =>
+        e is StickEditException or AppDownloadException or ZsoTooLargeException or DiscReadException or InvalidIsoException or InvalidZsoException
+        || (e is InvalidOperationException or InvalidDataException or IOException && !string.IsNullOrWhiteSpace(e.Message) && ThrownByOurCode(e));
+
+    private static string DoFor(Exception e)
+    {
+        if (HasOwnText(e)) return e.Message;
+
+        switch ((uint)e.HResult)
+        {
+            case 0x80070070 or 0x80070027: return Strings.Error_DoDiskFull;
+            case 0x80070020 or 0x80070021: return Strings.Error_DoInUse;
+            case 0x80070015 or 0x8007001F or 0x80070079 or 0x800701B1: return Strings.Error_DoStickGone;
+        }
+
+        return e switch
+        {
+            DriveNotFoundException => Strings.Error_DoStickGone,
+            UnauthorizedAccessException => Strings.Error_DoNoPermission,
+            PathTooLongException => Strings.Error_DoPathTooLong,
+            HttpRequestException => Strings.Error_DoInternet,
+            TaskCanceledException { CancellationToken.IsCancellationRequested: false } => Strings.Error_DoInternet,
+            _ => Strings.Error_DoUnknown,
+        };
+    }
+}

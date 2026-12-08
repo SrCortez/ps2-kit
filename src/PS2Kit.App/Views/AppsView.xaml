@@ -1,0 +1,150 @@
+<UserControl x:Class="PS2Kit.App.Views.AppsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PS2Kit.App"
+             xmlns:views="clr-namespace:PS2Kit.App.Views"
+             Background="Transparent">
+    <DockPanel>
+        <views:DriveBarView DockPanel.Dock="Top" DataContext="{Binding DriveBar}" ShowPickHint="False"
+                            Visibility="{Binding DataContext.DriveBar, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToCollapsed}}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+
+                <!-- Header -->
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="{x:Static app:Strings.Settings_AppsTitle}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="{x:Static app:Strings.Apps_InstaleEAtualizeO}" />
+                </StackPanel>
+
+                <!-- Why everything is off while another screen works on a drive; and what is happening / happened. -->
+                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                        Visibility="{Binding LockNotice, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding LockNotice}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                </Border>
+                <views:ProgressPanel Margin="0,0,0,10"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}"
+                                     Title="{Binding ProgressTitle}" Value="{Binding ProgressValue}" Maximum="100"
+                                     IsIndeterminate="{Binding IsProgressIndeterminate}" Detail="{Binding ProgressDetail}"
+                                     Remaining="{Binding ProgressRemaining}" CancelCommand="{Binding ProgressCancel}" />
+                <TextBlock Text="{Binding Status, NotifyOnTargetUpdated=True}" Margin="0,0,0,12" TextWrapping="Wrap"
+                           Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding Status, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource BrushError}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,0,0,12"
+                        Content="{x:Static app:Strings.Error_ViewDetails}" Command="{Binding ShowStatusErrorCommand}"
+                        Visibility="{Binding HasStatusError, Converter={StaticResource BoolToVisible}}" />
+
+                <!-- On the stick -->
+                <Border Style="{StaticResource Card}" Padding="0">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="16,14,16,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="{x:Static app:Strings.Apps_UpdateButton}" Margin="0,0,10,0" views:DisabledReason.Text="{Binding UpdateDisabledReason}"
+                                        Command="{Binding UpdateCommand}" CommandParameter="{Binding SelectedItem, ElementName=StickGrid}"
+                                        ToolTip="{x:Static app:Strings.Apps_PoeNoPendriveATip}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=StickGrid}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedItem.CanUpdate, ElementName=StickGrid}" Value="False">
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{x:Static app:Strings.Apps_RemoveButton2}" views:DisabledReason.Text="{Binding RemoveDisabledReason}"
+                                        Command="{Binding RemoveCommand}" CommandParameter="{Binding SelectedItem, ElementName=StickGrid}"
+                                        ToolTip="{x:Static app:Strings.Apps_TiraDoPendriveOTip}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=StickGrid}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="{x:Static app:Strings.Apps_NoPendrive}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <!-- The whole page scrolls: the list grows with its rows instead of scrolling inside the page. -->
+                        <Grid MinHeight="130" Margin="1,0,1,1">
+                        <DataGrid x:Name="StickGrid" ItemsSource="{Binding OnStick}" SelectedItem="{Binding SelectedStick, Mode=TwoWay}" SelectionMode="Single" IsReadOnly="True"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" views:PassWheelToParent.Enabled="True" VerticalAlignment="Top"
+                                  AutomationProperties.Name="{x:Static app:Strings.Apps_AppsNoPendrive}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColName}" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="{x:Static app:Strings.Organize_ColFolder}" Binding="{Binding FolderName}" Width="140" />
+                                <DataGridTextColumn Header="{x:Static app:Strings.Apps_Situacao}" Binding="{Binding StateText}" Width="2*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding StickEmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{StaticResource SpaceL}" IsHitTestVisible="False"
+                                   Visibility="{Binding StickEmptyText, Converter={StaticResource NullToCollapsed}}" />
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- To install -->
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static app:Strings.Apps_Install}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Catalog}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{Binding ActionText}" MinWidth="110" VerticalAlignment="Center" Margin="12,0,0,0" views:DisabledReason.Text="{Binding DataContext.InstallDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <StackPanel>
+                                                <TextBlock TextWrapping="Wrap">
+                                                    <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}" />
+                                                    <Run Text="  " /><Run Text="{Binding VersionText, Mode=OneWay}" Foreground="{DynamicResource BrushTextMuted}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Source}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                           Visibility="{Binding HasNote, Converter={StaticResource BoolToVisible}}" />
+                                                <CheckBox Content="{x:Static app:Strings.Apps_ComOIdiomaPortugues}" Margin="0,6,0,0"
+                                                          IsChecked="{Binding DataContext.WithLanguage, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          Visibility="{Binding IsOpl, Converter={StaticResource BoolToVisible}}"
+                                                          ToolTip="{x:Static app:Strings.Apps_BaixaTambemOArquivoTip}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Other ways -->
+                <WrapPanel Margin="0,14,0,16">
+                    <Button Content="{x:Static app:Strings.Apps_AppDoComputador}" Command="{Binding InstallLocalCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding InstallLocalDisabledReason}"
+                            ToolTip="{x:Static app:Strings.Apps_EscolheUmProgramaElfTip}" />
+                    <Button Content="{x:Static app:Strings.Apps_MontarKitDoOpl}" Command="{Binding BuildKitCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding BuildKitDisabledReason}"
+                            ToolTip="{x:Static app:Strings.Apps_GravaNoPendriveATip}" />
+                    <Button Content="{x:Static app:Strings.Apps_ProcurarVersoesNovas}" Command="{Binding CheckNowCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding CheckNowDisabledReason}"
+                            ToolTip="{x:Static app:Strings.Apps_PerguntaAoGithubSeTip}" />
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

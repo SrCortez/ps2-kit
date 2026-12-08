@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- The four type sizes of the program. Views never write a FontSize number. -->
+    <sys:Double x:Key="FontSizeSmall">12</sys:Double>
+    <sys:Double x:Key="FontSizeBody">14</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">18</sys:Double>
+    <sys:Double x:Key="FontSizeHero">24</sys:Double>
+
+    <!-- Spacing steps, as thickness (margins, paddings) and as plain numbers (sizes). -->
+    <Thickness x:Key="SpaceS">4</Thickness>
+    <Thickness x:Key="SpaceM">8</Thickness>
+    <Thickness x:Key="SpaceL">16</Thickness>
+    <sys:Double x:Key="SpaceSSize">4</sys:Double>
+    <sys:Double x:Key="SpaceMSize">8</sys:Double>
+    <sys:Double x:Key="SpaceLSize">16</sys:Double>
+</ResourceDictionary>

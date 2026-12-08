@@ -1,0 +1,12 @@
+{
+  "FullSetPattern": "https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS2/{code}/{code}_{type}.png",
+  "FrontFallbackPattern": "https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/{dashed}.jpg",
+  "MaxVariations": 7,
+  "Ps1FullSetPattern": "https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS1/{code}/{code}_{type}.png",
+  "Credits": [
+    { "Use": "FullSetPattern", "What": "artes dos jogos de PS2", "Owner": "Luden02", "License": "licença não conferida" },
+    { "Use": "Ps1FullSetPattern", "What": "artes dos jogos de PS1", "Owner": "Luden02", "License": "licença não conferida" },
+    { "Use": "TitleList", "What": "base de nomes dos jogos", "Owner": "Luden02", "License": "licença não conferida" },
+    { "Use": "FrontFallbackPattern", "What": "capa de reserva dos jogos de PS2", "Owner": "xlenore", "License": "licença não conferida" }
+  ]
+}

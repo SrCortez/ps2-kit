@@ -1,0 +1,221 @@
+<UserControl x:Class="PS2Kit.App.Views.FormatView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PS2Kit.App">
+    <!-- Enter must never format: no button here is IsDefault (Enter in the confirmation box), and the red one does not
+         accept it when focused either (WPF buttons do, unless told not to). Space and the mouse work. -->
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Text="{x:Static app:Strings.Main_Formatar}" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{x:Static app:Strings.Format_Intro}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="0,0,10,0">
+
+                <!-- Results of the last formatting or test -->
+                <TextBlock Text="{Binding Note, NotifyOnTargetUpdated=True}" Style="{StaticResource Muted}" Margin="0,0,0,12"
+                           Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14" BorderBrush="{DynamicResource BrushSuccess}"
+                        Visibility="{Binding SuccessText, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding SuccessText, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushSuccess}"
+                               FontWeight="SemiBold" TextWrapping="Wrap"
+                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14"
+                        Visibility="{Binding TestResult, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding TestResult, NotifyOnTargetUpdated=True}" TextWrapping="Wrap"
+                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TestIsBad}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushError}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+
+                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14"
+                        Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}">
+                    <!-- The reason lives in the window's MainViewModel (FormatLockNotice); the plain notice when the screen stands alone. -->
+                    <TextBlock Text="{Binding DataContext.FormatLockNotice, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue={x:Static app:Strings.Format_LockedNotice}, TargetNullValue={x:Static app:Strings.Format_LockedNotice}}"
+                               Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Counterfeit test of what was just formatted -->
+                <Grid Visibility="{Binding IsBusy, Converter={StaticResource BoolToCollapsed}}">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14"
+                            Visibility="{Binding TestOffer, Converter={StaticResource NullToCollapsed}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Test_Button}" Command="{Binding TestCommand}"
+                                    Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.HelpText="{Binding TestOffer}" />
+                            <TextBlock Text="{Binding TestOffer}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <Grid Visibility="{Binding IsBusy, Converter={StaticResource BoolToCollapsed}}">
+                    <TextBlock Text="{Binding TestMissing, NotifyOnTargetUpdated=True}" Style="{StaticResource Muted}" Margin="0,0,0,14"
+                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                               Visibility="{Binding TestMissing, Converter={StaticResource NullToCollapsed}}" />
+                </Grid>
+
+                <!-- Running -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Selected.Name}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap"
+                                   Visibility="{Binding IsFormatting, Converter={StaticResource BoolToVisible}}" />
+                        <TextBlock x:Name="Stage" Text="{Binding StageText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap"
+                                   Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Margin="0,12,0,12"
+                                     AutomationProperties.Name="{Binding StageText}" />
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14">
+                            <TextBlock Foreground="{DynamicResource BrushWarning}" FontWeight="SemiBold" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{x:Static app:Strings.Format_DontUnplug}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTesting}" Value="True">
+                                                <Setter Property="Text" Value="{x:Static app:Strings.Test_DontUnplug}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14"
+                                Visibility="{Binding SilenceText, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding SilenceText, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive" />
+                        </Border>
+                        <DockPanel Visibility="{Binding IsFormatting, Converter={StaticResource BoolToVisible}}">
+                            <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Format_Cancel}" Command="{Binding CancelFormatCommand}" />
+                            <TextBlock Text="{x:Static app:Strings.Format_CancelNoLonger}" Style="{StaticResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Button Content="{x:Static app:Strings.Test_Cancel}" Command="{Binding CancelTestCommand}" HorizontalAlignment="Left"
+                                Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Choices -->
+                <Grid Visibility="{Binding IsBusy, Converter={StaticResource BoolToCollapsed}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.1*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="{x:Static app:Strings.Format_StepGoal}" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource Card}" Padding="16,14,16,4" Margin="0,0,0,18">
+                            <ItemsControl ItemsSource="{Binding Objectives}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <RadioButton GroupName="FormatObjective" IsChecked="{Binding IsChosen}" Margin="0,0,0,12"
+                                                     AutomationProperties.Name="{Binding Profile.Name}" AutomationProperties.HelpText="{Binding Phrase}">
+                                            <StackPanel Margin="4,-2,0,0">
+                                                <TextBlock Text="{Binding Profile.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Phrase}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Format_Refresh}" Command="{Binding RefreshCommand}" />
+                            <TextBlock Text="{x:Static app:Strings.Format_StepDisk}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{x:Static app:Strings.Format_Loading}" Style="{StaticResource Muted}" Margin="0,0,0,8"
+                                   Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                                Visibility="{Binding ListMessage, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding ListMessage, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                        </Border>
+                        <ListBox ItemsSource="{Binding Disks}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource CardListItem}"
+                                 AutomationProperties.Name="{x:Static app:Strings.Format_StepDisk}">
+                            <!-- Without its own scroll, which would take the mouse wheel from the page. -->
+                            <ListBox.Template>
+                                <ControlTemplate TargetType="ListBox">
+                                    <ItemsPresenter />
+                                </ControlTemplate>
+                            </ListBox.Template>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding LettersText}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Expander Header="{Binding RefusedHeader}" Margin="0,4,0,0"
+                                  Visibility="{Binding RefusedHeader, Converter={StaticResource NullToCollapsed}}">
+                            <ItemsControl ItemsSource="{Binding Refused}" Margin="4,8,0,0" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,12">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{x:Static app:Strings.Format_StepConfirm}" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static app:Strings.Format_ChooseFirst}" Style="{StaticResource Muted}"
+                                           Visibility="{Binding CanConfirm, Converter={StaticResource BoolToCollapsed}}" />
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,12,0,0"
+                                        Visibility="{Binding PlanProblem, Converter={StaticResource NullToCollapsed}}">
+                                    <TextBlock Text="{Binding PlanProblem, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                                </Border>
+
+                                <StackPanel Visibility="{Binding CanConfirm, Converter={StaticResource BoolToVisible}}">
+                                    <TextBlock Text="{x:Static app:Strings.Format_WillErase}" Foreground="{DynamicResource BrushError}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Selected.Name}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    <TextBlock Text="{Binding Selected.LettersText, StringFormat={x:Static app:Strings.Format_Letters}}" Style="{StaticResource Muted}" Margin="0,2,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Selected.Volumes}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock x:Name="TypeLabel" Text="{Binding Instruction}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,6" />
+                                    <TextBox Text="{Binding Typed, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
+                                             Padding="8,6" FontSize="{StaticResource FontSizeBody}" MaxLength="10" AutomationProperties.LabeledBy="{Binding ElementName=TypeLabel}" />
+                                    <CheckBox IsChecked="{Binding KnowsAll}" Margin="0,14,0,0" VerticalContentAlignment="Center"
+                                              Visibility="{Binding NeedsKnowsAll, Converter={StaticResource BoolToVisible}}"
+                                              AutomationProperties.Name="{x:Static app:Strings.Format_KnowsAll}">
+                                        <TextBlock Text="{x:Static app:Strings.Format_KnowsAll}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <Border Style="{StaticResource WarningBanner}" Margin="0,14,0,0">
+                                        <TextBlock Text="{x:Static app:Strings.Format_DontSwap}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <Button Content="{x:Static app:Strings.Format_Button}" Command="{Binding FormatCommand}" Style="{StaticResource DangerButton}"
+                                            KeyboardNavigation.AcceptsReturn="False" HorizontalAlignment="Left" Margin="-4,12,0,-4" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,27 @@
+﻿<Application x:Class="PS2Kit.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:PS2Kit.App.Converters"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Order matters for ThemeManager: the colour dictionary is the one that holds "BrushText"; it is replaced
+                     in place when Windows turns High Contrast on or off. -->
+                <ResourceDictionary Source="pack://application:,,,/PS2Kit.App;component/Themes/Tokens.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/PS2Kit.App;component/Themes/Colors.Light.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/PS2Kit.App;component/Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converters -->
+            <BooleanToVisibilityConverter x:Key="BoolToVisible" />
+            <conv:InverseBoolToVisibilityConverter x:Key="BoolToCollapsed" />
+            <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
+            <conv:InvertBoolConverter x:Key="InvertBool" />
+            <conv:PathToImageConverter x:Key="PathToImage" />
+            <conv:StepToVisibilityConverter x:Key="StepToVisible" />
+            <conv:ProfileNameConverter x:Key="ProfileName" />
+            <conv:BytesToSizeConverter x:Key="BytesToSize" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

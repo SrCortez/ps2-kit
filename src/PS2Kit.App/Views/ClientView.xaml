@@ -1,0 +1,819 @@
+<UserControl x:Class="PS2Kit.App.Views.ClientView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PS2Kit.App"
+             xmlns:vm="clr-namespace:PS2Kit.App.ViewModels"
+             xmlns:views="clr-namespace:PS2Kit.App.Views">
+    <!-- Enter must never start a formatting: no button here is IsDefault, and the red ones do not accept Enter when focused
+         either (as on the Formatar screen). Space and the mouse work. -->
+    <UserControl.Resources>
+        <!-- A row of a list: no selection colour, never takes the focus (the boxes inside do). -->
+        <Style x:Key="RowItem" TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="Transparent" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ArtRowItem" TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
+            <EventSetter Event="MouseDoubleClick" Handler="OnArtRowDoubleClick" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="{x:Static app:Strings.Client_ArtRowTooltip}" />
+        </Style>
+
+        <!-- One header item: the number and the name of a step; the current one in the accent colour. -->
+        <Style x:Key="StepBox" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource BrushTextMuted}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource BrushAccentText}" />
+                    <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The confirmation of the Formatar screen: what is erased, the letter to type, "Sei que tudo…", the warning. -->
+        <DataTemplate x:Key="ConfirmBlock">
+            <StackPanel Visibility="{Binding FormatsNow, Converter={StaticResource BoolToVisible}}">
+                <TextBlock Text="{x:Static app:Strings.Format_WillErase}" Foreground="{DynamicResource BrushError}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <StackPanel Visibility="{Binding StickDisk, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding StickDisk.Name}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding StickDisk.LettersText, StringFormat={x:Static app:Strings.Format_Letters}}" Style="{StaticResource Muted}" Margin="0,2,0,8" />
+                    <ItemsControl ItemsSource="{Binding StickDisk.Volumes}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="TypeLabel" Text="{Binding Instruction}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,6" />
+                    <TextBox Text="{Binding Typed, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
+                             Padding="8,6" FontSize="{StaticResource FontSizeBody}" MaxLength="10" AutomationProperties.LabeledBy="{Binding ElementName=TypeLabel}" />
+                    <CheckBox IsChecked="{Binding KnowsAll}" Margin="0,14,0,0" VerticalContentAlignment="Center"
+                              Visibility="{Binding NeedsKnowsAll, Converter={StaticResource BoolToVisible}}"
+                              AutomationProperties.Name="{x:Static app:Strings.Format_KnowsAll}">
+                        <TextBlock Text="{x:Static app:Strings.Format_KnowsAll}" TextWrapping="Wrap" />
+                    </CheckBox>
+                </StackPanel>
+                <Border Style="{StaticResource WarningBanner}" Margin="0,12,0,0"
+                        Visibility="{Binding StickDiskProblem, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding StickDiskProblem}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                </Border>
+                <Border Style="{StaticResource WarningBanner}" Margin="0,14,0,0">
+                    <TextBlock Text="{Binding DontSwapText}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <views:DriveBarView DockPanel.Dock="Top" DataContext="{Binding DriveBar}"
+                            Visibility="{Binding DataContext.DriveBar, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToCollapsed}}" />
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{x:Static app:Strings.Client_Title}" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{x:Static app:Strings.Client_Intro}" />
+        </StackPanel>
+
+        <!-- "Passo 3 de 4" and the four steps -->
+        <TextBlock DockPanel.Dock="Top" Text="{Binding StepText}" Style="{StaticResource Muted}" Margin="0,0,0,6"
+                   Visibility="{Binding ShowNavigation, Converter={StaticResource BoolToVisible}}" />
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding StepItems}" Margin="0,0,0,14" Focusable="False">
+            <ItemsControl.Style>
+                <Style TargetType="ItemsControl">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding PendingText}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ItemsControl.Style>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource StepBox}" AutomationProperties.AutomationId="StepItem"
+                            AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Status}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Number}" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Note, StringFormat='· {0}'}" Style="{StaticResource Muted}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- A job file that could not be read: stays until the file kept is deleted by hand -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,12"
+                Visibility="{Binding UnreadableJobText, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="{Binding UnreadableJobText, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive" />
+        </Border>
+
+        <!-- What the last cleanup or run said -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,12"
+                Visibility="{Binding CleanupText, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="{Binding CleanupText, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+        <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,12"
+                Visibility="{Binding JobMessage, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="{Binding JobMessage, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive" />
+        </Border>
+        <!-- The failure behind the banner: what is safe, what to do, the technical text, copy. -->
+        <Button DockPanel.Dock="Top" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,0,0,12"
+                Content="{x:Static app:Strings.Error_ViewDetails}" Command="{Binding ShowJobErrorCommand}"
+                Visibility="{Binding ShowErrorLinkInBanner, Converter={StaticResource BoolToVisible}}" />
+
+        <!-- Back / Continue / Começar -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" LastChildFill="False"
+                   Visibility="{Binding ShowNavigation, Converter={StaticResource BoolToVisible}}">
+            <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Client_Back}" Command="{Binding BackCommand}" />
+            <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Client_Next}" Command="{Binding NextCommand}" Style="{StaticResource PrimaryButton}" views:DisabledReason.Text="{Binding NextDisabledReason}"
+                    Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter='Read,Fix,Choose'}" />
+            <Grid DockPanel.Dock="Right" Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Review}">
+                <Button Content="{x:Static app:Strings.Client_Start}" Command="{Binding StartCommand}" Style="{StaticResource DangerButton}" views:DisabledReason.Text="{Binding StartDisabledReason}"
+                        KeyboardNavigation.AcceptsReturn="False" Margin="0,-4,-4,-4" Visibility="{Binding FormatsNow, Converter={StaticResource BoolToVisible}}" />
+                <Button Content="{x:Static app:Strings.Client_Start}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButton}" views:DisabledReason.Text="{Binding StartDisabledReason}"
+                        KeyboardNavigation.AcceptsReturn="False" Visibility="{Binding FormatsNow, Converter={StaticResource BoolToCollapsed}}" />
+            </Grid>
+        </DockPanel>
+
+        <Grid>
+            <!-- A job left half done: the steps are hidden -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                          Visibility="{Binding PendingText, Converter={StaticResource NullToCollapsed}}">
+                <StackPanel Margin="0,0,10,0">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static app:Strings.Client_PendingTitle}" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding PendingText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap"
+                                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                    Content="{x:Static app:Strings.Error_ViewDetails}" Command="{Binding ShowJobErrorCommand}"
+                                    Visibility="{Binding ShowErrorLinkInPending, Converter={StaticResource BoolToVisible}}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Button Content="{x:Static app:Strings.Client_Continue}" Command="{Binding ContinueCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" />
+                                <Button Content="{x:Static app:Strings.Client_ShowBackup}" Command="{Binding ShowBackupCommand}" Margin="0,0,10,0" />
+                                <Button Content="{x:Static app:Strings.Client_Discard}" Command="{Binding DiscardCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Visibility="{Binding OffersFormatAgain, Converter={StaticResource BoolToVisible}}">
+                        <StackPanel>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ConfirmBlock}" Focusable="False" />
+                            <Button Content="{x:Static app:Strings.Client_FormatAgain}" Command="{Binding FormatAgainCommand}" Style="{StaticResource DangerButton}"
+                                    KeyboardNavigation.AcceptsReturn="False" HorizontalAlignment="Left" Margin="-4,12,0,-4" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- The steps -->
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PendingText}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+
+                <!-- 1. Ler o pendrive -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Read}">
+                    <StackPanel Margin="0,0,10,0">
+                        <views:ProgressPanel IsIndeterminate="True" Title="{x:Static app:Strings.Client_Reading}" Margin="0,0,0,10"
+                                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
+                        <Border Style="{StaticResource Card}" Visibility="{Binding Summary, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource SectionTitle}" Margin="0" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Text="{Binding NothingToFixText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding NothingToFixText, Converter={StaticResource NullToCollapsed}}" />
+                        <Border Style="{StaticResource WarningBanner}" Visibility="{Binding ReadError, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding ReadError, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushError}" TextWrapping="Wrap"
+                                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Assertive" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 2. Arrumar -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Fix}">
+                    <StackPanel Margin="0,0,10,0">
+                        <DockPanel Margin="0,0,0,12">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="{x:Static app:Strings.Client_FixSkip}" Command="{Binding SkipFixCommand}" Margin="0,0,10,0" />
+                                <Button Content="{x:Static app:Strings.Client_FixAll}" Command="{Binding FixAllCommand}" Style="{StaticResource PrimaryButton}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding FixCount, StringFormat={x:Static app:Strings.Client_FixFound}}" Style="{StaticResource SectionTitle}"
+                                       Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+
+                        <StackPanel Visibility="{Binding HasItems, ElementName=NamesList, Converter={StaticResource BoolToVisible}}" Margin="0,0,0,14">
+                            <TextBlock Text="{x:Static app:Strings.Client_FixNames}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource Card}" Padding="14,6">
+                                <ItemsControl x:Name="NamesList" ItemsSource="{Binding NameFixes}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox IsChecked="{Binding Accept}" VerticalAlignment="Top" Margin="0,2,10,0"
+                                                          AutomationProperties.Name="{Binding CurrentName}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding CurrentName}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" />
+                                                    <TextBox Text="{Binding EditableTitle, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="6,4"
+                                                             AutomationProperties.Name="{Binding CurrentName}" />
+                                                    <TextBlock Text="{Binding FinalName}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding HasItems, ElementName=ArtList, Converter={StaticResource BoolToVisible}}" Margin="0,0,0,14">
+                            <TextBlock Text="{x:Static app:Strings.Client_FixArt}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource Card}" Padding="14,6">
+                                <StackPanel>
+                                    <ListBox x:Name="ArtList" ItemsSource="{Binding ArtRows}" ItemContainerStyle="{StaticResource ArtRowItem}"
+                                             BorderThickness="0" Background="Transparent" AutomationProperties.Name="{x:Static app:Strings.Client_FixArt}">
+                                        <!-- Without its own scroll, which would take the mouse wheel from the page. -->
+                                        <ListBox.Template>
+                                            <ControlTemplate TargetType="ListBox">
+                                                <ItemsPresenter />
+                                            </ControlTemplate>
+                                        </ListBox.Template>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding MissingText}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" />
+                                                    <TextBlock Text="{Binding PickedText}" Foreground="{DynamicResource BrushAccent}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                               Visibility="{Binding PickedText, Converter={StaticResource NullToCollapsed}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <CheckBox IsChecked="{Binding FillArt}" Margin="0,10,0,4" VerticalContentAlignment="Center"
+                                              AutomationProperties.Name="{x:Static app:Strings.Client_FillArt}">
+                                        <TextBlock Text="{x:Static app:Strings.Client_FillArt}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding HasItems, ElementName=DuplicateList, Converter={StaticResource BoolToVisible}}" Margin="0,0,0,14">
+                            <TextBlock Text="{x:Static app:Strings.Client_FixDuplicates}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource Card}" Padding="14,6">
+                                <ItemsControl x:Name="DuplicateList" ItemsSource="{Binding DuplicateRows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,6">
+                                                <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                                                <ComboBox ItemsSource="{Binding Choices}" DisplayMemberPath="Text" SelectedValuePath="Key"
+                                                          SelectedValue="{Binding ChoiceKey}" IsEnabled="{Binding CanChoose}" Margin="0,4,0,0"
+                                                          AutomationProperties.Name="{Binding Code}" />
+                                                <TextBlock Text="{Binding Note}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" Margin="0,4,0,0"
+                                                           Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding HasItems, ElementName=StrayList, Converter={StaticResource BoolToVisible}}">
+                            <TextBlock Text="{x:Static app:Strings.Client_FixStrays}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource Card}" Padding="14,6">
+                                <ItemsControl x:Name="StrayList" ItemsSource="{Binding StrayRows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Delete}" Margin="0,6" VerticalContentAlignment="Top"
+                                                      AutomationProperties.Name="{Binding RelativePath}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding RelativePath}" TextWrapping="Wrap" />
+                                                    <TextBlock Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}">
+                                                        <Run Text="{Binding SizeText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Why, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 3. Escolher: the mode on top, what is on the stick on the left, the library on the right; the summary and
+                     the space bar stay at the bottom, outside the parts that scroll. -->
+                <Grid Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Choose}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" MinHeight="160" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <views:ProgressPanel IsIndeterminate="True" Title="{Binding LoadingText}" Margin="0,0,0,8"
+                                             Visibility="{Binding LoadingText, Converter={StaticResource NullToCollapsed}}" />
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                                Visibility="{Binding LibraryMessage, Converter={StaticResource NullToCollapsed}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Client_LibraryOpenSettings}" Command="{Binding GoToSettingsCommand}"
+                                        Margin="12,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding LibraryMessage}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+
+                        <TextBlock Text="{x:Static app:Strings.Client_ModeTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <DockPanel Margin="0,0,0,10">
+                            <!-- "Formatar como": only in "Manter alguns", since it changes the room and the names. -->
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0"
+                                        Visibility="{Binding ShowProfile, Converter={StaticResource BoolToVisible}}">
+                                <TextBlock x:Name="ProfileLabel" Text="{x:Static app:Strings.Client_ProfileLabel}" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" MinWidth="160"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=ProfileLabel}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={StaticResource ProfileName}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <UniformGrid Rows="1">
+                                <RadioButton GroupName="ClientMode" IsChecked="{Binding IsAddOnly}" Margin="0,0,16,0"
+                                             AutomationProperties.Name="{x:Static app:Strings.Client_ModeAdd}">
+                                    <StackPanel Margin="4,-2,0,0">
+                                        <TextBlock Text="{x:Static app:Strings.Client_ModeAdd}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Static app:Strings.Client_ModeAddHint}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton GroupName="ClientMode" IsChecked="{Binding IsKeepSome}" IsEnabled="{Binding KeepSomeAvailable}"
+                                             AutomationProperties.Name="{x:Static app:Strings.Client_ModeKeep}">
+                                    <StackPanel Margin="4,-2,0,0">
+                                        <TextBlock Text="{x:Static app:Strings.Client_ModeKeep}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Static app:Strings.Client_ModeKeepHint}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
+                        </DockPanel>
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                                Visibility="{Binding KeepSomeUnavailableReason, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding KeepSomeUnavailableReason}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                        </Border>
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                                Visibility="{Binding FragmentationWarning, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding FragmentationWarning}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- No pendrive: boxes only in "Manter alguns"; in "Somente adicionar" the list only shows what stays. -->
+                        <Border Style="{StaticResource Card}" Padding="14,10" AutomationProperties.AutomationId="OnStickColumn">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                                Visibility="{Binding IsKeepSome, Converter={StaticResource BoolToVisible}}">
+                                        <Button Content="{x:Static app:Strings.Client_KeepMarkAll}" Command="{Binding MarkAllCommand}" Margin="0,0,8,0" />
+                                        <Button Content="{x:Static app:Strings.Client_KeepUnmarkAll}" Command="{Binding UnmarkAllCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding OnStickTitle}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+
+                                <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding IsKeepSome, Converter={StaticResource BoolToVisible}}">
+                                    <TextBlock Text="{Binding KeptTotalText}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                    <Expander Header="{x:Static app:Strings.Client_ChooseFoldersAndFiles}" IsExpanded="False" Margin="0,6,0,0"
+                                              AutomationProperties.Name="{x:Static app:Strings.Client_ChooseFoldersAndFiles}">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="180" Focusable="False">
+                                            <StackPanel Margin="4,6,0,0">
+                                                <StackPanel Visibility="{Binding HasItems, ElementName=FolderList, Converter={StaticResource BoolToVisible}}" Margin="0,0,0,8">
+                                                    <TextBlock Text="{x:Static app:Strings.Client_KeepFolders}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                    <ItemsControl x:Name="FolderList" ItemsSource="{Binding Folders}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox IsChecked="{Binding Checked}" Margin="0,4" AutomationProperties.Name="{Binding Name}">
+                                                                    <TextBlock>
+                                                                        <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SizeText, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                </CheckBox>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                                <StackPanel Visibility="{Binding HasItems, ElementName=StrayKeepList, Converter={StaticResource BoolToVisible}}">
+                                                    <TextBlock Text="{x:Static app:Strings.Client_KeepStrays}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                    <ItemsControl x:Name="StrayKeepList" ItemsSource="{Binding StrayRows}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox IsChecked="{Binding Keep}" Margin="0,4" AutomationProperties.Name="{Binding RelativePath}">
+                                                                    <TextBlock TextWrapping="Wrap">
+                                                                        <Run Text="{Binding RelativePath, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SizeText, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                </CheckBox>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Expander>
+                                </StackPanel>
+
+                                <Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding Keep}" Focusable="False" Margin="0,0,6,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <CheckBox IsChecked="{Binding Checked}" Margin="0,4" VerticalContentAlignment="Center" HorizontalContentAlignment="Stretch"
+                                                              AutomationProperties.Name="{Binding Name}"
+                                                              Visibility="{Binding DataContext.IsKeepSome, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisible}}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding NoCodeReason}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                                           Visibility="{Binding NoCodeReason, Converter={StaticResource NullToCollapsed}}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
+                                                        </Grid>
+                                                    </CheckBox>
+                                                    <Grid Margin="0,4"
+                                                          Visibility="{Binding DataContext.IsKeepSome, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToCollapsed}}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
+                                                    </Grid>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock Text="{Binding KeepEmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{StaticResource SpaceL}" IsHitTestVisible="False"
+                                           Visibility="{Binding KeepEmptyText, Converter={StaticResource NullToCollapsed}}" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Acervo: the search and its results (the list scrolls by itself, so that thousands of games stay light),
+                             then the marked games and the names that clash. -->
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,10" AutomationProperties.AutomationId="LibraryColumn">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <TextBlock x:Name="SearchLabel" DockPanel.Dock="Left" Text="{x:Static app:Strings.Client_ChooseLibrary}" Style="{StaticResource SectionTitle}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"
+                                             AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}" />
+                                </DockPanel>
+
+                                <!-- "Todos / PS2 / PS1": only when the PS1 folder is set. -->
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" AutomationProperties.AutomationId="LibraryFilter"
+                                            Visibility="{Binding ShowFilter, Converter={StaticResource BoolToVisible}}">
+                                    <TextBlock x:Name="FilterLabel" Text="{x:Static app:Strings.Client_FilterLabel}" Style="{StaticResource Muted}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <RadioButton GroupName="LibraryFilter" IsChecked="{Binding IsFilterAll}" Content="{x:Static app:Strings.Client_FilterAll}"
+                                                 Margin="0,0,16,0" VerticalContentAlignment="Center" />
+                                    <RadioButton GroupName="LibraryFilter" IsChecked="{Binding IsFilterPs2}" Content="{x:Static app:Strings.Client_PlatformPs2}"
+                                                 Margin="0,0,16,0" VerticalContentAlignment="Center" />
+                                    <RadioButton GroupName="LibraryFilter" IsChecked="{Binding IsFilterPs1}" Content="{x:Static app:Strings.Client_PlatformPs1}"
+                                                 VerticalContentAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel DockPanel.Dock="Bottom">
+                                    <Expander IsExpanded="False" Margin="0,8,0,0" AutomationProperties.AutomationId="MarkedList"
+                                              AutomationProperties.Name="{Binding ChosenText}">
+                                        <Expander.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding ChosenText}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{x:Static app:Strings.Client_ChooseMarkedOpen}" Style="{StaticResource Muted}" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </Expander.Header>
+                                        <ListBox ItemsSource="{Binding Chosen}" ItemContainerStyle="{StaticResource RowItem}" BorderThickness="0" Background="Transparent"
+                                                 MaxHeight="160" Margin="4,4,0,0" AutomationProperties.Name="{Binding ChosenText}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsChosen}" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                                                        <TextBlock TextWrapping="Wrap">
+                                                            <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SizeText, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Expander>
+
+                                    <StackPanel Visibility="{Binding HasItems, ElementName=NameClashList, Converter={StaticResource BoolToVisible}}" Margin="0,10,0,0">
+                                        <TextBlock Text="{x:Static app:Strings.Client_NameClashTitle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushWarning}"
+                                                   TextWrapping="Wrap" Margin="0,0,0,4" />
+                                        <ItemsControl x:Name="NameClashList" ItemsSource="{Binding NameClashes}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,4">
+                                                        <TextBlock Text="{Binding FileName}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap" />
+                                                        <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Padding="6,4" Margin="0,2,0,0"
+                                                                 AutomationProperties.Name="{Binding FileName}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Grid>
+                                <ListBox ItemsSource="{Binding Results}" ItemContainerStyle="{StaticResource RowItem}" BorderThickness="0" Background="Transparent"
+                                         AutomationProperties.Name="{x:Static app:Strings.Client_ChooseLibrary}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" VerticalContentAlignment="Center" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" MinWidth="140" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- The platform tag: "PS2" or "PS1", only when the PS1 folder is set (without it nothing changes). -->
+                                                    <Border Background="{DynamicResource BrushAccentSoft}" CornerRadius="3" Padding="5,0" MinWidth="32"
+                                                            VerticalAlignment="Top" Margin="0,1,8,0"
+                                                            Visibility="{Binding DataContext.ShowFilter, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisible}}">
+                                                        <TextBlock Text="{Binding PlatformText}" FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding DiscsText}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}"
+                                                                   Visibility="{Binding DiscsText, Converter={StaticResource NullToCollapsed}}" />
+                                                        <TextBlock Text="{x:Static app:Strings.Client_AlreadyOnStick}" Foreground="{DynamicResource BrushWarning}" FontSize="{StaticResource FontSizeSmall}"
+                                                                   Visibility="{Binding AlreadyOnStick, Converter={StaticResource BoolToVisible}}" />
+                                                        <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource BrushWarning}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                                   Visibility="{Binding Problem, Converter={StaticResource NullToCollapsed}}" />
+                                                        <TextBlock Text="{Binding Note}" Foreground="{DynamicResource BrushWarning}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                                   Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
+                                                </Grid>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="{Binding ResultsEmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{StaticResource SpaceL}" IsHitTestVisible="False"
+                                           Visibility="{Binding ResultsEmptyText, Converter={StaticResource NullToCollapsed}}" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Always in sight: what changes, what blocks, and the room on the stick. -->
+                    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding ModeNotice}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Visibility="{Binding ModeNotice, Converter={StaticResource NullToCollapsed}}" />
+                        <ItemsControl ItemsSource="{Binding ChooseProblems}" Focusable="False" Margin="0,0,0,4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource BrushError}" TextWrapping="Wrap" Margin="0,1" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding ChooseSummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <views:SpaceBarView />
+                    </StackPanel>
+                </Grid>
+
+                <!-- 4. Conferir e fazer: the confirmation sits beside the review, so that it is on the screen at once -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Review}">
+                    <DockPanel Margin="0,0,10,0">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource Card}" Width="320" VerticalAlignment="Top" Margin="16,0,0,0"
+                                Visibility="{Binding FormatsNow, Converter={StaticResource BoolToVisible}}">
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ConfirmBlock}" Focusable="False" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{x:Static app:Strings.Client_ReviewTitle}" Style="{StaticResource SectionTitle}" />
+                            <!-- One block per subject: title in capitals and the count on one line, then one line per item. -->
+                            <ItemsControl ItemsSource="{Binding ReviewBlocks}" Focusable="False" Margin="0,0,0,10">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Padding="14,8" Margin="0,0,0,8">
+                                            <Expander IsExpanded="{Binding StartsExpanded, Mode=OneWay}" Focusable="True">
+                                                <Expander.Header>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Title}" FontWeight="Bold" />
+                                                        <TextBlock Text="{Binding Summary}" Margin="12,0,0,0" />
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel Margin="18,4,0,0">
+                                                    <!-- The bar is made only in the ESPAÇO block (one bar, one announcer): the other blocks get an empty template. -->
+                                                    <ContentControl Content="{Binding}" Focusable="False">
+                                                        <ContentControl.Style>
+                                                            <Style TargetType="ContentControl">
+                                                                <Setter Property="ContentTemplate">
+                                                                    <Setter.Value>
+                                                                        <DataTemplate><Grid /></DataTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding ShowsSpaceBar}" Value="True">
+                                                                        <Setter Property="ContentTemplate">
+                                                                            <Setter.Value>
+                                                                                <DataTemplate>
+                                                                                    <views:SpaceBarView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:ClientView}}" />
+                                                                                </DataTemplate>
+                                                                            </Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ContentControl.Style>
+                                                    </ContentControl>
+                                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel>
+                                                                    <Grid Margin="0,1">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Size}" Style="{StaticResource Muted}" Margin="12,0,0,0"
+                                                                                   Visibility="{Binding Size, Converter={StaticResource NullToCollapsed}}" />
+                                                                        <TextBlock Grid.Column="2" Text="{Binding Note}" Style="{StaticResource Muted}" Margin="12,0,0,0"
+                                                                                   Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+                                                                    </Grid>
+                                                                    <Expander Header="{x:Static app:Strings.Client_ReviewSeeList}" Margin="12,0,0,2"
+                                                                              Visibility="{Binding Details, Converter={StaticResource NullToCollapsed}}">
+                                                                        <ItemsControl ItemsSource="{Binding Details}" Focusable="False" Margin="12,2,0,0">
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate>
+                                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,1" />
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+                                                                    </Expander>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Expander>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- A control apart, under the blocks. -->
+                            <StackPanel Visibility="{Binding FormatsNow, Converter={StaticResource BoolToVisible}}">
+                                <TextBlock Text="{x:Static app:Strings.Client_BackupTo}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <ListBox ItemsSource="{Binding BackupDrives}" SelectedItem="{Binding SelectedBackup}" ItemContainerStyle="{StaticResource CardListItem}"
+                                         BorderThickness="0" Background="Transparent" AutomationProperties.Name="{x:Static app:Strings.Client_BackupTo}">
+                                    <!-- Without its own scroll, which would take the mouse wheel from the page. -->
+                                    <ListBox.Template>
+                                        <ControlTemplate TargetType="ListBox">
+                                            <ItemsPresenter />
+                                        </ControlTemplate>
+                                    </ListBox.Template>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock FontSize="{StaticResource FontSizeBody}" TextWrapping="Wrap">
+                                                    <Run Text="{Binding Root, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Label, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding FreeBytes, Mode=OneWay, Converter={StaticResource BytesToSize}}" /><Run Text=" " /><Run Text="{x:Static app:Strings.Client_BackupFree}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding WhyNot}" Foreground="{DynamicResource BrushError}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                           Visibility="{Binding WhyNot, Converter={StaticResource NullToCollapsed}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14"
+                                        Visibility="{Binding BackupProblem, Converter={StaticResource NullToCollapsed}}">
+                                    <TextBlock Text="{Binding BackupProblem, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
+                                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </ScrollViewer>
+
+                <!-- Running -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Running}">
+                    <StackPanel Margin="0,0,10,0">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static app:Strings.Client_RunningTitle}" Style="{StaticResource SectionTitle}" />
+                                <views:ProgressPanel Margin="0,12,0,12" Announce="True" Title="{Binding StageText}" Value="{Binding Percent, Mode=OneWay}" Maximum="100"
+                                                     Remaining="{Binding TimeLeftText}" />
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14">
+                                    <TextBlock Text="{x:Static app:Strings.Format_DontUnplug}" Foreground="{DynamicResource BrushWarning}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Border>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Client_Cancel}" Command="{Binding CancelCommand}" />
+                                    <TextBlock Text="{x:Static app:Strings.Format_CancelNoLonger}" Style="{StaticResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center"
+                                               Visibility="{Binding IsFormatting, Converter={StaticResource BoolToVisible}}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Result -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding Step, Converter={StaticResource StepToVisible}, ConverterParameter=Result}">
+                    <StackPanel Margin="0,0,10,0">
+                        <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource BrushSuccess}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static app:Strings.Client_ResultTitle}" Foreground="{DynamicResource BrushSuccess}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <ItemsControl ItemsSource="{Binding ResultLines}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <!-- "Para jogar os jogos de PS1": only when a PS1 game went in. -->
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,14" AutomationProperties.AutomationId="Ps1Help"
+                                Visibility="{Binding HasItems, ElementName=Ps1HelpList, Converter={StaticResource BoolToVisible}}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static app:Strings.Client_Ps1HelpTitle}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <ItemsControl x:Name="Ps1HelpList" ItemsSource="{Binding Ps1HelpLines}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource BrushError}" Margin="0,0,0,14"
+                                Visibility="{Binding HasItems, ElementName=FailureList, Converter={StaticResource BoolToVisible}}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static app:Strings.Client_ResultFailures}" Foreground="{DynamicResource BrushError}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <ItemsControl x:Name="FailureList" ItemsSource="{Binding Failures}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,3">
+                                                <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Message, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{x:Static app:Strings.Client_NewJob}" Command="{Binding NewJobCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" />
+                            <Button Content="{x:Static app:Strings.Client_ShowBackup}" Command="{Binding ShowBackupCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

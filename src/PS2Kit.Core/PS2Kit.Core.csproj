@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Art\art-sources.json" LogicalName="art-sources.json" />
+    <EmbeddedResource Include="Apps/apps-sources.json" LogicalName="apps-sources.json" />
+    <EmbeddedResource Include="Ps1\ps1-sources.json" LogicalName="ps1-sources.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="System.Management" Version="10.0.15" />
+  </ItemGroup>
+
+</Project>

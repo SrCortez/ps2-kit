@@ -1,0 +1,51 @@
+PS2 KIT - versão em pasta solta
+
+COMO ABRIR
+  Dois cliques em "PS2 Kit.exe". Não precisa instalar nada.
+
+COMO MUDAR DE LUGAR
+  Feche o programa e mova a PASTA INTEIRA para onde quiser (outro disco, outro PC com Windows 10/11 de 64 bits).
+  Não leve só o .exe: ele usa os outros arquivos da pasta.
+  Se você tinha um atalho, crie outro depois de mover.
+
+FORMATAR (apaga TUDO o que está no disco escolhido)
+  - O Windows pede permissão de administrador e mostra "Editor desconhecido", porque o programa não é assinado.
+    Responda Sim só se você acabou de clicar em "Apagar tudo e formatar".
+  - Não abra o PS2 Kit de dentro do pendrive que vai formatar. Copie a pasta para o computador e abra dali.
+  - Se o Windows perguntar se deseja formatar o disco, clique em CANCELAR. Quem está formatando é o PS2 Kit.
+  - Não tire nem troque o pendrive ou o cartão, e não desligue o computador, até terminar.
+    Se outro for colocado no lugar, os arquivos dele podem ser apagados.
+  - O que foi feito em cada disco fica anotado em dados\log\discos.log. Se algo der errado, guarde esse arquivo.
+
+A PASTA "dados"
+  Guarda as suas configurações, o trabalho do "Atualizar pendrive" que ficou pela metade, a lista dos backups
+  de pendrive e os registros de "Desfazer" (nomes e conversões da pasta de jogos). NÃO apague a pasta inteira:
+  sem ela o programa não consegue continuar um trabalho parado nem desfazer o que fez.
+  Só a subpasta "cache" (artes, lista de nomes e apps já baixados) pode ser apagada: o programa baixa de novo.
+  A subpasta "log" guarda o registro das formatações e dos erros. Esse não volta se for apagado.
+  Se a pasta estiver num lugar onde o Windows não deixa gravar (Arquivos de Programas, por exemplo),
+  o programa guarda isso no seu perfil do Windows e continua funcionando.
+
+LICENCAS.txt
+  Avisos de licença do que vem junto com o programa. Se passar a pasta para alguém, mande esse arquivo também.
+
+AVISO LEGAL
+  O PS2 Kit não fornece jogos nem BIOS, e não diz onde consegui-los. Use o programa só com cópias dos jogos que você tem.
+  O autor não apoia a pirataria e não responde pelo uso que cada pessoa faz do programa.
+  O programa é oferecido como está, sem garantia de nenhum tipo: formatar apaga tudo o que está no disco escolhido,
+  e conferir o disco antes de confirmar é com você.
+
+LICENÇA
+  PS2 Kit, Copyright (C) 2026 SrCortez.
+  O PS2 Kit é software livre, sob a licença GNU GPL versão 3 (arquivo LICENCA-GPL-3.0.txt, nesta pasta).
+  Você pode usar, estudar, modificar e redistribuir; quem redistribuir uma versão modificada tem de manter a mesma
+  licença e oferecer o código-fonte.
+  O código-fonte está em https://github.com/SrCortez/ps2-kit
+
+ACHOU UM ERRO?
+  Avise em https://github.com/SrCortez/ps2-kit/issues (o botão "Avisar de um erro", em Configurações > Sobre, abre
+  essa página). Junte o texto de "Copiar detalhes" da janela de erro e conte o que você estava fazendo.
+
+MARCAS
+  PlayStation, PS2 e PS3 são marcas da Sony Interactive Entertainment. O PS2 Kit é um projeto independente,
+  sem ligação com a Sony nem com os autores do OPL, do wLaunchELF, do Cheat Device ou do POPStarter.

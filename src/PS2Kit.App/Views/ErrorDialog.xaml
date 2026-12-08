@@ -1,0 +1,49 @@
+<Window x:Class="PS2Kit.App.Views.ErrorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:PS2Kit.App.Views"
+        xmlns:app="clr-namespace:PS2Kit.App"
+        Title="{x:Static app:Strings.App_Title}" Width="600" MinWidth="440" MinHeight="320" MaxHeight="680" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" views:WorkAreaFit.Mode="Contain" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource BrushText}" Background="{DynamicResource BrushBackground}"
+        FocusManager.FocusedElement="{Binding ElementName=CloseButton}">
+    <DockPanel Margin="22">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <!-- The error mark: decorative, the title says it. -->
+            <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource BrushError}" Margin="0,0,12,0"
+                    VerticalAlignment="Center">
+                <TextBlock Text="!" FontWeight="Bold" FontSize="{StaticResource FontSizeTitle}" Foreground="{DynamicResource BrushBackground}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="{x:Static app:Strings.Failure_Title}" Style="{StaticResource PageTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" LastChildFill="True">
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="{x:Static app:Strings.Failure_Close}" Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" IsCancel="True" Click="OnClose" />
+            <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Failure_Copy}" Command="{Binding CopyCommand}" Margin="0,0,8,0" />
+            <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Error_OpenLog}" Command="{Binding OpenLogFolderCommand}" />
+            <TextBlock Text="{Binding CopyStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource Muted}" Margin="12,0" VerticalAlignment="Center"
+                       Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+        </DockPanel>
+
+        <!-- Focusable, so that long texts can be scrolled with the keyboard. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="True">
+            <StackPanel Margin="0,0,10,0">
+                <TextBlock Text="{x:Static app:Strings.Failure_What}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="{Binding What}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                <StackPanel Visibility="{Binding HasSafe, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Text="{x:Static app:Strings.Failure_Safe}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{Binding Safe}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                </StackPanel>
+                <TextBlock Text="{x:Static app:Strings.Failure_Do}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="{Binding Do}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                <Expander Header="{x:Static app:Strings.Failure_Details}" IsExpanded="False">
+                    <TextBox Text="{Binding Details, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Padding="{StaticResource SpaceM}" Margin="0,6,0,0"
+                             FontFamily="Consolas" FontSize="{StaticResource FontSizeSmall}" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}"
+                             AutomationProperties.Name="{x:Static app:Strings.Failure_Details}" />
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

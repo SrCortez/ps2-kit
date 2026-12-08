@@ -1,0 +1,965 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Main_NoDrive" xml:space="preserve"><value>Nenhuma unidade escolhida</value></data>
+  <data name="Main_DriveLine" xml:space="preserve"><value>{0} · {1} · {2} livres</value></data>
+  <data name="Drive_FolderName" xml:space="preserve"><value>Pasta de teste: {0}</value></data>
+  <data name="Drive_NoLabel" xml:space="preserve"><value>(sem nome)</value></data>
+  <data name="Drive_Details" xml:space="preserve"><value>{0} · {1} livres de {2}</value></data>
+  <data name="Drive_DetailsFree" xml:space="preserve"><value>{0} · {1} livres</value></data>
+  <data name="Drive_OtherFileSystem" xml:space="preserve"><value>outro</value></data>
+  <data name="Drive_NoneFound" xml:space="preserve"><value>Nenhum pendrive nem HD externo USB encontrado. Conecte e clique em Atualizar lista.</value></data>
+  <data name="Drive_NoneFoundOrFolder" xml:space="preserve"><value>Nenhum pendrive nem HD externo USB encontrado. Conecte e clique em Atualizar lista, ou use uma pasta como unidade de teste.</value></data>
+  <data name="Drive_PickTestFolder" xml:space="preserve"><value>Escolha a pasta que vai fazer papel de pendrive (teste)</value></data>
+  <data name="Art_COV" xml:space="preserve"><value>Frente</value></data>
+  <data name="Art_COV2" xml:space="preserve"><value>Verso</value></data>
+  <data name="Art_LAB" xml:space="preserve"><value>Lombada</value></data>
+  <data name="Art_ICO" xml:space="preserve"><value>Ícone</value></data>
+  <data name="Art_LGO" xml:space="preserve"><value>Logo</value></data>
+  <data name="Art_SCR" xml:space="preserve"><value>Tela 1</value></data>
+  <data name="Art_SCR2" xml:space="preserve"><value>Tela 2</value></data>
+  <data name="Art_BG" xml:space="preserve"><value>Fundo</value></data>
+  <data name="Art_Position" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="Art_FromComputer" xml:space="preserve"><value>do computador</value></data>
+  <data name="Art_WillDelete" xml:space="preserve"><value>será apagada ao salvar</value></data>
+  <data name="Art_SharedNotice" xml:space="preserve"><value>Este jogo tem outra cópia no pendrive. As artes valem para as duas.</value></data>
+  <data name="Art_OnDrive" xml:space="preserve"><value>no pendrive</value></data>
+  <data name="Art_None" xml:space="preserve"><value>sem arte</value></data>
+  <data name="Art_PreviewFailed" xml:space="preserve"><value>Não consegui baixar esta imagem. Confira a internet.</value></data>
+  <data name="Art_Looking" xml:space="preserve"><value>Procurando artes…</value></data>
+  <data name="Art_NoneFound" xml:space="preserve"><value>Não encontrei artes para este jogo. Você pode escolher imagens do computador.</value></data>
+  <data name="Art_Offline" xml:space="preserve"><value>Não consegui procurar as artes: a internet não respondeu. Confira a internet, feche esta janela e abra de novo. Você também pode escolher imagens do computador.</value></data>
+  <data name="Art_SomeUnchecked" xml:space="preserve"><value>Não consegui conferir todas as artes: a internet falhou no meio. Para ver as que faltam, confira a internet, feche esta janela e abra de novo.</value></data>
+  <data name="Art_SearchFailed" xml:space="preserve"><value>Não consegui procurar as artes agora. Você pode escolher imagens do computador, ou fechar esta janela e abrir de novo.</value></data>
+  <data name="Art_Saving" xml:space="preserve"><value>Gravando as artes…</value></data>
+  <data name="Art_SameScreens" xml:space="preserve"><value>A Tela 1 e a Tela 2 estão com a mesma imagem, e o OPL vai mostrar a mesma captura duas vezes. Use as setas para escolher outra em uma delas.
+
+Salvar assim mesmo?</value></data>
+  <data name="Art_SaveFailed" xml:space="preserve"><value>Não consegui gravar: {0}. Confira a internet e se o pendrive está conectado, e tente de novo.</value></data>
+  <data name="Games_ChooseDriveFirst" xml:space="preserve"><value>Escolha o pendrive na caixa acima antes de adicionar jogos.</value></data>
+  <data name="Games_InstalledHeader" xml:space="preserve"><value>No pendrive ({0})</value></data>
+  <data name="Games_ScanFailed" xml:space="preserve"><value>Não consegui ler o pendrive. Confira se ele está conectado e clique em Atualizar.</value></data>
+  <data name="Games_DuplicatesOnDrive" xml:space="preserve"><value>Código repetido no pendrive: {0}. O OPL mostra a mesma capa para esses jogos.</value></data>
+  <data name="Games_PickIsoFolder" xml:space="preserve"><value>Escolha a pasta com as ISOs</value></data>
+  <data name="Games_WaitForCopy" xml:space="preserve"><value>Espere a cópia terminar (ou cancele) para fazer isso.</value></data>
+  <data name="Games_Reading" xml:space="preserve"><value>Lendo as ISOs…</value></data>
+  <data name="Games_NothingFound" xml:space="preserve"><value>Nenhuma ISO nova encontrada. Arraste arquivos .iso ou uma pasta que tenha ISOs.</value></data>
+  <data name="Games_ReadFailed" xml:space="preserve"><value>Não consegui ler esses arquivos. Confira se estão acessíveis e tente de novo.</value></data>
+  <data name="Games_NoOpticalDrive" xml:space="preserve"><value>Este computador não tem leitor de CD/DVD.</value></data>
+  <data name="Games_NoDisc" xml:space="preserve"><value>Coloque o disco no leitor e tente de novo.</value></data>
+  <data name="Dialog_OpticalTitle" xml:space="preserve"><value>Ler do leitor de CD/DVD</value></data>
+  <data name="Dialog_OpticalWhich" xml:space="preserve"><value>Qual leitor tem o disco do jogo?</value></data>
+  <data name="Dialog_OpticalRead" xml:space="preserve"><value>Ler este disco</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Games_ArtNone" xml:space="preserve"><value>nenhuma</value></data>
+  <data name="Games_ArtNoneTooltip" xml:space="preserve"><value>Sem artes. Dê dois cliques no jogo para escolher.</value></data>
+  <data name="Games_ModeUl" xml:space="preserve"><value>Em partes (ul)</value></data>
+  <data name="Games_ModeWhole" xml:space="preserve"><value>ISO inteira</value></data>
+  <data name="Games_ModeZso" xml:space="preserve"><value>ZSO (comprimido)</value></data>
+  <data name="Games_Zso" xml:space="preserve"><value>Gravar como ZSO (só OPL novo)</value></data>
+  <data name="Games_ZsoTip" xml:space="preserve"><value>Comprime o jogo (cabe mais no pendrive). O OPL 1.1 e mais antigos não abrem.</value></data>
+  <data name="Games_ZsoNote" xml:space="preserve"><value>O ZSO só abre no OPL 1.2 (versão "latest"). Na aba Apps, instale essa versão no pendrive.</value></data>
+  <data name="Games_Convert" xml:space="preserve"><value>Converter ISO ↔ ZSO…</value></data>
+  <data name="Games_ConvertTip" xml:space="preserve"><value>Troca o jogo escolhido de ISO para ZSO (comprimido) ou de ZSO para ISO, no próprio pendrive. O arquivo antigo só é apagado depois que o novo for conferido.</value></data>
+  <data name="Convert_Ask" xml:space="preserve"><value>Converter estes jogos no pendrive? O arquivo antigo só é apagado depois que o novo for conferido.</value></data>
+  <data name="Convert_LineToZso" xml:space="preserve"><value>{0}: ISO → ZSO</value></data>
+  <data name="Convert_LineToIso" xml:space="preserve"><value>{0}: ZSO → ISO</value></data>
+  <data name="Convert_AskRefused" xml:space="preserve"><value>Estes não serão convertidos:</value></data>
+  <data name="Convert_AskEnd" xml:space="preserve"><value>Pode demorar. Continuar?</value></data>
+  <data name="Convert_Progress" xml:space="preserve"><value>Convertendo {0} de {1}: {2}</value></data>
+  <data name="Convert_ReportTitle" xml:space="preserve"><value>Conversão de jogos</value></data>
+  <data name="Convert_ReportDone" xml:space="preserve"><value>Convertidos: {0}.</value></data>
+  <data name="Convert_ReportProblems" xml:space="preserve"><value>Com problema:</value></data>
+  <data name="Convert_DoneOne" xml:space="preserve"><value>1 jogo convertido.</value></data>
+  <data name="Convert_DoneMany" xml:space="preserve"><value>{0} jogos convertidos.</value></data>
+  <data name="Convert_SomeFailed" xml:space="preserve"><value>Alguns jogos não foram convertidos; veja o resumo.</value></data>
+  <data name="Convert_Cancelled" xml:space="preserve"><value>Conversão cancelada. O jogo que estava sendo convertido continua como era.</value></data>
+  <data name="Convert_ZsoTooLarge" xml:space="preserve"><value>Este jogo comprimido ainda passa de 4 GB e o pendrive é FAT32, então não dá para convertê-lo. Deixe-o como ISO ou use um pendrive exFAT.</value></data>
+  <data name="Convert_Failed" xml:space="preserve"><value>Não consegui converter. Confira se o pendrive continua conectado e se nenhum programa está usando o jogo, e tente de novo. O jogo original não foi mexido.</value></data>
+  <data name="Games_DuplicateCode" xml:space="preserve"><value>Já existe um jogo com este código ({0})</value></data>
+  <data name="Games_ArtAuto" xml:space="preserve"><value>automáticas</value></data>
+  <data name="Games_ArtManual" xml:space="preserve"><value>escolhidas por você</value></data>
+  <data name="Games_NeedTitle" xml:space="preserve"><value>Dê um nome ao jogo antes de copiar.</value></data>
+  <data name="Games_CopyingNofM" xml:space="preserve"><value>Copiando {0} de {1}: {2}</value></data>
+  <data name="Games_Copying" xml:space="preserve"><value>Copiando…</value></data>
+  <data name="Games_Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
+  <data name="Games_CopyFailed" xml:space="preserve"><value>Não consegui copiar este jogo.</value></data>
+  <data name="Games_QueueCancelled" xml:space="preserve"><value>Cópia cancelada. O jogo que estava sendo copiado não ficou no pendrive.</value></data>
+  <data name="Games_SavingArt" xml:space="preserve"><value>Gravando as artes</value></data>
+  <data name="Games_Done" xml:space="preserve"><value>Pronto.</value></data>
+  <data name="Games_ArtNotFound" xml:space="preserve"><value>Sem capa na base de artes: {0} (dois cliques no jogo para escolher uma imagem do computador).</value></data>
+  <data name="Games_ArtFailed" xml:space="preserve"><value>Não consegui baixar as artes: {0}. Confira a internet e dê dois cliques no jogo para tentar de novo.</value></data>
+  <data name="Games_NoCodeForArt" xml:space="preserve"><value>Este jogo não tem código reconhecido, então não dá para buscar artes.</value></data>
+  <data name="Games_ArtAfterDone" xml:space="preserve"><value>Este jogo já está no pendrive: dê dois cliques nele na lista "No pendrive" para trocar as artes.</value></data>
+  <data name="Games_PickArtFolder" xml:space="preserve"><value>Escolha a pasta ART com as artes</value></data>
+  <data name="Games_ArtImported" xml:space="preserve"><value>{0} imagens importadas. As que já existiam no pendrive foram mantidas.</value></data>
+  <data name="Games_ArtImportFailed" xml:space="preserve"><value>Não consegui importar as artes. Confira se o pendrive está conectado e se a pasta pode ser lida.</value></data>
+  <data name="Dialog_IsoTitle" xml:space="preserve"><value>Escolha os jogos</value></data>
+  <data name="Dialog_IsoFilter" xml:space="preserve"><value>Jogos de PS2 (*.iso;*.zso;*.cue;*.bin)|*.iso;*.zso;*.cue;*.bin|Todos os arquivos (*.*)|*.*</value></data>
+  <data name="Dialog_ImageTitle" xml:space="preserve"><value>Escolha uma imagem (.jpg ou .png)</value></data>
+  <data name="Dialog_ImageFilter" xml:space="preserve"><value>Imagens (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>O PS2 Kit já está aberto. Use a janela que já está aberta: duas janelas mexendo no mesmo pendrive podem atrapalhar uma cópia em andamento.</value></data>
+  <data name="Main_CloseWhileCopying" xml:space="preserve"><value>Um jogo está sendo copiado. Se fechar agora, a cópia é cancelada e esse jogo não fica no pendrive (os que já terminaram ficam).
+
+Fechar mesmo assim?</value></data>
+  <data name="Main_CloseWhileConverting" xml:space="preserve"><value>Um jogo está sendo convertido. Se fechar agora, a conversão é cancelada e esse jogo continua como estava (os que já terminaram ficam convertidos).
+
+Fechar mesmo assim?</value></data>
+  <data name="Main_CloseWhileGamesWork" xml:space="preserve"><value>O PS2 Kit está gravando no pendrive. Se fechar agora, o que estava sendo gravado pode ficar pela metade.
+
+Espere terminar, se puder. Fechar mesmo assim?</value></data>
+  <data name="Main_CloseWhileLibraryWork" xml:space="preserve"><value>O PS2 Kit está mexendo nos arquivos do acervo. Se fechar agora, o trabalho para no meio: parte dos arquivos pode já ter mudado e parte não.
+
+Espere terminar, se puder. Fechar mesmo assim?</value></data>
+  <data name="Art_OneOption" xml:space="preserve"><value>1 opção</value></data>
+  <data name="Art_Options" xml:space="preserve"><value>{0} opções</value></data>
+  <data name="Games_CopiedNoArt" xml:space="preserve"><value>Jogo copiado; artes não gravadas.</value></data>
+  <data name="Games_QueueCancelledAfterCopy" xml:space="preserve"><value>Cancelado. O último jogo foi copiado, mas as artes dele não foram gravadas: dê dois cliques nele na lista "No pendrive" para escolher.</value></data>
+  <data name="Games_WaitForReading" xml:space="preserve"><value>Espere terminar de ler as ISOs (ou cancele) para fazer isso.</value></data>
+  <data name="Games_ReadCancelled" xml:space="preserve"><value>Leitura das ISOs cancelada.</value></data>
+  <data name="Games_OrphanParts" xml:space="preserve"><value>Há {0} arquivo(s) de jogo em partes (ul) no pendrive sem registro no ul.cfg: sobras de uma cópia interrompida. O OPL não mostra esses jogos e eles impedem gravar o mesmo jogo de novo.</value></data>
+  <data name="Games_OrphanPartsConfirm" xml:space="preserve"><value>Apagar {0} arquivo(s) de partes sem registro no ul.cfg?
+
+São sobras de uma cópia interrompida. Nenhum jogo da lista "No pendrive" é apagado.</value></data>
+  <data name="Games_OrphanPartsDeleted" xml:space="preserve"><value>{0} arquivo(s) de sobra apagados.</value></data>
+  <data name="Games_OrphanPartsDeleteFailed" xml:space="preserve"><value>Não consegui apagar as sobras. Confira se o pendrive está conectado e se nenhum outro programa está usando os arquivos.</value></data>
+  <data name="App_Title" xml:space="preserve"><value>PS2 Kit</value></data>
+  <data name="Drive_ApplyFailed" xml:space="preserve"><value>Não consegui ler esta unidade. Clique em Atualizar lista e escolha a unidade de novo.</value></data>
+  <data name="Elevation_NotTouched" xml:space="preserve"><value>Esta tentativa não mexeu no pendrive. O seu PC não foi afetado.</value></data>
+  <data name="Elevation_PreviousWriting" xml:space="preserve"><value>Mas uma formatação anterior parou de responder e ainda pode estar gravando no disco dela.</value></data>
+  <data name="Elevation_PreviousWritingDo" xml:space="preserve"><value>Primeiro espere 15 minutos sem desconectar nenhum pendrive ou HD. Depois disso: </value></data>
+  <data name="Elevation_PreviousEnded" xml:space="preserve"><value>Mas uma formatação anterior terminou sem dar resposta e pode ter mexido no disco dela.</value></data>
+  <data name="Elevation_PrepareWhat" xml:space="preserve"><value>Não consegui preparar a formatação.</value></data>
+  <data name="Elevation_PrepareDo" xml:space="preserve"><value>Feche e abra o PS2 Kit e tente de novo. Se repetir, reinicie o computador.</value></data>
+  <data name="Elevation_CheckWhat" xml:space="preserve"><value>Não consegui conferir o pendrive antes de formatar.</value></data>
+  <data name="Elevation_CheckDo" xml:space="preserve"><value>Desconecte o pendrive, conecte de novo, atualize a lista e tente outra vez.</value></data>
+  <data name="Elevation_SwappedWhat" xml:space="preserve"><value>O pendrive conectado agora não é o mesmo que foi escolhido, ou foi desconectado.</value></data>
+  <data name="Elevation_SwappedDo" xml:space="preserve"><value>Atualize a lista, confira o pendrive e escolha ele de novo.</value></data>
+  <data name="Elevation_RefusedDo" xml:space="preserve"><value>Resolva o que está descrito acima, atualize a lista e tente de novo.</value></data>
+  <data name="Elevation_RequestWhat" xml:space="preserve"><value>Este pendrive ou este objetivo tem dados que o PS2 Kit não consegue usar para formatar.</value></data>
+  <data name="Elevation_RequestDo" xml:space="preserve"><value>Escolha um objetivo da lista. Se repetir, use outro pendrive.</value></data>
+  <data name="Elevation_NoExeWhat" xml:space="preserve"><value>O PS2 Kit foi aberto de um jeito que não permite formatar.</value></data>
+  <data name="Elevation_NoExeDo" xml:space="preserve"><value>Abra o PS2 Kit pelo programa dele (PS2 Kit.exe) e tente de novo.</value></data>
+  <data name="Elevation_StartWhat" xml:space="preserve"><value>O Windows não deixou abrir a parte do PS2 Kit que formata.</value></data>
+  <data name="Elevation_StartDo" xml:space="preserve"><value>Feche e abra o PS2 Kit e tente de novo. Se o antivírus mostrou algum aviso, confira o que ele bloqueou.</value></data>
+  <data name="Elevation_VanishedWhat" xml:space="preserve"><value>A parte do PS2 Kit que formata parou de responder.</value></data>
+  <data name="Elevation_VanishedUnsure" xml:space="preserve"><value>Aqui não dá para ter certeza se algo foi apagado no pendrive. O seu PC não foi afetado.</value></data>
+  <data name="Elevation_VanishedGone" xml:space="preserve"><value>O que havia no pendrive deve ser considerado apagado, e ele precisa ser formatado de novo. O seu PC não foi afetado.</value></data>
+  <data name="Elevation_VanishedUnsureDo" xml:space="preserve"><value>Atualize a lista e confira o que há no pendrive antes de usar. Se faltar algo ou ele não abrir, formate de novo.</value></data>
+  <data name="Elevation_VanishedGoneDo" xml:space="preserve"><value>Desconecte o pendrive, conecte de novo, atualize a lista e formate outra vez.</value></data>
+  <data name="Elevation_StillRunning" xml:space="preserve"><value>Ela ainda pode estar gravando: espere 15 minutos sem desconectar o pendrive. Depois disso: </value></data>
+  <data name="Elevation_OtherWorkerWhat" xml:space="preserve"><value>Outra formatação deste pendrive parece estar em andamento.</value></data>
+  <data name="Elevation_OtherWorkerSafe" xml:space="preserve"><value>Esta tentativa não mexeu no pendrive, mas a outra pode estar apagando ele. O seu PC não foi afetado.</value></data>
+  <data name="Elevation_OtherWorkerDo" xml:space="preserve"><value>Espere a outra terminar, sem desconectar o pendrive, e atualize a lista. Se não houver outra, reinicie o computador e tente de novo.</value></data>
+  <data name="Drive_External" xml:space="preserve"><value>HD externo · {0}</value></data>
+  <data name="Drive_ListFailed" xml:space="preserve"><value>Não consegui listar as unidades. Clique em Atualizar lista. Se repetir, desconecte e conecte o pendrive ou HD.</value></data>
+  <data name="Drive_RefreshAfterFailure" xml:space="preserve"><value>A formatação não terminou bem. Siga o que a mensagem de erro pediu e depois clique em Atualizar lista.</value></data>
+  <data name="Games_WaitForFormat" xml:space="preserve"><value>Espere a formatação ou o teste do pendrive terminar para fazer isso.</value></data>
+  <data name="Main_CloseWhileFormatting" xml:space="preserve"><value>Um disco está sendo formatado, então o PS2 Kit não pode fechar agora. Fechar não interromperia a formatação, e você ficaria sem saber o resultado.
+
+Espere terminar e não desconecte o disco.</value></data>
+  <data name="Main_CloseWhileSilent" xml:space="preserve"><value>A formatação está sem dar notícia há muito tempo. Fechar o PS2 Kit não cancela a formatação: ela pode continuar gravando, você não verá o resultado, e o pendrive pode ficar sem formatação válida.
+
+Se fechar, reinicie o computador sem tirar o pendrive e depois formate de novo.
+
+Fechar mesmo assim?</value></data>
+  <data name="Main_CloseWhileTesting" xml:space="preserve"><value>O teste do pendrive está em andamento, e fechar agora deixaria arquivos de teste nele.
+
+Espere terminar, ou clique em Cancelar teste na tela Formatar e espere a limpeza. Depois feche.</value></data>
+  <data name="Main_FormattingNotice" xml:space="preserve"><value>Um disco está sendo formatado: não desconecte. Esta tela volta a funcionar quando terminar. Acompanhe na tela Formatar.</value></data>
+  <data name="Main_TestingNotice" xml:space="preserve"><value>Um pendrive está sendo testado: não desconecte. Esta tela volta a funcionar quando terminar. Acompanhe ou cancele na tela Formatar.</value></data>
+  <data name="Format_Intro" xml:space="preserve"><value>Formatar apaga tudo o que está no disco escolhido. Só pendrives, cartões e HDs externos USB podem ser escolhidos aqui.</value></data>
+  <data name="Format_StepGoal" xml:space="preserve"><value>1. Para que vai servir?</value></data>
+  <data name="Format_StepDisk" xml:space="preserve"><value>2. Qual disco formatar?</value></data>
+  <data name="Format_StepConfirm" xml:space="preserve"><value>3. Confira o que será apagado</value></data>
+  <data name="Format_Refresh" xml:space="preserve"><value>Atualizar lista</value></data>
+  <data name="Format_Loading" xml:space="preserve"><value>Procurando discos…</value></data>
+  <data name="Format_ListFailed" xml:space="preserve"><value>O Windows não conseguiu listar os discos. Clique em Atualizar lista. Se repetir, reinicie o computador.</value></data>
+  <data name="Format_NoneFound" xml:space="preserve"><value>Nenhum disco que possa ser formatado. Conecte o pendrive e clique em Atualizar lista. Se ele já está conectado, veja o motivo em "não podem ser formatados", abaixo.</value></data>
+  <data name="Format_RefreshAfterFailure" xml:space="preserve"><value>Siga o que a mensagem de erro pediu e depois clique em Atualizar lista.</value></data>
+  <data name="Format_RefusedHeader" xml:space="preserve"><value>Discos que não podem ser formatados ({0})</value></data>
+  <data name="Format_DiskName" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Format_NoModel" xml:space="preserve"><value>(modelo não informado)</value></data>
+  <data name="Format_NoLetter" xml:space="preserve"><value>sem letra</value></data>
+  <data name="Format_NoPartitions" xml:space="preserve"><value>O Windows não mostra nenhuma partição neste disco. Se houver algo gravado nele, também será apagado.</value></data>
+  <data name="Format_EraseWord" xml:space="preserve"><value>APAGAR</value></data>
+  <data name="Format_Volume" xml:space="preserve"><value>{0} · {1} · {2} · {3} ocupados de {4}</value></data>
+  <data name="Format_VolumeUnread" xml:space="preserve"><value>{0} · {1} · não foi possível ler quanto está ocupado. Pode haver arquivos aqui.</value></data>
+  <data name="Format_UnderOneMb" xml:space="preserve"><value>menos de 1 MB</value></data>
+  <data name="Format_PhrasePs2ExFat" xml:space="preserve"><value>Cada jogo fica em um arquivo só, mesmo acima de 4 GB. Pede OPL 1.2 ou mais novo.</value></data>
+  <data name="Format_PhrasePs2Fat32" xml:space="preserve"><value>Para OPL antigo. Jogo acima de 4 GB é gravado em partes.</value></data>
+  <data name="Format_PhrasePs3Fat32" xml:space="preserve"><value>Cria as pastas PS3ISO, PS2ISO, PSXISO, GAMES e PKG. Não cabe arquivo de 4 GB ou mais.</value></data>
+  <data name="Format_NotConfirmed" xml:space="preserve"><value>Este perfil ainda não foi conferido num console.</value></data>
+  <data name="Format_ChooseFirst" xml:space="preserve"><value>Escolha para que vai servir e qual disco formatar. Nada é apagado antes de você confirmar aqui.</value></data>
+  <data name="Format_WillErase" xml:space="preserve"><value>Tudo isto será apagado, sem volta:</value></data>
+  <data name="Format_Letters" xml:space="preserve"><value>Letras deste disco: {0}</value></data>
+  <data name="Format_Instruction" xml:space="preserve"><value>Para liberar o botão, digite {0}</value></data>
+  <data name="Format_KnowsAll" xml:space="preserve"><value>Sei que tudo neste disco será apagado</value></data>
+  <data name="Format_Button" xml:space="preserve"><value>Apagar tudo e formatar</value></data>
+  <data name="Format_LockedNotice" xml:space="preserve"><value>Espere a leitura ou a cópia de jogos terminar (tela Jogos) para formatar ou testar.</value></data>
+  <data name="Format_WaitingWindows" xml:space="preserve"><value>Conferindo. O Windows vai pedir permissão: responda Sim para continuar.</value></data>
+  <data name="Format_DontUnplug" xml:space="preserve"><value>Não tire nem troque o pendrive ou o cartão, e não desligue o computador, até terminar. Se o Windows perguntar se deseja formatar o disco, clique em Cancelar.</value></data>
+  <data name="Format_DontSwap" xml:space="preserve"><value>Durante a formatação, não tire nem troque o pendrive ou o cartão. Se outro for colocado no lugar, os arquivos dele podem ser apagados.</value></data>
+  <data name="Format_Silence" xml:space="preserve"><value>Sem notícia há {0} min. Se o Windows estiver pedindo permissão (veja se há um escudo piscando na barra de tarefas), responda. Se não estiver, a formatação pode estar travada ou só muito lenta: espere mais um pouco, sem tirar o pendrive. Se nada mudar, feche o PS2 Kit (agora ele deixa), reinicie o computador ainda sem tirar o pendrive e formate de novo.</value></data>
+  <data name="Format_Cancel" xml:space="preserve"><value>Cancelar formatação</value></data>
+  <data name="Format_CancelNoLonger" xml:space="preserve"><value>Só dá para cancelar antes de a gravação começar.</value></data>
+  <data name="Format_Cancelling" xml:space="preserve"><value>Cancelamento pedido. Se o Windows ainda estiver perguntando, responda Não. Se a gravação já começou, ela vai até o fim.</value></data>
+  <data name="Format_Cancelled" xml:space="preserve"><value>Formatação cancelada antes de começar a apagar.</value></data>
+  <data name="Format_Declined" xml:space="preserve"><value>A permissão não foi dada ao Windows, então a formatação não começou. Para tentar de novo, confirme outra vez.</value></data>
+  <data name="Format_UnexpectedWhat" xml:space="preserve"><value>Algo inesperado aconteceu e perdi o contato com a formatação.</value></data>
+  <data name="Format_Success" xml:space="preserve"><value>✅ Conferido: {0}, {1}, cluster {2} KB
+{3}
+Letra atual: {4}
+Se o Windows ainda perguntar se deseja formatar, clique em Cancelar.</value></data>
+  <data name="Test_Button" xml:space="preserve"><value>Testar se é falsificado</value></data>
+  <data name="Test_Cancel" xml:space="preserve"><value>Cancelar teste</value></data>
+  <data name="Test_Offer" xml:space="preserve"><value>O teste enche o volume {0} com arquivos de teste, lê tudo de volta e depois apaga esses arquivos. Em pendrive grande ou lento pode levar horas. Dá para cancelar, e enquanto ele roda as outras telas ficam bloqueadas.</value></data>
+  <data name="Test_DontUnplug" xml:space="preserve"><value>Não tire o pendrive até terminar. Pode levar horas.</value></data>
+  <data name="Test_Checking" xml:space="preserve"><value>Conferindo se ainda é o mesmo pendrive…</value></data>
+  <data name="Test_Writing" xml:space="preserve"><value>Gravando: {0} de {1} ({2})</value></data>
+  <data name="Test_Reading" xml:space="preserve"><value>Lendo de volta: {0} de {1} ({2})</value></data>
+  <data name="Test_Cleaning" xml:space="preserve"><value>Apagando os arquivos do teste…</value></data>
+  <data name="Test_Cancelling" xml:space="preserve"><value>Cancelando e apagando os arquivos do teste…</value></data>
+  <data name="Test_Gone" xml:space="preserve"><value>O teste não começou: não consegui confirmar que este é o pendrive que acabou de ser formatado. Clique em Atualizar lista. Se o teste não aparecer de novo, formate o pendrive outra vez para testar.</value></data>
+  <data name="Test_NoTableId" xml:space="preserve"><value>O teste "é falsificado" não está disponível agora: não consegui ler a marca que identifica este pendrive. Para testar, formate ele outra vez.</value></data>
+  <data name="Test_NotYet" xml:space="preserve"><value>O teste "é falsificado" ainda não pode ser oferecido: não consegui confirmar que este é o pendrive que acabou de ser formatado. O Windows pode demorar a mostrar como ele ficou. Espere um pouco e clique em Atualizar lista. Se o teste não aparecer, formate o pendrive outra vez para testar.</value></data>
+  <data name="Test_Cancelled" xml:space="preserve"><value>Teste cancelado. Isso não diz nada sobre o pendrive. Para saber, faça o teste até o fim.</value></data>
+  <data name="Test_Good" xml:space="preserve"><value>✅ Nenhum problema encontrado: {0} foram gravados e lidos de volta sem erro no volume {1}. O teste cobre o volume, não o que estiver fora dele no disco.</value></data>
+  <data name="Test_WriteError" xml:space="preserve"><value>❌ Falha ao gravar durante o teste: só {0} gravados antes da falha voltaram certos. Pode ser defeito, mau contato ou pendrive falsificado, e o teste não separa um do outro. Conecte em outra porta USB, formate de novo e repita o teste. Se falhar outra vez, não use este pendrive.</value></data>
+  <data name="Test_Bad" xml:space="preserve"><value>❌ Pendrive falsificado ou com defeito (o teste não separa um do outro). Só cerca de {0} voltaram certos, e o disco diz ter {1}. Não guarde nada importante nele. Se acabou de comprar, peça a troca.</value></data>
+  <data name="Test_NoVerdictAgain" xml:space="preserve"><value>Se isso se repetir com só este pendrive conectado, desconfie dele: pendrive ruim ou falsificado também faz isso.</value></data>
+  <data name="Test_Unexpected" xml:space="preserve"><value>O teste parou por um erro inesperado e não diz se o pendrive é bom ou ruim. Desconecte e conecte o pendrive e tente de novo. Detalhes técnicos: {0}</value></data>
+  <data name="Failure_Title" xml:space="preserve"><value>Não deu certo</value></data>
+  <data name="Failure_What" xml:space="preserve"><value>O que houve</value></data>
+  <data name="Failure_Safe" xml:space="preserve"><value>O que está a salvo</value></data>
+  <data name="Failure_Do" xml:space="preserve"><value>O que fazer</value></data>
+  <data name="Failure_Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="Failure_Copy" xml:space="preserve"><value>Copiar detalhes</value></data>
+  <data name="Failure_Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Failure_Copied" xml:space="preserve"><value>Copiado.</value></data>
+  <data name="Failure_CopyFailed" xml:space="preserve"><value>Não consegui copiar. Clique no texto de Detalhes técnicos, use Ctrl+A e depois Ctrl+C.</value></data>
+  <data name="Error_OpenLog" xml:space="preserve"><value>Abrir pasta do registro</value></data>
+  <data name="Error_Unexpected" xml:space="preserve"><value>Aconteceu um erro que o programa não esperava.</value></data>
+  <data name="Error_Fatal" xml:space="preserve"><value>O PS2 Kit teve um erro que não esperava e precisa fechar.
+
+Abra o programa de novo e confira o pendrive antes de continuar. Os detalhes ficaram no registro (arquivo erros.log, na pasta log do programa).</value></data>
+  <data name="Error_DoUnknown" xml:space="preserve"><value>Tente de novo. Se repetir, use Copiar detalhes e avise em github.com/SrCortez/ps2-kit/issues (o botão "Avisar de um erro" fica em Configurações, na seção Sobre).</value></data>
+  <data name="Error_DoDiskFull" xml:space="preserve"><value>O pendrive ficou sem espaço. Libere espaço e tente de novo.</value></data>
+  <data name="Error_DoInUse" xml:space="preserve"><value>Feche o programa que está usando o arquivo e tente de novo.</value></data>
+  <data name="Error_DoStickGone" xml:space="preserve"><value>Confira se o pendrive está conectado e tente de novo.</value></data>
+  <data name="Error_DoNoPermission" xml:space="preserve"><value>O Windows não deixou mexer neste arquivo. Confira se o pendrive não está protegido contra gravação.</value></data>
+  <data name="Error_DoPathTooLong" xml:space="preserve"><value>O caminho do arquivo é comprido demais para o Windows. Use uma pasta com nome mais curto e tente de novo.</value></data>
+  <data name="Error_DoInternet" xml:space="preserve"><value>Confira a internet e tente de novo.</value></data>
+  <data name="Drive_FolderFailed" xml:space="preserve"><value>Não consegui usar esta pasta. Escolha outra pasta e tente de novo.</value></data>
+  <data name="Error_ViewDetails" xml:space="preserve"><value>Ver detalhes</value></data>
+  <data name="Report_DoSeeList" xml:space="preserve"><value>Abra Detalhes para ver o que aconteceu com cada um e o que fazer. O que não aparece na lista foi feito normalmente.</value></data>
+  <data name="Report_NothingChanged" xml:space="preserve"><value>Nada foi mudado no pendrive.</value></data>
+  <data name="Convert_Refused" xml:space="preserve"><value>Nenhum jogo pôde ser convertido.</value></data>
+  <data name="Convert_SomeFailedWhat" xml:space="preserve"><value>Alguns jogos não foram convertidos.</value></data>
+  <data name="Leftovers_SomeFailedWhat" xml:space="preserve"><value>Algumas sobras não foram apagadas.</value></data>
+  <data name="Failure_CopyVersion" xml:space="preserve"><value>Versão: {0}</value></data>
+  <data name="Failure_CopyText" xml:space="preserve"><value>O que houve: {0}
+O que está a salvo: {1}
+O que fazer: {2}
+Detalhes técnicos: {3}</value></data>
+  <data name="Client_TestFolderCannotFormat" xml:space="preserve"><value>Uma pasta de teste não pode ser formatada. Use Somente adicionar ou escolha um pendrive.</value></data>
+  <data name="Client_StickDiskNotFound" xml:space="preserve"><value>Não consegui achar o disco deste pendrive. Desconecte, conecte de novo e escolha o pendrive no topo outra vez. Se não resolver, use Somente adicionar.</value></data>
+  <data name="Client_StickDiskUnreadable" xml:space="preserve"><value>O Windows não deixou ler a lista de discos agora. Escolha o pendrive no topo de novo daqui a pouco; se não resolver, reinicie o computador.</value></data>
+  <data name="Client_Summary" xml:space="preserve"><value>Pendrive ({0}) — {1}, {2} usados</value></data>
+  <data name="Client_ReadFailed" xml:space="preserve"><value>Não consegui ler este pendrive. Desconecte, conecte de novo e escolha o pendrive no topo outra vez.</value></data>
+  <data name="Client_NoSerial" xml:space="preserve"><value>Não consegui identificar este pendrive com segurança, e sem isso o programa não formata (para não apagar o pendrive errado se ele for trocado no meio). Use Somente adicionar.</value></data>
+  <data name="Client_KeptNone" xml:space="preserve"><value>0 jogos</value></data>
+  <data name="Count_GameOne" xml:space="preserve"><value>1 jogo</value></data>
+  <data name="Count_GameMany" xml:space="preserve"><value>{0} jogos</value></data>
+  <data name="Count_BackupOne" xml:space="preserve"><value>1 backup</value></data>
+  <data name="Count_BackupMany" xml:space="preserve"><value>{0} backups</value></data>
+  <data name="Client_KeptOne" xml:space="preserve"><value>1 jogo ({0})</value></data>
+  <data name="Client_KeptMany" xml:space="preserve"><value>{0} jogos ({1})</value></data>
+  <data name="Client_ArtMissing" xml:space="preserve"><value>Falta: {0}</value></data>
+  <data name="Client_ArtPicked" xml:space="preserve"><value>Artes escolhidas à mão: {0}</value></data>
+  <data name="Client_DuplicateBoth" xml:space="preserve"><value>Ficar com os dois</value></data>
+  <data name="Client_DuplicateUlNote" xml:space="preserve"><value>As duas cópias estão em partes (ul) e ficam as duas; para tirar uma, use a tela Jogos.</value></data>
+  <data name="Client_CopyLine" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Client_LibraryHeader" xml:space="preserve"><value>Pendrive: {0}, livres {1}</value></data>
+  <data name="Client_LibraryChosen" xml:space="preserve"><value>Marcados: {0} · {1}</value></data>
+  <data name="Client_LibraryRemaining" xml:space="preserve"><value>Sobram: {0}</value></data>
+  <data name="Client_LibraryTooMuch" xml:space="preserve"><value>Passa {0} do espaço. Desmarque jogos.</value></data>
+  <data name="Client_LibraryLoading" xml:space="preserve"><value>Lendo o acervo… {0} de {1}</value></data>
+  <data name="Client_LibraryNoFolder" xml:space="preserve"><value>Ainda não há uma pasta do acervo. Abra as Configurações e escolha a pasta onde ficam os jogos.</value></data>
+  <data name="Client_LibraryFailed" xml:space="preserve"><value>Não consegui ler o acervo. Confira se a pasta existe e está conectada, ou escolha outra nas Configurações.</value></data>
+  <data name="Client_AlreadyOnStick" xml:space="preserve"><value>Já está no pendrive</value></data>
+  <data name="Client_PlatformPs1" xml:space="preserve"><value>PS1</value></data>
+  <data name="Client_PlatformPs2" xml:space="preserve"><value>PS2</value></data>
+  <data name="Client_FilterAll" xml:space="preserve"><value>Todos</value></data>
+  <data name="Client_FilterLabel" xml:space="preserve"><value>Mostrar</value></data>
+  <data name="Client_DiscsOne" xml:space="preserve"><value>1 disco</value></data>
+  <data name="Client_DiscsMany" xml:space="preserve"><value>{0} discos</value></data>
+  <data name="Client_Ps1NoCode" xml:space="preserve"><value>Não achei o código deste jogo; ele vai entrar sem capa.</value></data>
+  <data name="Client_Ps1LibraryFailed" xml:space="preserve"><value>Não consegui ler a pasta dos jogos de PS1. Confira se a pasta existe e está conectada, ou escolha outra nas Configurações.</value></data>
+  <data name="Client_UnmarkedOne" xml:space="preserve"><value>1 jogo desmarcado porque já está no pendrive.</value></data>
+  <data name="Client_UnmarkedMany" xml:space="preserve"><value>{0} jogos desmarcados porque já estão no pendrive.</value></data>
+  <data name="Settings_ChooseLibraryTitle" xml:space="preserve"><value>Escolha a pasta do acervo de jogos</value></data>
+  <data name="Client_ProfileExFat" xml:space="preserve"><value>PS2 exFAT</value></data>
+  <data name="Client_ProfileFat32" xml:space="preserve"><value>PS2 FAT32</value></data>
+  <data name="Client_NoBackupDrive" xml:space="preserve"><value>Nenhuma unidade do computador pode guardar o backup ({0}). Conecte um HD externo ou libere espaço, volte um passo e avance de novo.</value></data>
+  <data name="Client_ChooseBackupDrive" xml:space="preserve"><value>Escolha a unidade onde o backup vai ficar.</value></data>
+  <data name="Client_BackupListFailed" xml:space="preserve"><value>Não consegui ver as unidades do computador agora. Volte um passo e avance de novo; se não resolver, reinicie o computador.</value></data>
+  <data name="Client_ChooseStickOnTop" xml:space="preserve"><value>Escolha o pendrive no topo para continuar.</value></data>
+  <data name="Client_JobStarting" xml:space="preserve"><value>Começando…</value></data>
+  <data name="Client_JobCancelled" xml:space="preserve"><value>O trabalho foi cancelado. O que já estava feito ficou como está.</value></data>
+  <data name="Client_JobFailed" xml:space="preserve"><value>O trabalho parou por um erro inesperado.</value></data>
+  <data name="Client_UnreadableJob" xml:space="preserve"><value>Havia um trabalho pela metade que não consegui ler, então ele não pode ser continuado. Nada foi apagado: o arquivo do trabalho está guardado em {0}. Se o pendrive já tinha sido formatado, os jogos que estavam nele estão só no backup, em {1}. Não apague essa pasta: copie os jogos de lá para o pendrive pela tela Jogos. Quando estiver tudo resolvido, apague o arquivo guardado para este aviso sumir.</value></data>
+  <data name="Client_UnreadableJobNoBackup" xml:space="preserve"><value>Havia um trabalho pela metade que não consegui ler, então ele não pode ser continuado. Nada foi apagado: o arquivo do trabalho está guardado em {0}. Se o pendrive já tinha sido formatado, os jogos que estavam nele estão só no backup: procure a pasta "{1}" na unidade onde o backup foi gravado, não apague nada dela e copie os jogos de lá para o pendrive pela tela Jogos. Quando estiver tudo resolvido, apague o arquivo guardado para este aviso sumir.</value></data>
+  <data name="Client_ItemFailedRecord" xml:space="preserve"><value>Um item do trabalho no pendrive falhou.</value></data>
+  <data name="Client_PendingJob" xml:space="preserve"><value>Um trabalho no pendrive {0} ficou pela metade em {1}.</value></data>
+  <data name="Client_Stage_Start" xml:space="preserve"><value>preparação</value></data>
+  <data name="Client_Stage_Deleting" xml:space="preserve"><value>limpeza do pendrive</value></data>
+  <data name="Client_Stage_Renaming" xml:space="preserve"><value>troca de nomes</value></data>
+  <data name="Client_Stage_BackingUp" xml:space="preserve"><value>cópia para o backup</value></data>
+  <data name="Client_Stage_BackupVerified" xml:space="preserve"><value>formatação (o backup já está conferido)</value></data>
+  <data name="Client_Stage_Formatting" xml:space="preserve"><value>formatação</value></data>
+  <data name="Client_Stage_Restoring" xml:space="preserve"><value>devolução dos jogos</value></data>
+  <data name="Client_Stage_AddingNew" xml:space="preserve"><value>gravação dos jogos novos</value></data>
+  <data name="Client_Stage_Art" xml:space="preserve"><value>gravação das artes</value></data>
+  <data name="Client_Stage_AddingPs1" xml:space="preserve"><value>gravação dos jogos de PS1</value></data>
+  <data name="Client_Stage_Checking" xml:space="preserve"><value>conferência final</value></data>
+  <data name="Client_DiscardFailed" xml:space="preserve"><value>Não consegui descartar o trabalho pela metade. Ele continua guardado, e o backup também.</value></data>
+  <data name="Client_DiscardQuestion" xml:space="preserve"><value>{0}
+
+Descartar o trabalho mesmo assim?</value></data>
+  <data name="Client_ResultGames" xml:space="preserve"><value>Jogos no pendrive: {0}</value></data>
+  <data name="Client_ResultFragmented" xml:space="preserve"><value>Gravados em pedaços (o OPL pode travar): {0}. Para regravá-los inteiros, faça de novo com "Manter alguns".</value></data>
+  <data name="Client_ResultPs1Fragmented" xml:space="preserve"><value>Jogos de PS1 gravados em pedaços: {0}. O jogo pode não abrir no PS2: desfragmente o pendrive (ou copie o jogo de novo) e tente de novo.</value></data>
+  <data name="Client_ResultPs1ArtMissing" xml:space="preserve"><value>Jogos de PS1 sem capa: {0}. Eles abrem normalmente; só aparecem sem a capa na lista do OPL.</value></data>
+  <data name="Client_ResultPs1Added" xml:space="preserve"><value>Jogos de PS1 gravados: {0}</value></data>
+  <data name="Client_ResultArtMissing" xml:space="preserve"><value>Ainda sem capa: {0}. Dê dois cliques no jogo na tela Jogos para escolher uma.</value></data>
+  <data name="Client_ResultBackup" xml:space="preserve"><value>O backup fica guardado em {0} e entra na limpeza de backups depois de 1 dia.</value></data>
+  <data name="Client_CleanupHeader" xml:space="preserve"><value>Há {0} de pendrives atualizados ({1}). Deseja limpar?</value></data>
+  <data name="Client_CleanupRow" xml:space="preserve"><value>{0} · {1} · {2} · {3}</value></data>
+  <data name="Client_CleanupConfirm" xml:space="preserve"><value>Apagar {0} ({1})? Não dá para desfazer.</value></data>
+  <data name="Client_CleanupDone" xml:space="preserve"><value>Apaguei {0} e liberei {1}.</value></data>
+  <data name="Client_CleanupNotDeleted" xml:space="preserve"><value>Não apaguei: {0}</value></data>
+  <data name="Client_CleanupFailed" xml:space="preserve"><value>Não consegui limpar os backups agora. O programa pergunta de novo na próxima vez que abrir.</value></data>
+  <data name="Main_ClientNotice" xml:space="preserve"><value>O pendrive está sendo preparado: não desconecte. Esta tela volta a funcionar quando terminar. Acompanhe na tela Atualizar pendrive.</value></data>
+  <data name="Main_CloseWhileAppsWork" xml:space="preserve"><value>Um app está sendo gravado no pendrive. Se fechar agora, a gravação fica pela metade e podem sobrar arquivos .part no pendrive. Fechar mesmo assim?</value></data>
+  <data name="Main_AppsNotice" xml:space="preserve"><value>Um app está sendo gravado no pendrive: não desconecte. Esta tela volta a funcionar quando terminar. Acompanhe na aba Apps.</value></data>
+  <data name="Main_CloseWhileClientWork" xml:space="preserve"><value>O trabalho fica pela metade e continua quando você abrir o programa de novo. Fechar mesmo assim?</value></data>
+  <data name="Dialog_FolderMissing" xml:space="preserve"><value>Não encontrei a pasta {0}. Conecte a unidade onde ela fica e tente de novo.</value></data>
+  <data name="Games_WaitForClient" xml:space="preserve"><value>Espere o trabalho no pendrive terminar para fazer isso. Acompanhe na tela Atualizar pendrive.</value></data>
+  <data name="Games_FilterEmpty" xml:space="preserve"><value>Nenhum jogo neste filtro.</value></data>
+  <data name="Filter_All" xml:space="preserve"><value>Todos</value></data>
+  <data name="Filter_NoCover" xml:space="preserve"><value>Sem capa</value></data>
+  <data name="Filter_NoDisc" xml:space="preserve"><value>Sem disco</value></data>
+  <data name="Filter_NoCoverOrDisc" xml:space="preserve"><value>Sem capa ou sem disco</value></data>
+  <data name="Filter_WithCover" xml:space="preserve"><value>Com capa</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Exportar lista de jogos</value></data>
+  <data name="Export_FileName" xml:space="preserve"><value>Jogos do pendrive.csv</value></data>
+  <data name="Export_Filter" xml:space="preserve"><value>Planilha CSV|*.csv</value></data>
+  <data name="Export_Done" xml:space="preserve"><value>Lista salva em {0}.</value></data>
+  <data name="Export_Failed" xml:space="preserve"><value>Não consegui salvar a lista. Escolha outra pasta e tente de novo.</value></data>
+  <data name="Games_RenamePs1NoApps" xml:space="preserve"><value>Este jogo de PS1 não tem a pasta em APPS. Ponha o jogo de novo pelo Atualizar pendrive.</value></data>
+  <data name="Games_Yes" xml:space="preserve"><value>Sim</value></data>
+  <data name="Games_No" xml:space="preserve"><value>Não</value></data>
+  <data name="Games_WaitForPanel" xml:space="preserve"><value>Espere terminar o que está sendo feito no pendrive para fazer isso.</value></data>
+  <data name="Nav_Client" xml:space="preserve"><value>Atualizar pendrive</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Configurações</value></data>
+  <data name="Client_Title" xml:space="preserve"><value>Atualizar pendrive</value></data>
+  <data name="Client_Intro" xml:space="preserve"><value>Leia o pendrive, arrume, escolha o que fica e o que entra, e confira tudo antes de gravar. Nada é gravado antes do último passo.</value></data>
+  <data name="Client_StepRead" xml:space="preserve"><value>Ler o pendrive</value></data>
+  <data name="Client_StepFix" xml:space="preserve"><value>Arrumar</value></data>
+  <data name="Client_StepChoose" xml:space="preserve"><value>Escolher os jogos</value></data>
+  <data name="Client_StepReview" xml:space="preserve"><value>Conferir e fazer</value></data>
+  <data name="Client_StepNothingToFix" xml:space="preserve"><value>nada para arrumar</value></data>
+  <data name="Client_NothingToFix" xml:space="preserve"><value>Nada para arrumar neste pendrive. O Continuar vai direto para "Escolher os jogos".</value></data>
+  <data name="Client_StepCurrent" xml:space="preserve"><value>passo atual</value></data>
+  <data name="Client_Reading" xml:space="preserve"><value>Lendo o pendrive…</value></data>
+  <data name="Client_Back" xml:space="preserve"><value>_Voltar</value></data>
+  <data name="Client_Next" xml:space="preserve"><value>_Continuar</value></data>
+  <data name="Client_Start" xml:space="preserve"><value>Começar</value></data>
+  <data name="Client_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Client_FixFound" xml:space="preserve"><value>Encontrei {0} coisas para arrumar:</value></data>
+  <data name="Client_FixAll" xml:space="preserve"><value>Arrumar tudo</value></data>
+  <data name="Client_FixSkip" xml:space="preserve"><value>Seguir sem arrumar</value></data>
+  <data name="Client_FixNames" xml:space="preserve"><value>Jogos com nome fora do padrão do OPL (marque os que quer arrumar; o nome novo pode ser editado)</value></data>
+  <data name="Client_FixArt" xml:space="preserve"><value>Jogos sem capa ou com artes incompletas (dois cliques num jogo para escolher as artes)</value></data>
+  <data name="Client_FillArt" xml:space="preserve"><value>Baixar as artes que faltam</value></data>
+  <data name="Client_FixDuplicates" xml:space="preserve"><value>Jogos repetidos (escolha qual cópia fica)</value></data>
+  <data name="Client_FixStrays" xml:space="preserve"><value>Arquivos que não são de jogo nem do OPL (marque os que quer apagar)</value></data>
+  <data name="Client_StrayDelete" xml:space="preserve"><value>Apagar</value></data>
+  <data name="Client_ModeTitle" xml:space="preserve"><value>O que fazer com os jogos que já estão no pendrive?</value></data>
+  <data name="Client_ModeAdd" xml:space="preserve"><value>Somente adicionar</value></data>
+  <data name="Client_ModeAddHint" xml:space="preserve"><value>Os jogos de agora ficam onde estão e só entram os jogos novos. Não formata nada.</value></data>
+  <data name="Client_ModeKeep" xml:space="preserve"><value>Manter alguns</value></data>
+  <data name="Client_ModeKeepHint" xml:space="preserve"><value>Guarda uma cópia dos jogos que você marcar, formata o pendrive e devolve tudo inteiro, já arrumado.</value></data>
+  <data name="Client_KeepMarkAll" xml:space="preserve"><value>Marcar todos</value></data>
+  <data name="Client_KeepUnmarkAll" xml:space="preserve"><value>Desmarcar todos</value></data>
+  <data name="Client_KeepGames" xml:space="preserve"><value>Jogos que ficam no pendrive</value></data>
+  <data name="Client_KeepFolders" xml:space="preserve"><value>Pastas do OPL (saves, PS1, temas…) que ficam também</value></data>
+  <data name="Client_KeepStrays" xml:space="preserve"><value>Arquivos estranhos para guardar também</value></data>
+  <data name="Client_LibrarySearch" xml:space="preserve"><value>Acervo:</value></data>
+  <data name="Client_LibraryOpenSettings" xml:space="preserve"><value>Abrir Configurações</value></data>
+  <data name="Client_LibraryNoneFound" xml:space="preserve"><value>Nenhum jogo do acervo combina com a busca.</value></data>
+  <data name="Client_ReviewTitle" xml:space="preserve"><value>Confira antes de começar</value></data>
+  <data name="Client_BackupTo" xml:space="preserve"><value>Guardar o backup em:</value></data>
+  <data name="Client_BackupFree" xml:space="preserve"><value>livres</value></data>
+  <data name="Client_ProfileLabel" xml:space="preserve"><value>Formatar como:</value></data>
+  <data name="Client_RunningTitle" xml:space="preserve"><value>Preparando o pendrive</value></data>
+  <data name="Client_ResultTitle" xml:space="preserve"><value>Pronto</value></data>
+  <data name="Client_ResultFailures" xml:space="preserve"><value>Não consegui:</value></data>
+  <data name="Client_Ps1HelpTitle" xml:space="preserve"><value>Para jogar os jogos de PS1</value></data>
+  <data name="Client_Ps1HelpOpl" xml:space="preserve"><value>No OPL, abra Configurações e deixe 'Modo de início dos aplicativos' em Automático. Em Configurações de tela, ligue 'Artes'. Os jogos aparecem na aba Aplicativos.</value></data>
+  <data name="Client_Ps1HelpExFat" xml:space="preserve"><value>Este pendrive está em exFAT: copie a pasta POPSTARTER da raiz do pendrive para o memory card pelo wLaunchELF. Só precisa fazer uma vez por memory card.</value></data>
+  <data name="Client_Ps1HelpControls" xml:space="preserve"><value>No jogo: Select + Start + L1 volta ao OPL. Para trocar de disco: Select + L2 + R2 + Triângulo abre a tampa, Select + L2 + R2 + direcional escolhe o disco e Select + L2 + R2 + Quadrado fecha a tampa.</value></data>
+  <data name="Client_FailureLine" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Client_NewJob" xml:space="preserve"><value>Novo trabalho</value></data>
+  <data name="Client_ShowBackup" xml:space="preserve"><value>Ver o backup</value></data>
+  <data name="Client_Continue" xml:space="preserve"><value>Continuar o trabalho</value></data>
+  <data name="Client_Discard" xml:space="preserve"><value>Descartar</value></data>
+  <data name="Client_FormatAgain" xml:space="preserve"><value>Formatar de novo</value></data>
+  <data name="Client_PendingTitle" xml:space="preserve"><value>Trabalho pela metade</value></data>
+  <data name="Client_CleanupTitle" xml:space="preserve"><value>Backups guardados</value></data>
+  <data name="Client_CleanupHint" xml:space="preserve"><value>Marque os backups que podem ser apagados. Nada é apagado antes de você confirmar.</value></data>
+  <data name="Client_CleanupDelete" xml:space="preserve"><value>Apagar os marcados</value></data>
+  <data name="Client_CleanupLater" xml:space="preserve"><value>Agora não</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Configurações</value></data>
+  <data name="Settings_LibraryTitle" xml:space="preserve"><value>Pasta dos jogos de PS2</value></data>
+  <data name="Settings_LibraryHint" xml:space="preserve"><value>É a pasta onde ficam os seus jogos (ISOs). As subpastas também contam.</value></data>
+  <data name="Settings_LibraryNone" xml:space="preserve"><value>Nenhuma pasta escolhida ainda.</value></data>
+  <data name="Settings_Ps1Title" xml:space="preserve"><value>Pasta dos jogos de PS1 (opcional)</value></data>
+  <data name="Settings_Ps1Hint" xml:space="preserve"><value>Deixe em branco se não usa jogos de PS1.</value></data>
+  <data name="Settings_Ps1None" xml:space="preserve"><value>Nenhuma pasta de PS1 escolhida.</value></data>
+  <data name="Settings_ChoosePs1Title" xml:space="preserve"><value>Escolha a pasta dos jogos de PS1</value></data>
+  <data name="Settings_ChoosePs1" xml:space="preserve"><value>Escolher pasta de PS1…</value></data>
+  <data name="Settings_ClearPs1" xml:space="preserve"><value>Limpar</value></data>
+  <data name="Settings_Choose" xml:space="preserve"><value>Escolher pasta…</value></data>
+  <data name="Client_ArtRowTooltip" xml:space="preserve"><value>Dois cliques para escolher as artes</value></data>
+  <data name="Client_StepOf" xml:space="preserve"><value>Passo {0} de {1}</value></data>
+  <data name="Client_ChooseOnStick" xml:space="preserve"><value>No pendrive ({0})</value></data>
+  <data name="Client_ChooseLibrary" xml:space="preserve"><value>Acervo</value></data>
+  <data name="Client_ChooseFoldersAndFiles" xml:space="preserve"><value>Pastas do OPL e arquivos soltos</value></data>
+  <data name="Client_ChooseMarkedOpen" xml:space="preserve"><value>(ver/desmarcar)</value></data>
+  <data name="Client_NameClashTitle" xml:space="preserve"><value>Estes jogos têm o mesmo nome de outro. Confira o nome sugerido:</value></data>
+  <data name="Client_ChooseEnterNone" xml:space="preserve"><value>Entra nenhum</value></data>
+  <data name="Client_ChooseEnterOne" xml:space="preserve"><value>Entra {0} ({1})</value></data>
+  <data name="Client_ChooseEnterMany" xml:space="preserve"><value>Entram {0} ({1})</value></data>
+  <data name="Client_ChooseLeaveNone" xml:space="preserve"><value>sai nenhum</value></data>
+  <data name="Client_ChooseLeaveOne" xml:space="preserve"><value>sai {0} ({1})</value></data>
+  <data name="Client_ChooseLeaveMany" xml:space="preserve"><value>saem {0} ({1})</value></data>
+  <data name="Client_ChooseStayNone" xml:space="preserve"><value>fica nenhum</value></data>
+  <data name="Client_ChooseStayOne" xml:space="preserve"><value>fica {0}</value></data>
+  <data name="Client_ChooseStayMany" xml:space="preserve"><value>ficam {0}</value></data>
+  <data name="Client_SpaceUsed" xml:space="preserve"><value>Usados {0} de {1} · sobram {2}</value></data>
+  <data name="Client_KeepNoCode" xml:space="preserve"><value>Sem código: não pode ir para o backup e será apagado na formatação.</value></data>
+  <data name="Client_ReviewSeeList" xml:space="preserve"><value>ver a lista</value></data>
+  <data name="Client_ReviewBlockAttention" xml:space="preserve"><value>ATENÇÃO</value></data>
+  <data name="Client_ReviewBlockEntering" xml:space="preserve"><value>ENTRA</value></data>
+  <data name="Client_ReviewBlockLeaving" xml:space="preserve"><value>SAI</value></data>
+  <data name="Client_ReviewBlockStaying" xml:space="preserve"><value>FICA</value></data>
+  <data name="Client_ReviewBlockSpace" xml:space="preserve"><value>ESPAÇO</value></data>
+  <data name="Client_ReviewBlockNaming" xml:space="preserve"><value>FORMATO DO NOME</value></data>
+  <data name="Client_ReviewBlockTodo" xml:space="preserve"><value>O QUE SERÁ FEITO</value></data>
+  <data name="Client_ReviewSummary" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Client_ReviewItems" xml:space="preserve"><value>{0} itens</value></data>
+  <data name="Client_ReviewNoteFormatting" xml:space="preserve"><value>apagado na formatação</value></data>
+  <data name="Client_ReviewNoteDuplicate" xml:space="preserve"><value>cópia repetida</value></data>
+  <data name="Client_ReviewNoteMarked" xml:space="preserve"><value>marcado para apagar</value></data>
+  <data name="Client_ReviewRenamesOne" xml:space="preserve"><value>1 jogo troca de nome</value></data>
+  <data name="Client_ReviewRenamesMany" xml:space="preserve"><value>{0} jogos trocam de nome</value></data>
+  <data name="Client_ReviewRenameItem" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Client_ReviewUlOne" xml:space="preserve"><value>1 jogo continua partido (formato antigo)</value></data>
+  <data name="Client_ReviewUlMany" xml:space="preserve"><value>{0} jogos continuam partidos (formato antigo)</value></data>
+  <data name="Client_ReviewFolder" xml:space="preserve"><value>Pasta {0}</value></data>
+  <data name="Client_ReviewNamingNew" xml:space="preserve"><value>{0} → só o nome</value></data>
+  <data name="Client_ReviewNamingOld" xml:space="preserve"><value>{0} → CÓDIGO.Nome.iso</value></data>
+  <data name="Client_ReviewNamingExample" xml:space="preserve"><value>Exemplo: "{0}".</value></data>
+  <data name="Client_ReviewNamingNeedsNew" xml:space="preserve"><value>Precisa do OPL 1.2 ou mais novo no videogame.</value></data>
+  <data name="Client_ReviewNamingAnyOpl" xml:space="preserve"><value>Todo OPL lê esse formato, de qualquer versão.</value></data>
+  <data name="Client_ReviewNameOld" xml:space="preserve"><value>CÓDIGO.Nome.iso</value></data>
+  <data name="Client_ReviewNameNew" xml:space="preserve"><value>Nome.iso</value></data>
+  <data name="Client_ReviewChangeOne" xml:space="preserve"><value>1 jogo passa de "{0}" para "{1}".</value></data>
+  <data name="Client_ReviewChangeMany" xml:space="preserve"><value>{0} jogos passam de "{1}" para "{2}".</value></data>
+  <data name="Client_ReviewDoBackupOne" xml:space="preserve"><value>Cópia de segurança do 1 jogo que fica no PC ({0})</value></data>
+  <data name="Client_ReviewDoBackupMany" xml:space="preserve"><value>Cópia de segurança dos {0} jogos que ficam no PC ({1})</value></data>
+  <data name="Client_ReviewDoBackupOther" xml:space="preserve"><value>Cópia de segurança das pastas e arquivos que ficam no PC ({0})</value></data>
+  <data name="Client_ReviewDoFormat" xml:space="preserve"><value>Formatar {0} como {1}</value></data>
+  <data name="Client_ReviewDoReturnOne" xml:space="preserve"><value>Devolver o 1 jogo</value></data>
+  <data name="Client_ReviewDoReturnMany" xml:space="preserve"><value>Devolver os {0} jogos</value></data>
+  <data name="Client_ReviewDoFixOne" xml:space="preserve"><value>Arrumar o nome de 1 jogo</value></data>
+  <data name="Client_ReviewDoFixMany" xml:space="preserve"><value>Arrumar o nome de {0} jogos</value></data>
+  <data name="Client_ReviewDoDuplicateOne" xml:space="preserve"><value>Apagar 1 cópia repetida</value></data>
+  <data name="Client_ReviewDoDuplicateMany" xml:space="preserve"><value>Apagar {0} cópias repetidas</value></data>
+  <data name="Client_ReviewDoStrayOne" xml:space="preserve"><value>Apagar 1 arquivo marcado</value></data>
+  <data name="Client_ReviewDoStrayMany" xml:space="preserve"><value>Apagar {0} arquivos marcados</value></data>
+  <data name="Client_ReviewDoCopyOne" xml:space="preserve"><value>Copiar 1 jogo novo</value></data>
+  <data name="Client_ReviewDoCopyMany" xml:space="preserve"><value>Copiar {0} jogos novos</value></data>
+  <data name="Client_ReviewDoArt" xml:space="preserve"><value>Pôr as artes que faltam</value></data>
+  <data name="Drive_PickHint" xml:space="preserve"><value>Escolha o pendrive na caixa acima.</value></data>
+  <data name="Drive_InUseByClient" xml:space="preserve"><value>O pendrive está em uso em Atualizar pendrive. Termine o trabalho ou use Novo trabalho para trocar.</value></data>
+  <data name="Drive_Label" xml:space="preserve"><value>Pendrive:</value></data>
+  <data name="Drive_RefreshList" xml:space="preserve"><value>Atualizar lista</value></data>
+  <data name="Drive_UseFolder" xml:space="preserve"><value>Usar pasta (teste)…</value></data>
+  <data name="Drive_UseFolderTip" xml:space="preserve"><value>Para testar sem pendrive: escolha uma pasta no computador e o PS2 Kit trata ela como se fosse o pendrive.</value></data>
+  <data name="Drive_OpenInExplorer" xml:space="preserve"><value>Abrir pasta</value></data>
+  <data name="Drive_OpenInExplorerTip" xml:space="preserve"><value>Abre o pendrive escolhido no Explorador de Arquivos do Windows. Só abre: nada é escrito.</value></data>
+  <data name="Drive_Searching" xml:space="preserve"><value>Procurando unidades…</value></data>
+  <data name="Rename_Title" xml:space="preserve"><value>Renomear jogo</value></data>
+  <data name="Rename_Current" xml:space="preserve"><value>Nome atual: {0}</value></data>
+  <data name="Rename_Final" xml:space="preserve"><value>Vai ficar: {0}</value></data>
+  <data name="Rename_TooLongIso" xml:space="preserve"><value>O nome passa de 64 letras (letra com acento conta por duas) e será cortado.</value></data>
+  <data name="Rename_TooLongUl" xml:space="preserve"><value>Jogo em partes aceita até 32 letras, sem acento. O nome será cortado.</value></data>
+  <data name="Rename_AppFile" xml:space="preserve"><value>Programa escolhido: {0}</value></data>
+  <data name="Rename_Ok" xml:space="preserve"><value>Renomear</value></data>
+  <data name="Rename_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Games_RenameNoCode" xml:space="preserve"><value>Não achei o código deste jogo, então não dá para trocar o nome por aqui.</value></data>
+  <data name="Games_RenameFailed" xml:space="preserve"><value>Não consegui trocar o nome. Feche o que estiver usando o pendrive e tente de novo.</value></data>
+  <data name="Games_Renamed" xml:space="preserve"><value>Nome trocado.</value></data>
+  <data name="Delete_Question" xml:space="preserve"><value>Apagar {0}?</value></data>
+  <data name="Delete_WhatGoes" xml:space="preserve"><value>Sai do pendrive:</value></data>
+  <data name="Delete_AndMore" xml:space="preserve"><value>e mais {0} arquivos</value></data>
+  <data name="Delete_ArtGoes" xml:space="preserve"><value>As artes deste jogo também saem.</value></data>
+  <data name="Delete_SavesKept" xml:space="preserve"><value>A pasta {0} fica, com o cartão de memória e os saves.</value></data>
+  <data name="Delete_Confirm" xml:space="preserve"><value>Apagar</value></data>
+  <data name="Delete_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Delete_Title" xml:space="preserve"><value>Apagar jogo</value></data>
+  <data name="Fill_Button" xml:space="preserve"><value>Baixar capas que faltam</value></data>
+  <data name="Fill_Progress" xml:space="preserve"><value>Baixando artes ({0} de {1}): {2}</value></data>
+  <data name="Fill_Done" xml:space="preserve"><value>Capas postas em {0} jogos.</value></data>
+  <data name="Fill_DoneOne" xml:space="preserve"><value>Capa posta em 1 jogo.</value></data>
+  <data name="Report_AndMore" xml:space="preserve"><value>e mais {0} jogos</value></data>
+  <data name="Fill_ReportTitle" xml:space="preserve"><value>Jogos que ficaram sem capa</value></data>
+  <data name="Fill_Cancelled" xml:space="preserve"><value>Parei de baixar as artes. O que já foi baixado ficou no pendrive.</value></data>
+  <data name="Fill_Failed" xml:space="preserve"><value>Não consegui baixar as artes. Confira a internet e tente de novo.</value></data>
+  <data name="Names_Button" xml:space="preserve"><value>Padronizar nomes</value></data>
+  <data name="Names_ColMark" xml:space="preserve"><value>Trocar</value></data>
+  <data name="Names_Offline" xml:space="preserve"><value>Não consegui baixar a lista de nomes dos jogos. Confira a internet e tente de novo.</value></data>
+  <data name="Names_NothingToFix" xml:space="preserve"><value>Todos os nomes já estão no padrão.</value></data>
+  <data name="Names_Title" xml:space="preserve"><value>Padronizar nomes</value></data>
+  <data name="Names_Apply" xml:space="preserve"><value>Trocar os nomes</value></data>
+  <data name="Names_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Names_Done" xml:space="preserve"><value>{0} nomes trocados.</value></data>
+  <data name="Names_SomeFailed" xml:space="preserve"><value>Alguns nomes não foram trocados</value></data>
+  <data name="Names_ColCurrent" xml:space="preserve"><value>Nome atual</value></data>
+  <data name="Names_ColNew" xml:space="preserve"><value>Nome novo</value></data>
+  <data name="Names_ColReason" xml:space="preserve"><value>Motivo</value></data>
+  <data name="Games_Deleted" xml:space="preserve"><value>Jogo apagado.</value></data>
+  <data name="Games_DeleteFailed" xml:space="preserve"><value>Alguns arquivos não saíram do pendrive: {0}</value></data>
+  <data name="Games_DeletePlanFailed" xml:space="preserve"><value>Não consegui ler os arquivos deste jogo. Feche o que estiver usando o pendrive e tente de novo.</value></data>
+  <data name="Settings_OrganizeButton" xml:space="preserve"><value>Organizar nomes do acervo…</value></data>
+  <data name="Settings_UndoButton" xml:space="preserve"><value>Desfazer a última organização</value></data>
+  <data name="Organize_PendingJob" xml:space="preserve"><value>Há um pendrive sendo atualizado. Termine ou descarte esse trabalho antes de organizar o acervo.</value></data>
+  <data name="Organize_ClientBusy" xml:space="preserve"><value>A tela Atualizar pendrive está no meio de um pendrive. Termine o trabalho ou clique em "Novo trabalho" lá antes de organizar o acervo.</value></data>
+  <data name="Organize_FolderUnreadable" xml:space="preserve"><value>Não consegui ler a pasta do acervo. Confira se você tem acesso a ela e tente de novo.</value></data>
+  <data name="Organize_AllStandard" xml:space="preserve"><value>Os nomes do acervo já estão no padrão.</value></data>
+  <data name="Organize_Title" xml:space="preserve"><value>Organizar nomes do acervo</value></data>
+  <data name="Organize_Warning" xml:space="preserve"><value>Organizar de novo substitui o "Desfazer" da vez anterior.</value></data>
+  <data name="Organize_WarningOther" xml:space="preserve"><value>O programa guarda um "Desfazer" de outra pasta de acervo (ou um que não consegui ler). Organizar aqui substitui esse "Desfazer". Se ainda precisar dele, cancele, escolha a pasta anterior nas Configurações e desfaça lá primeiro.</value></data>
+  <data name="Organize_SkippedTitle" xml:space="preserve"><value>Ficam como estão:</value></data>
+  <data name="Organize_Apply" xml:space="preserve"><value>Organizar</value></data>
+  <data name="Organize_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Organize_ColCurrent" xml:space="preserve"><value>Nome atual</value></data>
+  <data name="Organize_ColNew" xml:space="preserve"><value>Nome novo</value></data>
+  <data name="Organize_ColFolder" xml:space="preserve"><value>Pasta</value></data>
+  <data name="Organize_ColReason" xml:space="preserve"><value>Por quê</value></data>
+  <data name="Organize_RenamedNone" xml:space="preserve"><value>Nenhum jogo foi renomeado.</value></data>
+  <data name="Organize_RenamedOne" xml:space="preserve"><value>1 jogo renomeado.</value></data>
+  <data name="Organize_RenamedMany" xml:space="preserve"><value>{0} jogos renomeados.</value></data>
+  <data name="Organize_UndoTitle" xml:space="preserve"><value>Desfazer a organização</value></data>
+  <data name="Organize_UndoAskOne" xml:space="preserve"><value>Voltar o nome de 1 jogo para como estava antes da última organização?</value></data>
+  <data name="Organize_UndoAskMany" xml:space="preserve"><value>Voltar os nomes de {0} jogos para como estavam antes da última organização?</value></data>
+  <data name="Organize_UndoneNone" xml:space="preserve"><value>Nenhum jogo voltou ao nome antigo.</value></data>
+  <data name="Organize_UndoneOne" xml:space="preserve"><value>1 jogo voltou ao nome antigo.</value></data>
+  <data name="Organize_UndoneMany" xml:space="preserve"><value>{0} jogos voltaram ao nome antigo.</value></data>
+  <data name="Hash_Button" xml:space="preserve"><value>Conferir cópia…</value></data>
+  <data name="Hash_WindowTitle" xml:space="preserve"><value>Conferir cópia: {0}</value></data>
+  <data name="Hash_StagePen" xml:space="preserve"><value>Lendo o pendrive…</value></data>
+  <data name="Hash_StageLibrary" xml:space="preserve"><value>Lendo o acervo…</value></data>
+  <data name="Hash_Md5Label" xml:space="preserve"><value>MD5 do pendrive:</value></data>
+  <data name="Hash_Identical" xml:space="preserve"><value>A cópia no pendrive é idêntica à do acervo.</value></data>
+  <data name="Hash_Different" xml:space="preserve"><value>A cópia no pendrive é diferente da do acervo. Apague o jogo do pendrive e copie de novo.</value></data>
+  <data name="Hash_NotInLibrary" xml:space="preserve"><value>Não achei este jogo no acervo para comparar.</value></data>
+  <data name="Hash_Cancelled" xml:space="preserve"><value>Conferência cancelada.</value></data>
+  <data name="Hash_ReadFailed" xml:space="preserve"><value>Não consegui ler o jogo no pendrive. Confira se ele continua conectado e tente de novo.</value></data>
+  <data name="Hash_LibraryReadFailed" xml:space="preserve"><value>Não consegui ler o jogo do acervo para comparar. Confira se a unidade do acervo está conectada e tente de novo.</value></data>
+  <data name="Hash_LibraryMissing" xml:space="preserve"><value>Não achei a pasta do acervo. Conecte a unidade do acervo e tente de novo.</value></data>
+  <data name="Hash_CopyFailed" xml:space="preserve"><value>Não consegui copiar. Tente de novo.</value></data>
+  <data name="Hash_Copy" xml:space="preserve"><value>Copiar MD5</value></data>
+  <data name="Hash_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Hash_Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Leftovers_Button" xml:space="preserve"><value>Limpar sobras…</value></data>
+  <data name="Leftovers_ButtonTip" xml:space="preserve"><value>Acha no pendrive artes, configurações, cheats e cartões de memória de jogos que não estão mais nele, e deixa você escolher o que apagar</value></data>
+  <data name="Leftovers_Title" xml:space="preserve"><value>Limpar sobras do pendrive</value></data>
+  <data name="Leftovers_Hint" xml:space="preserve"><value>Estes arquivos são de jogos que não estão mais no pendrive. Desmarque o que quiser manter.</value></data>
+  <data name="Leftovers_None" xml:space="preserve"><value>Não achei sobras no pendrive.</value></data>
+  <data name="Leftovers_Delete" xml:space="preserve"><value>Apagar marcados</value></data>
+  <data name="Leftovers_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Leftovers_ColKind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Leftovers_ColName" xml:space="preserve"><value>Nome</value></data>
+  <data name="Leftovers_ColSize" xml:space="preserve"><value>Tamanho</value></data>
+  <data name="Leftovers_ColNote" xml:space="preserve"><value>Aviso</value></data>
+  <data name="Leftovers_KindArt" xml:space="preserve"><value>Arte</value></data>
+  <data name="Leftovers_KindCfg" xml:space="preserve"><value>Configuração</value></data>
+  <data name="Leftovers_KindCht" xml:space="preserve"><value>Cheats</value></data>
+  <data name="Leftovers_KindVmc" xml:space="preserve"><value>Cartão de memória</value></data>
+  <data name="Leftovers_KindPs1Card" xml:space="preserve"><value>Cartão de PS1</value></data>
+  <data name="Leftovers_CardNote" xml:space="preserve"><value>pode ter jogos salvos</value></data>
+  <data name="Leftovers_TotalOne" xml:space="preserve"><value>1 item marcado · {0}</value></data>
+  <data name="Leftovers_TotalMany" xml:space="preserve"><value>{0} itens marcados · {1}</value></data>
+  <data name="Leftovers_ConfirmOne" xml:space="preserve"><value>Apagar 1 item do pendrive? Isto não pode ser desfeito.</value></data>
+  <data name="Leftovers_ConfirmMany" xml:space="preserve"><value>Apagar {0} itens do pendrive? Isto não pode ser desfeito.</value></data>
+  <data name="Leftovers_ConfirmCards" xml:space="preserve"><value> Entre eles há cartões de memória, que podem ter jogos salvos.</value></data>
+  <data name="Leftovers_Done" xml:space="preserve"><value>Sobras apagadas: {0}.</value></data>
+  <data name="Leftovers_SomeFailed" xml:space="preserve"><value>Algumas sobras não foram apagadas. Veja o relatório, feche o que estiver usando o pendrive e tente de novo.</value></data>
+  <data name="Leftovers_Skipped" xml:space="preserve"><value>Itens que já não eram sobra e foram mantidos: {0}.</value></data>
+  <data name="Leftovers_AllSkipped" xml:space="preserve"><value>Nada foi apagado: os itens marcados já não eram sobra. Clique em Atualizar e tente de novo se quiser.</value></data>
+  <data name="Leftovers_ReportTitle" xml:space="preserve"><value>Limpar sobras</value></data>
+  <data name="Rename_AppTitle" xml:space="preserve"><value>Nome do app</value></data>
+  <data name="Apps_ChooseDrive" xml:space="preserve"><value>Escolha o pendrive na caixa acima.</value></data>
+  <data name="Apps_ReadFailed" xml:space="preserve"><value>Não consegui ler o pendrive. Confira se ele está conectado e clique em Atualizar.</value></data>
+  <data name="Apps_WriteFailed" xml:space="preserve"><value>Não consegui gravar no pendrive. Feche programas que possam estar usando o pendrive e tente de novo.</value></data>
+  <data name="Apps_Unexpected" xml:space="preserve"><value>Algo inesperado aconteceu e não consegui terminar. Confira se o pendrive continua conectado e tente de novo; se repetir, feche e abra o PS2 Kit.</value></data>
+  <data name="Apps_Working" xml:space="preserve"><value>Trabalhando no pendrive… pode levar um minuto. Não tire o pendrive.</value></data>
+  <data name="Apps_Looking" xml:space="preserve"><value>Procurando versões novas…</value></data>
+  <data name="Apps_CheckDone" xml:space="preserve"><value>Conferi as versões mais novas.</value></data>
+  <data name="Apps_StateUpToDate" xml:space="preserve"><value>Atualizado</value></data>
+  <data name="Apps_StateUpdate" xml:space="preserve"><value>Versão nova disponível ({0} → {1})</value></data>
+  <data name="Apps_StateUpdateNoDate" xml:space="preserve"><value>Versão nova disponível</value></data>
+  <data name="Apps_StateUnknown" xml:space="preserve"><value>Não sei a versão</value></data>
+  <data name="Apps_StateOwn" xml:space="preserve"><value>App seu</value></data>
+  <data name="Apps_StateOnlyConf" xml:space="preserve"><value>Só no conf_apps.cfg</value></data>
+  <data name="Apps_StateNewerThanTested" xml:space="preserve"><value>Mais nova que a versão testada ({0}). Fica como está; Reinstalar, na lista abaixo, volta para a testada.</value></data>
+  <data name="Apps_StateNewerThanTestedNoVersion" xml:space="preserve"><value>Mais nova que a versão testada. Fica como está; Reinstalar, na lista abaixo, volta para a testada.</value></data>
+  <data name="Apps_Version" xml:space="preserve"><value>Versão {0}</value></data>
+  <data name="Apps_VersionDated" xml:space="preserve"><value>Versão {0} (de {1})</value></data>
+  <data name="Apps_VersionTested" xml:space="preserve"><value>{0} · versão testada</value></data>
+  <data name="Apps_TestedGoneQuestion" xml:space="preserve"><value>A versão testada do {0} não está mais disponível na fonte: o projeto publicou uma versão mais nova no lugar. Quer instalar a mais nova? Ela ainda não foi testada com o PS2 Kit.</value></data>
+  <data name="Apps_TestedGoneQuestionMany" xml:space="preserve"><value>As versões testadas destes apps não estão mais disponíveis na fonte, porque os projetos publicaram versões mais novas no lugar: {0}. Quer instalar as mais novas? Elas ainda não foram testadas com o PS2 Kit.</value></data>
+  <data name="Apps_TestedGoneDeclined" xml:space="preserve"><value>Não instalei nada: o pendrive continua como estava. Para usar a versão testada, procure uma versão mais nova do PS2 Kit.</value></data>
+  <data name="Apps_CheatExFatNote" xml:space="preserve"><value>No pendrive em exFAT o Cheat Device pode não achar a base de cheats; use um pendrive em FAT32 para ele.</value></data>
+  <data name="Apps_KitExFatNote" xml:space="preserve"><value>Este pendrive está em exFAT: o wLaunchELF que você usar para copiar precisa saber ler exFAT. Se não souber, use um pendrive em FAT32 para o kit.</value></data>
+  <data name="Apps_WaitRead" xml:space="preserve"><value>Espere terminar a leitura do pendrive e tente de novo.</value></data>
+  <data name="Apps_Install" xml:space="preserve"><value>Instalar</value></data>
+  <data name="Apps_Reinstall" xml:space="preserve"><value>Reinstalar</value></data>
+  <data name="Apps_RemoveQuestion" xml:space="preserve"><value>Remover {0} do pendrive? A pasta APPS\{1} será apagada. Isto não pode ser desfeito.</value></data>
+  <data name="Apps_RemoveConfQuestion" xml:space="preserve"><value>Tirar {0} do conf_apps.cfg? Isto não pode ser desfeito.</value></data>
+  <data name="Settings_CheckAppUpdates" xml:space="preserve"><value>Procurar versões novas dos apps ao abrir a aba Apps</value></data>
+  <data name="Settings_NewestApps" xml:space="preserve"><value>Instalar a versão mais nova do OPL e do wLaunchELF (ainda não testada com o PS2 Kit)</value></data>
+  <data name="Settings_NewestAppsHint" xml:space="preserve"><value>Desmarcada: o PS2 Kit instala a versão que foi testada com ele, confere se o arquivo baixado é exatamente aquele e não consulta o GitHub. Marcada: instala a última que o projeto de cada app publicou, que ninguém testou com o PS2 Kit; aí a caixa abaixo decide se ele procura versões novas ao abrir a aba Apps.</value></data>
+  <data name="Settings_AppsTitle" xml:space="preserve"><value>Apps</value></data>
+  <data name="Nav_Apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="Apps_RemoveButton" xml:space="preserve"><value>Remover</value></data>
+  <data name="Apps_Removed" xml:space="preserve"><value>Removi {0} do pendrive.</value></data>
+  <data name="Apps_RemovedConf" xml:space="preserve"><value>Tirei {0} do conf_apps.cfg.</value></data>
+  <data name="Apps_KitReplace" xml:space="preserve"><value>Trocar o Kit do OPL que já está no pendrive?</value></data>
+  <data name="Apps_PickElfTitle" xml:space="preserve"><value>Escolha o programa do PS2 (.elf)</value></data>
+  <data name="Apps_ElfFilter" xml:space="preserve"><value>Programa do PS2 (ELF)|*.elf</value></data>
+  <data name="Config_Title" xml:space="preserve"><value>Configurar: {0} ({1})</value></data>
+  <data name="Config_Button" xml:space="preserve"><value>Configurar…</value></data>
+  <data name="Config_ButtonTip" xml:space="preserve"><value>Muda como o OPL abre este jogo: compatibilidade, memory card, vídeo, cheats e informações</value></data>
+  <data name="Config_NoCode" xml:space="preserve"><value>Este jogo não tem código; o OPL não guarda configuração para ele.</value></data>
+  <data name="Config_ColConfig" xml:space="preserve"><value>Config</value></data>
+  <data name="Config_ColCheats" xml:space="preserve"><value>Cheats</value></data>
+  <data name="Config_Saved" xml:space="preserve"><value>Configuração gravada.</value></data>
+  <data name="Config_Removed" xml:space="preserve"><value>Configuração removida.</value></data>
+  <data name="Config_LoadFailed" xml:space="preserve"><value>Não consegui ler a configuração deste jogo. Clique em Atualizar e tente de novo.</value></data>
+  <data name="Config_SaveFailed" xml:space="preserve"><value>Não deu para gravar no pendrive. Confira se ele está conectado e sem proteção contra gravação e tente de novo.</value></data>
+  <data name="Config_RemoveConfirm" xml:space="preserve"><value>Remover a configuração deste jogo? O memory card e os cheats dele continuam no pendrive.</value></data>
+  <data name="Config_VmcSizeMb" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Config_VmcInvalid" xml:space="preserve"><value>(não é um memory card)</value></data>
+  <data name="Config_VmcFragmentedLabel" xml:space="preserve"><value>(fragmentado: o OPL não usaria)</value></data>
+  <data name="Config_VmcMissing" xml:space="preserve"><value>(não está no pendrive)</value></data>
+  <data name="Config_VmcUnit" xml:space="preserve"><value>MB</value></data>
+  <data name="Config_SameVmc" xml:space="preserve"><value>Os dois slots estão com o mesmo memory card. Escolha cartões diferentes.</value></data>
+  <data name="Config_CheatsNone" xml:space="preserve"><value>Nenhum cheat no arquivo.</value></data>
+  <data name="Config_CheatsOne" xml:space="preserve"><value>1 cheat no arquivo.</value></data>
+  <data name="Config_CheatsMany" xml:space="preserve"><value>{0} cheats no arquivo.</value></data>
+  <data name="Config_SecCompat" xml:space="preserve"><value>Compatibilidade</value></data>
+  <data name="Config_CompatHint" xml:space="preserve"><value>Liga um modo só se o jogo travar ou não abrir.</value></data>
+  <data name="Config_SecVmc" xml:space="preserve"><value>Memory card virtual (VMC)</value></data>
+  <data name="Config_Slot1" xml:space="preserve"><value>Slot 1</value></data>
+  <data name="Config_Slot2" xml:space="preserve"><value>Slot 2</value></data>
+  <data name="Config_VmcNone" xml:space="preserve"><value>Não usar</value></data>
+  <data name="Config_VmcUse" xml:space="preserve"><value>Usar:</value></data>
+  <data name="Config_VmcCreateTitle" xml:space="preserve"><value>Criar novo:</value></data>
+  <data name="Config_VmcName" xml:space="preserve"><value>Nome</value></data>
+  <data name="Config_VmcSize" xml:space="preserve"><value>Tamanho (MB)</value></data>
+  <data name="Config_VmcCreate" xml:space="preserve"><value>Criar</value></data>
+  <data name="Config_SecVideo" xml:space="preserve"><value>Vídeo (GSM)</value></data>
+  <data name="Config_GsmFollow" xml:space="preserve"><value>Seguir a configuração geral do OPL</value></data>
+  <data name="Config_GsmOn" xml:space="preserve"><value>Forçar modo de vídeo</value></data>
+  <data name="Config_GsmOff" xml:space="preserve"><value>Desligar o GSM só neste jogo</value></data>
+  <data name="Config_GsmMode" xml:space="preserve"><value>Modo</value></data>
+  <data name="Config_GsmOffsetError" xml:space="preserve"><value>Em X e Y, use um número inteiro de -100 a 100 (0 deixa a imagem onde está).</value></data>
+  <data name="Config_GsmField" xml:space="preserve"><value>Corrigir FIELD</value></data>
+  <data name="Config_SecCheats" xml:space="preserve"><value>Cheats</value></data>
+  <data name="Config_CheatsFollow" xml:space="preserve"><value>Seguir a configuração geral do OPL</value></data>
+  <data name="Config_CheatsOn" xml:space="preserve"><value>Ligar cheats</value></data>
+  <data name="Config_CheatsOff" xml:space="preserve"><value>Desligar cheats só neste jogo</value></data>
+  <data name="Config_CheatsAll" xml:space="preserve"><value>Todas</value></data>
+  <data name="Config_CheatsPick" xml:space="preserve"><value>Escolher no PS2</value></data>
+  <data name="Config_SecInfo" xml:space="preserve"><value>Informações (aparecem no tema do OPL)</value></data>
+  <data name="Config_Genre" xml:space="preserve"><value>Gênero</value></data>
+  <data name="Config_Release" xml:space="preserve"><value>Lançamento</value></data>
+  <data name="Config_Developer" xml:space="preserve"><value>Desenvolvedora</value></data>
+  <data name="Config_Description" xml:space="preserve"><value>Descrição</value></data>
+  <data name="Config_Remove" xml:space="preserve"><value>Remover configuração</value></data>
+  <data name="Config_Save" xml:space="preserve"><value>Salvar</value></data>
+  <data name="Config_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Cheats_Button" xml:space="preserve"><value>Cheats…</value></data>
+  <data name="Cheats_ButtonTip" xml:space="preserve"><value>Abre a lista de cheats deste jogo para editar, colar ou importar</value></data>
+  <data name="Cheats_Title" xml:space="preserve"><value>Cheats: {0} ({1})</value></data>
+  <data name="Cheats_RawWarning" xml:space="preserve"><value>Só códigos sem criptografia (RAW). Códigos de CodeBreaker ou Action Replay precisam ser convertidos antes.</value></data>
+  <data name="Cheats_ManyLines" xml:space="preserve"><value>Este arquivo tem mais de 255 linhas de código. No PS2, use "Escolher no PS2" e ligue só parte das cheats.</value></data>
+  <data name="Cheats_NoName" xml:space="preserve"><value>(sem nome)</value></data>
+  <data name="Cheats_ListTitle" xml:space="preserve"><value>Lista</value></data>
+  <data name="Cheats_Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Cheats_Codes" xml:space="preserve"><value>Códigos (um por linha, como 201F9A54 000003E7):</value></data>
+  <data name="Cheats_Add" xml:space="preserve"><value>+ Nova</value></data>
+  <data name="Cheats_EmptyHint" xml:space="preserve"><value>Nenhuma cheat ainda. Clique em + Nova, cole um texto ou importe um arquivo.</value></data>
+  <data name="Cheats_PickHint" xml:space="preserve"><value>Clique numa cheat da lista para ver e mudar o nome e os códigos.</value></data>
+  <data name="Cheats_Delete" xml:space="preserve"><value>Apagar</value></data>
+  <data name="Cheats_Up" xml:space="preserve"><value>Subir</value></data>
+  <data name="Cheats_Down" xml:space="preserve"><value>Descer</value></data>
+  <data name="Cheats_Paste" xml:space="preserve"><value>Colar texto…</value></data>
+  <data name="Cheats_PasteHint" xml:space="preserve"><value>Cole aqui as cheats: o nome numa linha e os códigos nas linhas de baixo.</value></data>
+  <data name="Cheats_PasteUse" xml:space="preserve"><value>Usar este texto</value></data>
+  <data name="Cheats_PasteClose" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Cheats_Import" xml:space="preserve"><value>Importar arquivo…</value></data>
+  <data name="Cheats_Save" xml:space="preserve"><value>Salvar</value></data>
+  <data name="Cheats_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Cheats_AskReplace" xml:space="preserve"><value>Trocar a lista atual pelas cheats novas? Sim troca; Não junta as novas ao fim da lista.</value></data>
+  <data name="Cheats_IgnoredOne" xml:space="preserve"><value>1 linha não virou cheat.</value></data>
+  <data name="Cheats_IgnoredMany" xml:space="preserve"><value>{0} linhas não viraram cheat.</value></data>
+  <data name="Cheats_NothingFound" xml:space="preserve"><value>Não achei nenhuma cheat nesse texto. Cada cheat precisa de um nome e, nas linhas de baixo, de códigos com 16 dígitos.</value></data>
+  <data name="Cheats_FileTooBig" xml:space="preserve"><value>Esse arquivo é grande demais para ser de cheats (mais de 1 MB). Escolha um arquivo .cht ou .txt de cheats.</value></data>
+  <data name="Cheats_ReadFailed" xml:space="preserve"><value>Não consegui ler esse arquivo. Confira se ele existe e tente de novo.</value></data>
+  <data name="Cheats_PickTitle" xml:space="preserve"><value>Escolha o arquivo de cheats</value></data>
+  <data name="Cheats_PickFilter" xml:space="preserve"><value>Cheats (*.cht;*.txt)|*.cht;*.txt</value></data>
+  <data name="Cheats_AskEnable" xml:space="preserve"><value>Ligar as cheats deste jogo no OPL?</value></data>
+  <data name="Cheats_AskDelete" xml:space="preserve"><value>A lista está vazia. Apagar o arquivo de cheats deste jogo do pendrive?</value></data>
+  <data name="Cheats_Saved" xml:space="preserve"><value>Cheats gravadas.</value></data>
+  <data name="Cheats_SavedEnabled" xml:space="preserve"><value>Cheats gravadas e ligadas para este jogo.</value></data>
+  <data name="Cheats_Removed" xml:space="preserve"><value>Arquivo de cheats apagado.</value></data>
+  <data name="Cheats_EnableFailed" xml:space="preserve"><value>As cheats foram gravadas, mas não consegui ligá-las no OPL: {0}</value></data>
+  <data name="Config_EditCheats" xml:space="preserve"><value>Editar cheats…</value></data>
+  <data name="Config_EditCheatsTip" xml:space="preserve"><value>Fecha esta janela e abre as cheats do jogo. O que você mudou aqui, e ainda não salvou, se perde.</value></data>
+  <data name="OldCfg_LineOne" xml:space="preserve"><value>1 jogo tem configuração de OPL antigo.</value></data>
+  <data name="OldCfg_LineMany" xml:space="preserve"><value>{0} jogos têm configuração de OPL antigo.</value></data>
+  <data name="OldCfg_Button" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="OldCfg_ButtonTip" xml:space="preserve"><value>Converte essas configurações para o formato do OPL atual. Mostra a lista e pede confirmação antes.</value></data>
+  <data name="OldCfg_Ask" xml:space="preserve"><value>Estes jogos têm configuração de OPL antigo e serão atualizados:</value></data>
+  <data name="OldCfg_AskEnd" xml:space="preserve"><value>Atualizar agora?</value></data>
+  <data name="OldCfg_DoneOne" xml:space="preserve"><value>1 configuração atualizada.</value></data>
+  <data name="OldCfg_DoneMany" xml:space="preserve"><value>{0} configurações atualizadas.</value></data>
+  <data name="Cheats_NoCode" xml:space="preserve"><value>Este jogo não tem código; o OPL não guarda cheats para ele.</value></data>
+  <data name="OldCfg_None" xml:space="preserve"><value>Nenhuma configuração precisou mudar.</value></data>
+  <data name="Progress_AboutSeconds" xml:space="preserve"><value>cerca de {0} s</value></data>
+  <data name="Progress_AboutMinutes" xml:space="preserve"><value>cerca de {0} min</value></data>
+  <data name="Progress_AboutHours" xml:space="preserve"><value>cerca de {0} h {1} min</value></data>
+  <data name="Progress_Remaining" xml:space="preserve"><value>Falta {0}</value></data>
+  <data name="Progress_Of" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="Progress_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Progress_QueueGame" xml:space="preserve"><value>Jogo {0} de {1}</value></data>
+  <data name="Progress_AppsWorking" xml:space="preserve"><value>Baixando e gravando no pendrive…</value></data>
+  <data name="Progress_AppsDownloading" xml:space="preserve"><value>Baixando… {0}%</value></data>
+  <data name="Progress_VmcCreating" xml:space="preserve"><value>Criando o cartão de memória do jogo…</value></data>
+  <data name="Progress_ArtLoading" xml:space="preserve"><value>Carregando as artes…</value></data>
+  <data name="Apps_Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
+  <data name="Progress_AppsWriting" xml:space="preserve"><value>Gravando no pendrive… agora não dá mais para cancelar.</value></data>
+  <data name="Progress_AppsRemoving" xml:space="preserve"><value>Apagando do pendrive…</value></data>
+  <data name="Progress_AppsInstallingLocal" xml:space="preserve"><value>Gravando o app no pendrive…</value></data>
+  <data name="Games_OptionsSummary" xml:space="preserve"><value>Opções de gravação: {0}</value></data>
+  <data name="Games_OptOplOld" xml:space="preserve"><value>OPL antigo</value></data>
+  <data name="Games_OptOplNew" xml:space="preserve"><value>OPL novo</value></data>
+  <data name="Games_OptWhole" xml:space="preserve"><value>ISO inteira</value></data>
+  <data name="Games_OptParts" xml:space="preserve"><value>partes de 1 GB</value></data>
+  <data name="Games_OptZso" xml:space="preserve"><value>ZSO</value></data>
+  <data name="Games_OptNamesNew" xml:space="preserve"><value>nomes novos</value></data>
+  <data name="Games_OptNamesOld" xml:space="preserve"><value>nomes com código</value></data>
+  <data name="Games_FixNamesButton" xml:space="preserve"><value>Padronizar _nomes</value></data>
+  <data name="Games_RefreshButton" xml:space="preserve"><value>_Atualizar</value></data>
+  <data name="Games_RefreshTip" xml:space="preserve"><value>Lê de novo o que tem no pendrive (F5)</value></data>
+  <data name="Games_AddFilesButton" xml:space="preserve"><value>Escolher _ISOs…</value></data>
+  <data name="Games_AddFilesTip" xml:space="preserve"><value>Escolhe ISOs para pôr na lista (Ctrl+O)</value></data>
+  <data name="Games_AddToDriveButton" xml:space="preserve"><value>Adicionar ao _pendrive</value></data>
+  <data name="Apps_UpdateButton" xml:space="preserve"><value>_Atualizar</value></data>
+  <data name="Apps_RemoveButton2" xml:space="preserve"><value>Remover…</value></data>
+  <data name="Reason_NoDrive" xml:space="preserve"><value>Escolha um pendrive primeiro.</value></data>
+  <data name="Reason_Busy" xml:space="preserve"><value>Espere a operação em andamento terminar.</value></data>
+  <data name="Reason_NoLibrary" xml:space="preserve"><value>Escolha a pasta do acervo primeiro.</value></data>
+  <data name="Reason_NoRenamesToUndo" xml:space="preserve"><value>Não há troca de nomes para desfazer.</value></data>
+  <data name="Reason_NoZsoToUndo" xml:space="preserve"><value>Não há conversão para desfazer.</value></data>
+  <data name="Reason_ChooseGame" xml:space="preserve"><value>Escolha um jogo na lista.</value></data>
+  <data name="Reason_ChooseApp" xml:space="preserve"><value>Escolha um app na lista.</value></data>
+  <data name="Reason_NothingToAdd" xml:space="preserve"><value>Ponha jogos na lista “Para adicionar” primeiro.</value></data>
+  <data name="Reason_NothingReady" xml:space="preserve"><value>Nenhum jogo da lista pode ser adicionado agora. A coluna Situação diz o que falta.</value></data>
+  <data name="Reason_NoGamesToExport" xml:space="preserve"><value>Não há jogos no pendrive para listar.</value></data>
+  <data name="Reason_NotForPs1" xml:space="preserve"><value>Isto não vale para jogos de PS1.</value></data>
+  <data name="Reason_ConvertOnlyIso" xml:space="preserve"><value>Só dá para converter um jogo que está gravado como ISO inteira.</value></data>
+  <data name="Reason_NoUpdate" xml:space="preserve"><value>Este app já está na versão que o Instalar traz, ou não há versão nova para ele.</value></data>
+  <data name="Reason_NewerThanTested" xml:space="preserve"><value>Este app está numa versão mais nova que a testada, e Atualizar não volta versão. Para pôr a testada, use Reinstalar na lista abaixo.</value></data>
+  <data name="Reason_ClientReading" xml:space="preserve"><value>Espere o pendrive ser lido.</value></data>
+  <data name="Reason_ClientChooseMode" xml:space="preserve"><value>Escolha como atualizar o pendrive.</value></data>
+  <data name="Reason_ClientChooseGames" xml:space="preserve"><value>Marque pelo menos um jogo para pôr no pendrive.</value></data>
+  <data name="Reason_ClientNotReady" xml:space="preserve"><value>Ainda falta algo antes de começar.</value></data>
+  <data name="Reason_ClientChooseBackup" xml:space="preserve"><value>Escolha onde guardar a cópia de segurança.</value></data>
+  <data name="Reason_ClientConfirm" xml:space="preserve"><value>Confirme a formatação como a tela pede.</value></data>
+  <data name="Games_InstalledEmptyNoDrive" xml:space="preserve"><value>Escolha o pendrive na caixa acima para ver os jogos dele.</value></data>
+  <data name="Games_InstalledEmpty" xml:space="preserve"><value>Nenhum jogo no pendrive. Use “Escolher ISOs…” ou arraste ISOs para esta janela.</value></data>
+  <data name="Games_PendingEmpty" xml:space="preserve"><value>Nenhum jogo na lista. Arraste ISOs ou uma pasta para cá, ou use “Escolher ISOs…”.</value></data>
+  <data name="Apps_StickEmpty" xml:space="preserve"><value>Nenhum app no pendrive. Escolha um na lista “Instalar” abaixo.</value></data>
+  <data name="Apps_StickEmptyNoDrive" xml:space="preserve"><value>Escolha o pendrive na caixa acima para ver os apps dele.</value></data>
+  <data name="Client_ResultsEmptyNoLibrary" xml:space="preserve"><value>Nenhum jogo no acervo. Escolha a pasta do acervo em Configurações.</value></data>
+  <data name="Client_ResultsEmptyQuery" xml:space="preserve"><value>Nenhum jogo combina com a busca. Tente outra palavra.</value></data>
+  <data name="Client_ResultsEmptyFilter" xml:space="preserve"><value>Nenhum jogo para mostrar com este filtro.</value></data>
+  <data name="Client_KeepEmpty" xml:space="preserve"><value>Nenhum jogo no pendrive.</value></data>
+  <data name="Main_JogosEPendrivesDe" xml:space="preserve"><value>Jogos e pendrives de PS2</value></data>
+  <data name="Main_Jogos" xml:space="preserve"><value>Jogos</value></data>
+  <data name="Main_Formatar" xml:space="preserve"><value>Formatar</value></data>
+  <data name="Main_Unidade" xml:space="preserve"><value>Unidade:</value></data>
+  <data name="Apps_InstaleEAtualizeO" xml:space="preserve"><value>Instale e atualize o OPL, o wLaunchELF e o Cheat Device no pendrive, ou ponha um app seu. Tudo é baixado na hora e conferido antes de ir para o pendrive.</value></data>
+  <data name="Apps_PoeNoPendriveATip" xml:space="preserve"><value>Troca o app escolhido na lista pela versão que o Instalar traz</value></data>
+  <data name="Apps_TiraDoPendriveOTip" xml:space="preserve"><value>Tira do pendrive o app escolhido na lista (pede confirmação antes)</value></data>
+  <data name="Apps_NoPendrive" xml:space="preserve"><value>No pendrive</value></data>
+  <data name="Apps_AppsNoPendrive" xml:space="preserve"><value>Apps no pendrive</value></data>
+  <data name="Apps_Situacao" xml:space="preserve"><value>Situação</value></data>
+  <data name="Apps_ComOIdiomaPortugues" xml:space="preserve"><value>Com o idioma português</value></data>
+  <data name="Apps_BaixaTambemOArquivoTip" xml:space="preserve"><value>Baixa também o arquivo de idioma e deixa o OPL pronto para escolher português em Configurações &gt; Idioma</value></data>
+  <data name="Apps_AppDoComputador" xml:space="preserve"><value>App do computador…</value></data>
+  <data name="Apps_EscolheUmProgramaElfTip" xml:space="preserve"><value>Escolhe um programa (.elf) que você já tem neste computador e põe na pasta APPS do pendrive</value></data>
+  <data name="Apps_MontarKitDoOpl" xml:space="preserve"><value>Montar Kit do OPL no pendrive…</value></data>
+  <data name="Apps_GravaNoPendriveATip" xml:space="preserve"><value>Grava no pendrive a pasta KIT-OPL, para atualizar o OPL do memory card de um PS2 que já está destravado</value></data>
+  <data name="Apps_ProcurarVersoesNovas" xml:space="preserve"><value>Procurar versões novas</value></data>
+  <data name="Apps_PerguntaAoGithubSeTip" xml:space="preserve"><value>Pergunta ao GitHub se saiu versão nova, sem usar a resposta guardada</value></data>
+  <data name="Art_UseParaPassarPelas" xml:space="preserve"><value>Use ◀ ▶ para passar pelas opções. A imagem que estiver aparecendo é a que vai para o pendrive.</value></data>
+  <data name="Art_EsteJogoAindaNao" xml:space="preserve"><value>Este jogo ainda não foi copiado: as artes escolhidas são gravadas logo depois da cópia.</value></data>
+  <data name="Art_Carregando" xml:space="preserve"><value>carregando…</value></data>
+  <data name="Art_OpcaoAnteriorTip" xml:space="preserve"><value>Opção anterior</value></data>
+  <data name="Art_ProximaOpcaoTip" xml:space="preserve"><value>Próxima opção</value></data>
+  <data name="Art_DoArquivo" xml:space="preserve"><value>do arquivo…</value></data>
+  <data name="Art_EscolherUmaImagemDoTip" xml:space="preserve"><value>Escolher uma imagem do computador</value></data>
+  <data name="Art_ApagarEstaImagemDoTip" xml:space="preserve"><value>Apagar esta imagem do pendrive ao salvar</value></data>
+  <data name="Config_X" xml:space="preserve"><value>X</value></data>
+  <data name="Config_Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Games_LimparConcluidos" xml:space="preserve"><value>Limpar concluídos</value></data>
+  <data name="Games_CancelarLeitura" xml:space="preserve"><value>Cancelar leitura</value></data>
+  <data name="Games_ParaDeLerAsTip" xml:space="preserve"><value>Para de ler as ISOs (e de baixar a lista de nomes dos jogos)</value></data>
+  <data name="Games_DeDoisCliquesNum" xml:space="preserve"><value>Dê dois cliques num jogo para escolher as capas, telas e fundo.</value></data>
+  <data name="Games_TrocaONomeDosTip" xml:space="preserve"><value>Troca o nome dos jogos de PS2 para o nome padrão, depois de você conferir a lista</value></data>
+  <data name="Games_ImportarPastaArt" xml:space="preserve"><value>Importar pasta ART…</value></data>
+  <data name="Games_CopiaParaOPendriveTip" xml:space="preserve"><value>Copia para o pendrive as artes de uma pasta ART que você já tem (as que já existem no pendrive são mantidas)</value></data>
+  <data name="Games_OplAntigoPartirJogos" xml:space="preserve"><value>OPL antigo (partir jogos)</value></data>
+  <data name="Games_GravaCadaJogoEm" xml:space="preserve"><value> · grava cada jogo em partes de 1 GB (ul.cfg). Use para OPL antigo ou pendrive FAT32; jogo acima de 4 GB em FAT32 sempre vai em partes.</value></data>
+  <data name="Games_ComprimeOJogoCabe" xml:space="preserve"><value> · comprime o jogo; cabe mais no pendrive. O OPL 1.1 e mais antigos não abrem.</value></data>
+  <data name="Games_NomesNovosSemO" xml:space="preserve"><value>Nomes novos (sem o código do jogo)</value></data>
+  <data name="Games_GravaTekken5Iso" xml:space="preserve"><value> · grava Tekken 5.iso. Desmarcado, grava SLUS_210.59.Tekken 5.iso. Não vale para jogo em partes.</value></data>
+  <data name="Games_QualNomeEuUso" xml:space="preserve"><value>Qual nome eu uso?</value></data>
+  <data name="Games_NomeAntigoSlus210" xml:space="preserve"><value>Nome antigo: SLUS_210.59.Tekken 5.iso</value></data>
+  <data name="Games_OOplLeO" xml:space="preserve"><value>O OPL lê o código no nome do arquivo. Serve no OPL 0.8 e em todos os seguintes. Na dúvida, use este.</value></data>
+  <data name="Games_NomeNovoTekken5" xml:space="preserve"><value>Nome novo: Tekken 5.iso</value></data>
+  <data name="Games_OOplAbreA" xml:space="preserve"><value>O OPL abre a ISO para ler o código. Só funciona do OPL 0.9.3 em diante; nos anteriores o jogo não aparece na lista. A primeira abertura da lista pode demorar mais.</value></data>
+  <data name="Games_TamanhoDoNomeDo" xml:space="preserve"><value>Tamanho do nome do jogo (sem contar o código e o .iso)</value></data>
+  <data name="Games_Opl08Ate" xml:space="preserve"><value>OPL 0.8: até 32 letras. OPL 0.9 a 1.1: até 64. OPL 1.2: até 160. Passou do limite, o jogo não aparece. O PS2 Kit corta em 64 (letra com acento conta por duas). Para OPL 0.8, deixe o nome com até 32.</value></data>
+  <data name="Games_CapasEImagens" xml:space="preserve"><value>Capas e imagens</value></data>
+  <data name="Games_NaoMudamNaPasta" xml:space="preserve"><value>Não mudam: na pasta ART o arquivo sempre leva o código do jogo, nos dois formatos.</value></data>
+  <data name="Games_ComoOPs2Kit" xml:space="preserve"><value>Como o PS2 Kit escolhe sozinho</value></data>
+  <data name="Games_SegueOFormatoQue" xml:space="preserve"><value>Segue o formato que a maioria dos jogos do pendrive já usa. Pendrive sem jogos: FAT32 usa nome antigo; exFAT usa nome novo. Você pode trocar aqui; a troca vale só para os jogos que você adicionar depois.</value></data>
+  <data name="Games_ExportarLista" xml:space="preserve"><value>Exportar lista…</value></data>
+  <data name="Games_SalvaAListaDeTip" xml:space="preserve"><value>Salva a lista de todos os jogos do pendrive numa planilha (CSV), que abre no Excel.</value></data>
+  <data name="Games_BaixaAsArtesQueTip" xml:space="preserve"><value>Baixa as artes que faltam de todos os jogos do pendrive. Não troca as que já estão lá.</value></data>
+  <data name="Games_MostraSoOsJogosTip" xml:space="preserve"><value>Mostra só os jogos que combinam com a escolha</value></data>
+  <data name="Games_Mostrar" xml:space="preserve"><value>Mostrar:</value></data>
+  <data name="Games_ApagarSobras" xml:space="preserve"><value>Apagar sobras…</value></data>
+  <data name="Games_ApagaSoOsArquivosTip" xml:space="preserve"><value>Apaga só os arquivos de partes (ul) que não estão no ul.cfg. Pede confirmação antes.</value></data>
+  <data name="Games_Codigo" xml:space="preserve"><value>Código</value></data>
+  <data name="Games_Capa" xml:space="preserve"><value>Capa</value></data>
+  <data name="Games_Disco" xml:space="preserve"><value>Disco</value></data>
+  <data name="Games_CliqueNumJogoDa" xml:space="preserve"><value>Clique num jogo da lista para ver a capa e os detalhes.</value></data>
+  <data name="Games_SemCapa" xml:space="preserve"><value>sem capa</value></data>
+  <data name="Games_SemDisco" xml:space="preserve"><value>sem disco</value></data>
+  <data name="Games_TrocarArtes" xml:space="preserve"><value>Trocar artes…</value></data>
+  <data name="Games_EscolheACapaAsTip" xml:space="preserve"><value>Escolhe a capa, as telas e o fundo deste jogo</value></data>
+  <data name="Games_Renomear" xml:space="preserve"><value>Renomear…</value></data>
+  <data name="Games_ConfereSeACopiaTip" xml:space="preserve"><value>Confere se a cópia deste jogo no pendrive está igual à do acervo (não vale para jogos de PS1)</value></data>
+  <data name="Games_Apagar" xml:space="preserve"><value>Apagar…</value></data>
+  <data name="Games_ApagaEsteJogoDoTip" xml:space="preserve"><value>Apaga este jogo do pendrive, com as artes dele</value></data>
+  <data name="Games_LerDoLeitorDe" xml:space="preserve"><value>Ler do leitor de CD/DVD…</value></data>
+  <data name="Games_ParaAdicionar" xml:space="preserve"><value>Para adicionar</value></data>
+  <data name="Games_ArrasteIsosOuUma" xml:space="preserve"><value>Arraste ISOs ou uma pasta para esta janela. O PS2 Kit lê o código, sugere o nome e confere se cabe.</value></data>
+  <data name="Games_NomeDoJogo" xml:space="preserve"><value>Nome do jogo</value></data>
+  <data name="Games_NomeQueVaiAparecerTip" xml:space="preserve"><value>Nome que vai aparecer no OPL. Pode editar.</value></data>
+  <data name="Games_Midia" xml:space="preserve"><value>Mídia</value></data>
+  <data name="Games_CodigoEGravacao" xml:space="preserve"><value>Código e gravação</value></data>
+  <data name="Games_Artes" xml:space="preserve"><value>Artes</value></data>
+  <data name="Games_Escolher" xml:space="preserve"><value>Escolher…</value></data>
+  <data name="Games_TirarDaListaTip" xml:space="preserve"><value>Tirar da lista</value></data>
+  <data name="Games_TrocaONomeDesteTip" xml:space="preserve"><value>Troca o nome deste jogo no pendrive</value></data>
+  <data name="Games_TrocaONomeQueTip" xml:space="preserve"><value>Troca o nome que o OPL mostra para este jogo de PS1</value></data>
+  <data name="Art_Heading" xml:space="preserve"><value>Artes · {0}</value></data>
+  <data name="About_Title" xml:space="preserve"><value>Sobre</value></data>
+  <data name="About_Version" xml:space="preserve"><value>Versão {0}</value></data>
+  <data name="About_Free" xml:space="preserve"><value>Programa grátis. Não tem anúncio dentro do programa.</value></data>
+  <data name="About_License" xml:space="preserve"><value>Software livre, licença GPL versão 3: você pode usar, estudar, modificar e redistribuir. Sem garantia. O texto da licença está no arquivo LICENCA-GPL-3.0.txt, na pasta do programa.</value></data>
+  <data name="About_ProjectPage" xml:space="preserve"><value>Código-fonte e avisos de erro: {0}</value></data>
+  <data name="About_OpenProject" xml:space="preserve"><value>Abrir a página do projeto</value></data>
+  <data name="About_ReportProblem" xml:space="preserve"><value>Avisar de um erro</value></data>
+  <data name="About_ReportProblemTip" xml:space="preserve"><value>Abre no navegador a página de avisos do PS2 Kit no GitHub. Junte o texto de "Copiar detalhes" e conte o que você estava fazendo.</value></data>
+  <data name="About_Trademarks" xml:space="preserve"><value>PlayStation, PS2 e PS3 são marcas da Sony Interactive Entertainment. O PS2 Kit é um projeto independente, sem ligação com a Sony nem com os autores do OPL, do wLaunchELF, do Cheat Device ou do POPStarter.</value></data>
+  <data name="About_DownloadedTitle" xml:space="preserve"><value>Baixado da internet na hora (não vem dentro do programa)</value></data>
+  <data name="About_BundledTitle" xml:space="preserve"><value>Bibliotecas que vêm dentro do programa</value></data>
+  <data name="About_CreditSeparator" xml:space="preserve"><value> · </value></data>
+  <data name="About_ShowLicenses" xml:space="preserve"><value>Ver licenças</value></data>
+  <data name="About_OpenData" xml:space="preserve"><value>Abrir a pasta de dados</value></data>
+  <data name="About_OpenLog" xml:space="preserve"><value>Abrir a pasta dos registros</value></data>
+  <data name="Licenses_Title" xml:space="preserve"><value>Licenças — PS2 Kit</value></data>
+  <data name="Licenses_Copy" xml:space="preserve"><value>_Copiar</value></data>
+  <data name="Licenses_Close" xml:space="preserve"><value>_Fechar</value></data>
+  <data name="Licenses_Copied" xml:space="preserve"><value>Copiado.</value></data>
+  <data name="Licenses_CopyFailed" xml:space="preserve"><value>Não consegui copiar. Clique no texto, use Ctrl+A e depois Ctrl+C.</value></data>
+  <data name="Zso_Title" xml:space="preserve"><value>Converter ZSO para ISO</value></data>
+  <data name="Zso_CountNone" xml:space="preserve"><value>Não há jogos em ZSO no acervo.</value></data>
+  <data name="Zso_CountOne" xml:space="preserve"><value>1 jogo em ZSO no acervo.</value></data>
+  <data name="Zso_CountMany" xml:space="preserve"><value>{0} jogos em ZSO no acervo.</value></data>
+  <data name="Zso_Warning" xml:space="preserve"><value>Converter de novo substitui o "Desfazer" da conversão anterior.</value></data>
+  <data name="Zso_WarningOther" xml:space="preserve"><value>O programa guarda um "Desfazer" de conversão de outra pasta de acervo (ou um que não consegui ler). Converter aqui substitui esse "Desfazer". Se ainda precisar dele, cancele, escolha a pasta anterior nas Configurações e desfaça lá primeiro.</value></data>
+  <data name="Zso_Keep" xml:space="preserve"><value>Os arquivos .zso continuam no acervo.</value></data>
+  <data name="Zso_Sizes" xml:space="preserve"><value>{0} → ISO de {1}</value></data>
+  <data name="Zso_Space" xml:space="preserve"><value>Precisa de {0} livres no disco do acervo (tem {1}).</value></data>
+  <data name="Zso_SpaceUnknown" xml:space="preserve"><value>Precisa de {0} livres no disco do acervo.</value></data>
+  <data name="Zso_ProgressTitle" xml:space="preserve"><value>Convertendo {0} de {1}: {2}</value></data>
+  <data name="Zso_ConvertedNone" xml:space="preserve"><value>Nenhum jogo foi convertido.</value></data>
+  <data name="Zso_ConvertedOne" xml:space="preserve"><value>1 jogo convertido e conferido.</value></data>
+  <data name="Zso_ConvertedMany" xml:space="preserve"><value>{0} jogos convertidos e conferidos.</value></data>
+  <data name="Zso_Cancelled" xml:space="preserve"><value>Conversão cancelada. O jogo que estava sendo convertido não ficou no acervo; os que já tinham terminado ficaram.</value></data>
+  <data name="Zso_SomeFailed" xml:space="preserve"><value>Alguns jogos não foram convertidos</value></data>
+  <data name="Zso_AskRecycle" xml:space="preserve"><value>Mandar os .zso convertidos para a Lixeira?</value></data>
+  <data name="Zso_RecycleFailed" xml:space="preserve"><value>Alguns .zso não foram para a Lixeira</value></data>
+  <data name="Zso_UndoTitle" xml:space="preserve"><value>Desfazer a última conversão</value></data>
+  <data name="Zso_UndoAskOne" xml:space="preserve"><value>Mandar para a Lixeira a ISO criada na última conversão? O .zso continua no acervo.</value></data>
+  <data name="Zso_UndoAskMany" xml:space="preserve"><value>Mandar para a Lixeira as {0} ISOs criadas na última conversão? Os .zso continuam no acervo.</value></data>
+  <data name="Zso_UndoneNone" xml:space="preserve"><value>Nenhuma ISO foi para a Lixeira.</value></data>
+  <data name="Zso_UndoneOne" xml:space="preserve"><value>1 ISO foi para a Lixeira.</value></data>
+  <data name="Zso_UndoneMany" xml:space="preserve"><value>{0} ISOs foram para a Lixeira.</value></data>
+  <data name="Zso_UndoSomeFailed" xml:space="preserve"><value>Algumas ISOs não foram desfeitas</value></data>
+  <data name="Zso_Leftovers" xml:space="preserve"><value>Ficaram sobras de uma conversão interrompida.</value></data>
+  <data name="Zso_LeftoversDeleted" xml:space="preserve"><value>Sobras apagadas.</value></data>
+  <data name="Zso_LeftoversKept" xml:space="preserve"><value>Não consegui apagar todas as sobras. Feche os programas que possam estar usando esses arquivos e tente de novo.</value></data>
+  <data name="Zso_Apply" xml:space="preserve"><value>C_onverter</value></data>
+  <data name="Zso_Cancel" xml:space="preserve"><value>Ca_ncelar</value></data>
+  <data name="Zso_ColGame" xml:space="preserve"><value>Jogo</value></data>
+  <data name="Zso_ColSizes" xml:space="preserve"><value>Tamanho</value></data>
+  <data name="Zso_ColProblem" xml:space="preserve"><value>Motivo</value></data>
+  <data name="Settings_ConvertZsoButton" xml:space="preserve"><value>Converter ZSO para ISO…</value></data>
+  <data name="Settings_UndoZsoButton" xml:space="preserve"><value>Desfazer a última conversão</value></data>
+  <data name="Settings_DeleteZsoLeftoversButton" xml:space="preserve"><value>Apagar sobras</value></data>
+  <data name="Zso_PendingJob" xml:space="preserve"><value>Há um pendrive sendo atualizado. Termine ou descarte esse trabalho antes de mexer nos ZSO do acervo.</value></data>
+  <data name="Zso_ClientBusy" xml:space="preserve"><value>A tela Atualizar pendrive está no meio de um pendrive. Termine o trabalho ou clique em "Novo trabalho" lá antes de mexer nos ZSO do acervo.</value></data>
+  <data name="Zso_RecycleKept" xml:space="preserve"><value>Os .zso que não foram para a Lixeira continuam no acervo.</value></data>
+  <data name="Zso_NoRecycleBin" xml:space="preserve"><value>Esta pasta fica num disco sem Lixeira (rede). Mova o arquivo à mão se quiser tirá-lo do acervo.</value></data>
+  <data name="Zso_NotRecycled" xml:space="preserve"><value>O Windows não mandou o arquivo para a Lixeira e ele continua na pasta. Feche os programas que possam estar usando o arquivo e tente de novo; se repetir, mova o arquivo à mão.</value></data>
+  <data name="Zso_RecycleDeclined" xml:space="preserve"><value>Você não confirmou; o arquivo continua na pasta.</value></data>
+  <data name="Games_WaitForLibrary" xml:space="preserve"><value>Espere a conversão ou a organização do acervo terminar (tela Configurações).</value></data>
+  <data name="Main_LibraryNotice" xml:space="preserve"><value>O acervo está sendo convertido ou organizado. Esta tela volta a funcionar quando terminar. Acompanhe na tela Configurações.</value></data>
+</root>

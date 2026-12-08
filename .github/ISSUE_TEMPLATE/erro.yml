@@ -1,0 +1,48 @@
+name: Erro no programa
+description: Algo não funcionou como devia
+labels: [erro]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. Não mande jogos, BIOS nem links para eles.
+        Falha de segurança (por exemplo: o programa aceitou formatar um disco que não devia) não vai aqui: veja o SECURITY.md.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do PS2 Kit
+      description: Está em Configurações, na seção Sobre.
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows
+      placeholder: "Windows 11 de 64 bits"
+    validations:
+      required: true
+  - type: textarea
+    id: o-que
+    attributes:
+      label: O que você fez e o que aconteceu
+      description: Passo a passo, e o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: detalhes
+    attributes:
+      label: Texto de "Copiar detalhes"
+      description: Na janela de erro, clique em "Copiar detalhes" e cole aqui. Confira antes se não tem nada pessoal.
+      render: text
+  - type: input
+    id: pendrive
+    attributes:
+      label: Pendrive, cartão ou HD
+      description: Tamanho e como está formatado (exFAT ou FAT32).
+      placeholder: "Pendrive de 32 GB em exFAT"
+  - type: input
+    id: console
+    attributes:
+      label: Console e versão do OPL
+      placeholder: "PS2 Slim 90010, OPL 1.2.0"

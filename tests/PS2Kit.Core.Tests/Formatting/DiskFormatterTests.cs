@@ -1,0 +1,648 @@
+using PS2Kit.Core.Disks;
+using PS2Kit.Core.Formatting;
+
+namespace PS2Kit.Core.Tests.Formatting;
+
+/// <summary>Only fakes: no disk is opened here. The "drive" is a temporary folder.</summary>
+public sealed class DiskFormatterTests : IDisposable
+{
+    private const string Serial = "4150344C3631350F";
+    private const string Intact = "Nada foi apagado";
+    private const string Gone = "precisa ser formatado de novo";
+    private const string PcSafe = "PC não foi afetado";
+
+    private readonly string _dir = Directory.CreateTempSubdirectory("ps2kit-formatador-").FullName;
+    private readonly List<string> _calls = [];
+    private readonly FakeCatalog _catalog;
+    private readonly FakeOps _ops;
+    private readonly DiskLog _log;
+
+    public DiskFormatterTests()
+    {
+        Directory.CreateDirectory(Root);
+        _catalog = new FakeCatalog(_calls, Usb());
+        _ops = new FakeOps(_calls, Root);
+        _log = new DiskLog(Path.Combine(_dir, "log", "discos.log"));
+    }
+
+    private string Root => Path.Combine(_dir, "pendrive") + Path.DirectorySeparatorChar;
+    private string LogText => File.ReadAllText(_log.FilePath);
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    private static DiskInfo Usb() =>
+        new(4, "Cruzer Blade", Serial, "ID-1", 7, 8_002_732_032, false, false, false, 512, [])
+        {
+            VolumesComplete = true,
+            LayoutId = "MBR:11112222",
+        };
+
+    private DiskFormatter Formatter(DiskLog? log = null, bool allowVirtual = false) =>
+        new(_catalog, _ops, new ProtectedPaths([]), log ?? _log, allowVirtual, _ => _calls.Add("espera"));
+
+    private string Run(ProfileId profile = ProfileId.Ps2ExFat, IProgress<FormatProgress>? progress = null, CancellationToken ct = default) =>
+        Formatter().Run(Usb().Identity, profile, progress, ct).Layout.Root;
+
+    private DiskFailure Fails(ProfileId profile = ProfileId.Ps2ExFat)
+    {
+        var failure = Assert.Throws<DiskFormatException>(() => Run(profile)).Failure;
+        Assert.All([failure.What, failure.Safe, failure.Do, failure.Details], t => Assert.False(string.IsNullOrWhiteSpace(t)));
+        Assert.Contains(PcSafe, failure.Safe);
+        Assert.DoesNotContain("english", failure.What + failure.Safe + failure.Do);
+        Assert.DoesNotContain("pronto", LogText);
+        return failure;
+    }
+
+    private static readonly string[] FullOrder =
+        ["lista", "trava", "lista", "tabela", "destrava", "lista", "formata", "lista", "confere"];
+
+    [Theory]
+    [InlineData(ProfileId.Ps2ExFat, "DVD")]
+    [InlineData(ProfileId.Ps2Fat32, "POPS")]
+    [InlineData(ProfileId.Ps3Fat32, "PS3ISO")]
+    public void Runs_every_step_in_order(ProfileId profile, string folder)
+    {
+        Assert.Equal(Root, Run(profile));
+        Assert.Equal(FullOrder, _calls);
+        Assert.True(Directory.Exists(Path.Combine(Root, folder)));
+        Assert.Empty(Directory.GetFiles(Root)); // the test file is gone
+    }
+
+    [Theory]
+    [InlineData("MBR:AAAABBBB")]
+    [InlineData(null)] // unknown: the formatting is still good
+    public void Returns_the_table_id_of_the_same_reading_it_verified(string? id)
+    {
+        _ops.NewLayoutId = id;
+        Assert.Equal(id, Formatter().Run(Usb().Identity, ProfileId.Ps2ExFat, null, default).LayoutId);
+        Assert.Equal(FullOrder, _calls); // read once, in the same order as always
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("trava")]
+    [InlineData("formata")]
+    public void Pc_is_kept_awake_until_the_end(string? failAt)
+    {
+        if (failAt is not null) _ops.FailAt = (failAt, new IOException("english"));
+        var formatter = new DiskFormatter(_catalog, _ops, new ProtectedPaths([]), _log, false, _ => { }, () =>
+        {
+            _calls.Add("acordado");
+            return new Ended(() => _calls.Add("pode dormir"));
+        });
+        var error = Record.Exception(() => formatter.Run(Usb().Identity, ProfileId.Ps2ExFat, null, default));
+        Assert.Equal(failAt is not null, error is DiskFormatException);
+        Assert.Equal(("acordado", "pode dormir"), (_calls[0], _calls[^1]));
+        Assert.Equal(2, _calls.Count(c => c is "acordado" or "pode dormir"));
+    }
+
+    private sealed class Ended(Action action) : IDisposable
+    {
+        public void Dispose() => action();
+    }
+
+    [Fact]
+    public void Disk_whose_partitions_are_not_readable_yet_is_waited_for_after_the_new_table()
+    {
+        var unread = Usb() with { PartitionsUnread = true };
+        _catalog.SetReads([[Usb()], [Usb()], [unread], [unread], [Usb()]]);
+        Run();
+        Assert.Equal(2, _calls.Count(c => c == "espera"));
+    }
+
+    [Theory]
+    [InlineData("trava", true)]
+    [InlineData("tabela", false)]
+    [InlineData("formata", false)]
+    [InlineData("confere", false)]
+    public void Only_a_failure_before_the_first_write_is_marked_untouched(string step, bool untouched)
+    {
+        _ops.FailAt = (step, new IOException("english"));
+        var failure = Fails();
+        Assert.Equal(untouched, failure.Untouched);
+        Assert.Equal(untouched, failure.Safe.Contains(Intact));
+    }
+
+    [Fact]
+    public void Refusal_of_the_writer_before_writing_is_marked_untouched()
+    {
+        _ops.FailAt = ("tabela", new DiskUntouchedException("english"));
+        Assert.True(Fails().Untouched);
+    }
+
+    [Fact]
+    public void Refused_or_swapped_disk_is_marked_untouched_and_one_swapped_after_the_table_is_not()
+    {
+        _catalog.SetReads([[Usb() with { BusType = 11 }]]);
+        Assert.True(Fails().Untouched);
+        _catalog.SetReads([[Usb() with { Serial = "OUTRO" }]]);
+        Assert.True(Fails().Untouched);
+        _catalog.SetReads([[Usb()], [Usb()], [Usb() with { Serial = "OUTRO" }]]);
+        Assert.False(Fails().Untouched);
+    }
+
+    public static TheoryData<string> Changes => ["serial", "unique", "size", "layout", "missing", "twice"];
+
+    private static DiskInfo[] Changed(string what) => what switch
+    {
+        "serial" => [Usb() with { Serial = "OUTRO" }],
+        "unique" => [Usb() with { UniqueId = "OUTRO" }],
+        "size" => [Usb() with { SizeBytes = 8_002_732_544 }],
+        "layout" => [Usb() with { LayoutId = "MBR:99999999" }],
+        "missing" => [Usb() with { Number = 5 }],
+        "twice" => [Usb(), Usb()],
+        _ => throw new ArgumentOutOfRangeException(nameof(what)),
+    };
+
+    [Theory, MemberData(nameof(Changes))]
+    public void Swapped_disk_is_refused_and_nothing_is_called(string change)
+    {
+        _catalog.SetReads([Changed(change)]);
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Theory, MemberData(nameof(Changes))]
+    public void Disk_swapped_while_locking_is_refused_before_the_table(string change)
+    {
+        _catalog.SetReads([[Usb()], Changed(change)]);
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.Equal(["lista", "trava", "lista", "destrava"], _calls);
+        Assert.DoesNotContain("vai apagar", LogText);
+    }
+
+    [Fact]
+    public void Disk_that_becomes_system_while_locking_is_refused()
+    {
+        _catalog.SetReads([[Usb()], [Usb() with { IsBoot = null }]]);
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.DoesNotContain("tabela", _calls);
+    }
+
+    [Fact]
+    public void Locked_volumes_may_be_unreadable_in_the_second_reading()
+    {
+        _catalog.SetReads([[Usb()], [Usb() with { VolumesComplete = false }], [Usb()]]);
+        Assert.Equal(Root, Run());
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(17)]
+    [InlineData(15)]
+    [InlineData(null)]
+    public void Ineligible_disk_never_reaches_disk_ops(int? bus)
+    {
+        _catalog.SetReads([[Usb() with { BusType = bus }]]);
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Fact]
+    public void Public_constructor_refuses_a_virtual_disk_and_the_internal_one_may_accept_it()
+    {
+        _catalog.SetReads([[Usb() with { BusType = 15 }]]);
+        Assert.Throws<DiskFormatException>(() => new DiskFormatter(_catalog, _ops, new ProtectedPaths([]), _log)
+            .Run(Usb().Identity, ProfileId.Ps2ExFat, null, default));
+        Assert.Equal(["lista"], _calls);
+        Assert.Equal(Root, Formatter(allowVirtual: true).Run(Usb().Identity, ProfileId.Ps2ExFat, null, default).Layout.Root);
+    }
+
+    [Fact]
+    public void Impossible_plan_stops_before_locking()
+    {
+        var small = Usb() with { SizeBytes = 100L * 1_048_576 };
+        _catalog.SetReads([[small]]);
+        var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(small.Identity, ProfileId.Ps2Fat32, null, default));
+        Assert.Contains(Intact, e.Failure.Safe);
+        Assert.Contains("pequeno demais", e.Failure.What);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Fact]
+    public void Unknown_profile_stops_before_locking()
+    {
+        Assert.Contains(Intact, Fails((ProfileId)99).Safe);
+        Assert.DoesNotContain("trava", _calls);
+    }
+
+    [Fact]
+    public void Catalog_failure_says_nothing_was_erased()
+    {
+        _catalog.Failure = new IOException("english");
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Fact]
+    public void Volume_in_use_stops_before_partitioning()
+    {
+        _ops.FailAt = ("trava", new VolumeInUseException("english"));
+        var f = Fails();
+        Assert.Contains("em uso", f.What);
+        Assert.Contains(Intact, f.Safe);
+        Assert.Contains("Explorador", f.Do);
+        Assert.Contains("english", f.Details);
+        Assert.Equal(["lista", "trava"], _calls);
+    }
+
+    [Theory]
+    [InlineData("tabela")]
+    [InlineData("formata")]
+    public void Refusal_by_windows_after_the_first_write_blames_the_other_program_and_not_the_cable(string step)
+    {
+        _ops.FailAt = (step, new VolumeInUseException("english") { Programs = ["LibreHardwareMonitor"] });
+        var f = Fails();
+        Assert.Contains("Outro programa pode", f.What);
+        Assert.Contains("Pode ser: LibreHardwareMonitor.", f.What);
+        Assert.Contains("Feche LibreHardwareMonitor", f.Do);
+        Assert.DoesNotContain("desconect", f.What + f.Do, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(Gone, f.Safe);
+        Assert.False(f.Untouched);
+
+        _ops.FailAt = (step, new VolumeInUseException("english"));
+        f = Fails();
+        Assert.EndsWith("Outro programa pode estar usando o pendrive.", f.What);
+        Assert.Contains("antivírus", f.Do);
+        Assert.Contains("Feche os programas", f.Do);
+        Assert.Contains("english", f.Details);
+    }
+
+    [Fact]
+    public void Disk_changed_in_the_middle_is_told_as_a_swap_and_as_erased()
+    {
+        _ops.FailAt = ("tabela", new DiskChangedException("english"));
+        var f = Fails();
+        Assert.StartsWith("Não consegui confirmar o que gravei", f.What);
+        Assert.Contains("trocado ou desconectado", f.What);
+        Assert.Contains(Gone, f.Safe);
+        Assert.Contains("outro pendrive ou cartão", f.Do);
+        Assert.Contains("falsificado ou com defeito", f.Do);
+        Assert.Contains("use outro", f.Do);
+        Assert.False(f.Untouched);
+    }
+
+    [Theory]
+    [InlineData(true, "sim", false)]
+    [InlineData(true, "sim", true)]
+    [InlineData(false, "não", false)]
+    [InlineData(false, "não", true)]
+    public void Log_says_whether_the_windows_format_was_forced_also_when_it_fails(bool forced, string word, bool fails)
+    {
+        _ops.FormatForced = forced;
+        var seen = new Recorder();
+        if (fails)
+        {
+            _ops.FailAt = ("formata", new VolumeInUseException("english"));
+            var f = Fails();
+            Assert.DoesNotContain("Force", f.What + f.Safe + f.Do + f.Details);
+        }
+        else
+        {
+            Run(ProfileId.Ps2ExFat, seen);
+        }
+        Assert.Single(File.ReadAllLines(_log.FilePath), l => l.EndsWith($"| Formatting | Format do Windows com Force: {word}", StringComparison.Ordinal));
+        Assert.DoesNotContain(seen.Items, i => i.Text.Contains("Force"));
+    }
+
+    [Fact]
+    public void Log_says_nothing_about_force_when_windows_did_not_format()
+    {
+        Run(ProfileId.Ps2Fat32, new Recorder());
+        Assert.DoesNotContain("Force", LogText);
+    }
+
+    [Fact]
+    public void Volume_in_use_names_the_program_when_it_is_known()
+    {
+        _ops.FailAt = ("trava", new VolumeInUseException("english") { Programs = ["um", "dois"] });
+        var f = Fails();
+        Assert.Contains("em uso por outro programa. Pode ser: um, dois.", f.What);
+        Assert.Contains(Intact, f.Safe);
+    }
+
+    [Fact]
+    public void Our_fat32_moves_the_bar_while_the_table_step_writes_it()
+    {
+        var seen = new Recorder();
+        Run(ProfileId.Ps2Fat32, seen);
+        Assert.Contains(seen.Items, i => i is { Stage: FormatStage.Partitioning, Percent: 43, Text: "Apagando e gravando o FAT32" });
+        Assert.Equal(seen.Items.Select(i => i.Percent).Order(), seen.Items.Select(i => i.Percent));
+        Assert.DoesNotContain(seen.Items, i => i.Text == "Formatando");
+    }
+
+    [Fact]
+    public void Disk_that_cannot_be_opened_is_not_called_in_use()
+    {
+        _ops.FailAt = ("trava", new IOException("english"));
+        var f = Fails();
+        Assert.DoesNotContain("em uso", f.What);
+        Assert.Contains("ler ou abrir", f.What);
+        Assert.Contains(Intact, f.Safe);
+        Assert.Equal(["lista", "trava"], _calls);
+    }
+
+    [Fact]
+    public void Refusal_on_the_disk_handle_says_nothing_was_erased()
+    {
+        _ops.FailAt = ("tabela", new DiskUntouchedException("english"));
+        Assert.Contains(Intact, Fails().Safe);
+        Assert.Equal(["lista", "trava", "lista", "tabela", "destrava"], _calls);
+    }
+
+    [Theory]
+    [InlineData("tabela")]
+    [InlineData("formata")]
+    [InlineData("confere")]
+    public void Drive_pulled_midway_explains_what_is_safe(string step)
+    {
+        _ops.FailAt = (step, new IOException("english"));
+        var f = Fails();
+        Assert.Contains(Gone, f.Safe);
+        Assert.DoesNotContain(Intact, f.Safe);
+        Assert.Contains("ormat", f.Do);
+        // Nothing but the release of the locks comes after the failed step.
+        Assert.Equal(FullOrder.TakeWhile(c => c != step).Append(step).Concat(step == "tabela" ? ["destrava"] : []), _calls);
+    }
+
+    [Fact]
+    public void An_untouched_refusal_after_the_table_never_claims_the_contents_are_safe()
+    {
+        _ops.FailAt = ("formata", new DiskUntouchedException("english"));
+        Assert.DoesNotContain(Intact, Fails().Safe);
+    }
+
+    [Fact]
+    public void Folders_that_cannot_be_created_are_a_failure()
+    {
+        File.WriteAllText(Path.Combine(Root, "DVD"), "a file where a folder should be");
+        Assert.Contains(Gone, Fails().Safe);
+        Assert.DoesNotContain("confere", _calls);
+    }
+
+    [Theory]
+    [InlineData(2, "formata")]
+    [InlineData(3, "confere")]
+    public void Disk_swapped_after_the_table_stops_everything(int reading, string never)
+    {
+        var reads = Enumerable.Repeat(new[] { Usb() }, 4).ToArray();
+        reads[reading] = [Usb() with { Serial = "OUTRO" }];
+        _catalog.SetReads(reads);
+        Assert.Contains(Gone, Fails().Safe);
+        Assert.DoesNotContain(never, _calls);
+        Assert.Empty(Directory.GetFileSystemEntries(Root));
+    }
+
+    [Fact]
+    public void New_layout_id_is_expected_after_the_table()
+    {
+        _catalog.SetReads([[Usb()], [Usb()], [Usb() with { LayoutId = "MBR:ABCDEF01" }]]);
+        Assert.Equal(Root, Run());
+    }
+
+    [Fact]
+    public void Waits_a_limited_time_for_the_disk_to_come_back_after_the_table()
+    {
+        _catalog.SetReads([[Usb()], [Usb()], [], [], [Usb()]]);
+        Assert.Equal(Root, Run());
+        Assert.Equal(2, _calls.Count(c => c == "espera"));
+
+        _calls.Clear();
+        _catalog.SetReads([[Usb()], [Usb()], []]);
+        Assert.Contains(Gone, Assert.Throws<DiskFormatException>(() => Run()).Failure.Safe);
+        Assert.DoesNotContain("formata", _calls);
+        Assert.InRange(_calls.Count(c => c == "espera"), 1, 60);
+    }
+
+    public static TheoryData<string, string> Fields => new()
+    {
+        { "mbr", "tabela de partições" },
+        { "count", "quantidade de partições" },
+        { "type", "tipo da partição" },
+        { "active", "partição ativa" },
+        { "offset", "início da partição" },
+        { "fs", "sistema de arquivos" },
+        { "cluster", "tamanho do cluster" },
+        { "label", "nome do pendrive" },
+        { "root", "letra da unidade" },
+    };
+
+    [Theory, MemberData(nameof(Fields))]
+    public void Verification_failure_is_not_reported_as_ready(string field, string name)
+    {
+        _ops.Change = a => field switch
+        {
+            "mbr" => a with { IsMbr = false },
+            "count" => a with { PartitionCount = 2 },
+            "type" => a with { MbrType = 0x0B },
+            "active" => a with { IsActive = true },
+            "offset" => a with { OffsetBytes = 512 },
+            "fs" => a with { FileSystem = "NTFS" },
+            "cluster" => a with { ClusterBytes = 4096 },
+            "label" => a with { Label = "OUTRO" },
+            _ => a with { Root = @"Z:\" },
+        };
+        var f = Fails();
+        Assert.Contains(name, f.What);
+        Assert.Contains(Gone, f.Safe);
+    }
+
+    [Fact]
+    public void Test_file_that_cannot_be_written_is_a_failure()
+    {
+        _ops.Change = a =>
+        {
+            Directory.Delete(Root, recursive: true);
+            return a;
+        };
+        Assert.Contains(Gone, Fails().Safe);
+    }
+
+    [Fact]
+    public void Cancel_before_the_table_leaves_the_disk_alone()
+    {
+        using var cts = new CancellationTokenSource();
+        _ops.Before = step => { if (step == "trava") cts.Cancel(); };
+        Assert.ThrowsAny<OperationCanceledException>(() => Run(ct: cts.Token));
+        Assert.Equal(["lista", "trava", "lista", "destrava"], _calls);
+        Assert.Contains("cancelado", LogText);
+        Assert.DoesNotContain("vai apagar", LogText);
+
+        _calls.Clear();
+        Assert.ThrowsAny<OperationCanceledException>(() => Run(ct: cts.Token));
+        Assert.Empty(_calls);
+    }
+
+    [Fact]
+    public void Cancel_after_partitioning_is_ignored_until_the_end()
+    {
+        using var cts = new CancellationTokenSource();
+        _ops.Before = step => { if (step == "tabela") cts.Cancel(); };
+        Assert.Equal(Root, Run(ct: cts.Token));
+        Assert.Equal(FullOrder, _calls);
+        Assert.False(_ops.FormatToken.CanBeCanceled);
+    }
+
+    [Fact]
+    public void A_broken_progress_window_does_not_stop_the_formatting() =>
+        Assert.Equal(Root, Run(progress: new Broken()));
+
+    [Fact]
+    public void Progress_never_goes_back_and_ends_done()
+    {
+        var seen = new Recorder();
+        Run(progress: seen);
+        Assert.Equal(FormatStage.Done, seen.Items[^1].Stage);
+        Assert.Equal(100, seen.Items[^1].Percent);
+        Assert.Equal(seen.Items.Select(i => i.Percent).Order(), seen.Items.Select(i => i.Percent));
+        Assert.Equal(Enum.GetValues<FormatStage>(), seen.Items.Select(i => i.Stage).Distinct());
+    }
+
+    [Fact]
+    public void Every_run_is_logged_with_disk_and_result()
+    {
+        _ops.Before = step => { if (step == "tabela") Assert.Contains("vai apagar", LogText); };
+        Run();
+        var lines = File.ReadAllLines(_log.FilePath);
+        Assert.All(lines, l =>
+        {
+            Assert.Contains("Cruzer Blade", l);
+            Assert.Contains("8002732032", l);
+            Assert.Contains("disco 4", l);
+            Assert.Contains("Ps2ExFat", l);
+            Assert.Contains("350F", l);
+            Assert.DoesNotContain(Serial, l);
+        });
+        Assert.Contains("pronto", lines[^1]);
+
+        _ops.FailAt = ("formata", new IOException($"english {Serial}\r\nsecond line"));
+        Assert.Throws<DiskFormatException>(() => Run());
+        var after = File.ReadAllLines(_log.FilePath);
+        Assert.Equal(lines, after[..lines.Length]); // appended, never rewritten
+        Assert.Contains("falhou", after[^1]);
+        Assert.Contains("second line", after[^1]);
+        Assert.DoesNotContain(Serial, LogText);
+    }
+
+    [Fact]
+    public void Short_serial_is_fully_masked()
+    {
+        _log.Write(Usb() with { Serial = "AB12" }, Usb().Identity, ProfileId.Ps2ExFat, FormatStage.Checking, "x");
+        Assert.DoesNotContain("AB12", LogText);
+    }
+
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("1", "AA")]
+    [InlineData("AB125", "80070")] // 5 characters: still short
+    public void Short_serial_or_id_does_not_eat_the_text_of_the_result(string serial, string id)
+    {
+        const string result = "IOException 0x80070005: Acesso negado ao disco 1, AA de 10 bytes";
+        var disk = Usb() with { Serial = serial, UniqueId = id };
+        _log.Write(disk, disk.Identity, ProfileId.Ps2ExFat, FormatStage.Formatting, result);
+        var line = Assert.Single(File.ReadAllLines(_log.FilePath));
+        Assert.EndsWith("| Formatting | " + result, line, StringComparison.Ordinal);
+        Assert.DoesNotContain($"| série {serial} |", line); // the column is still hidden
+    }
+
+    [Fact]
+    public void Serial_or_id_of_six_characters_or_more_is_hidden_in_the_text()
+    {
+        var disk = Usb() with { Serial = "AB1234", UniqueId = "USBSTOR-9F" };
+        _log.Write(null, disk.Identity, ProfileId.Ps2ExFat, FormatStage.Formatting, "falhou em ab1234 (USBSTOR-9F)");
+        Assert.DoesNotContain("ab1234", LogText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("USBSTOR-9F", LogText);
+        Assert.EndsWith("falhou em ****1234 (****R-9F)", LogText.TrimEnd(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Log_failure_hides_neither_success_nor_error()
+    {
+        var broken = new DiskLog(_dir); // a folder: it can never be opened as a file
+        Assert.Equal(Root, Formatter(log: broken).Run(Usb().Identity, ProfileId.Ps2ExFat, null, default).Layout.Root);
+        _ops.FailAt = ("trava", new VolumeInUseException("english"));
+        var e = Assert.Throws<DiskFormatException>(() => Formatter(log: broken).Run(Usb().Identity, ProfileId.Ps2ExFat, null, default));
+        Assert.Contains("em uso", e.Failure.What);
+    }
+
+    private sealed class FakeCatalog(List<string> calls, DiskInfo disk) : IDiskCatalog
+    {
+        private int _next;
+        private DiskInfo[][] _reads = [[disk]];
+
+        public Exception? Failure { get; set; }
+
+        /// <summary>One entry per reading; the last one repeats.</summary>
+        public void SetReads(DiskInfo[][] reads) => (_reads, _next) = (reads, 0);
+
+        public IReadOnlyList<DiskInfo> List()
+        {
+            calls.Add("lista");
+            if (Failure is not null) throw Failure;
+            return _reads[Math.Min(_next++, _reads.Length - 1)];
+        }
+    }
+
+    private sealed class FakeOps(List<string> calls, string root) : IDiskOps
+    {
+        private FormatPlan? _plan;
+
+        public (string Step, Exception Error)? FailAt { get; set; }
+        public Action<string>? Before { get; set; }
+        public Func<ActualLayout, ActualLayout> Change { get; set; } = a => a;
+        public string? NewLayoutId { get; set; } = "MBR:AAAABBBB";
+        public CancellationToken FormatToken { get; private set; }
+        public bool? FormatForced { get; set; }
+
+        private void Step(string name)
+        {
+            calls.Add(name);
+            Before?.Invoke(name);
+            if (FailAt is { } f && f.Step == name) throw f.Error;
+        }
+
+        public IDisposable LockVolumes(DiskInfo d)
+        {
+            Step("trava");
+            return new Release(calls);
+        }
+
+        public void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+        {
+            _plan = p;
+            Step("tabela");
+            progress?.Report(0.5);
+        }
+
+        public string FormatVolume(DiskInfo d, FormatPlan p, IProgress<double>? progress, CancellationToken ct)
+        {
+            FormatToken = ct;
+            Step("formata");
+            progress?.Report(0.5);
+            return root;
+        }
+
+        public DiskReadBack ReadBack(int diskNumber)
+        {
+            Step("confere");
+            var p = _plan!;
+            return new(Change(new(true, 1, p.Profile.MbrType, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, root)), NewLayoutId);
+        }
+
+        private sealed class Release(List<string> calls) : IDisposable
+        {
+            public void Dispose() => calls.Add("destrava");
+        }
+    }
+
+    private sealed class Recorder : IProgress<FormatProgress>
+    {
+        public List<FormatProgress> Items { get; } = [];
+        public void Report(FormatProgress value) => Items.Add(value);
+    }
+
+    private sealed class Broken : IProgress<FormatProgress>
+    {
+        public void Report(FormatProgress value) => throw new InvalidOperationException("window closed");
+    }
+}

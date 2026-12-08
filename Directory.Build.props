@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The one place for the version of the whole program (App and Core). See docs/sobre-e-pacote.md. -->
+    <Version>0.9.0</Version>
+  </PropertyGroup>
+</Project>

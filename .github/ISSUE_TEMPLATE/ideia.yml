@@ -1,0 +1,11 @@
+name: Ideia ou pedido
+description: Algo que o programa poderia fazer
+labels: [ideia]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: O que você gostaria que o programa fizesse
+      description: Conte o problema que isso resolve para você.
+    validations:
+      required: true

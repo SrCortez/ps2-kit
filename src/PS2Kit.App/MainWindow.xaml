@@ -1,0 +1,97 @@
+﻿<Window x:Class="PS2Kit.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:PS2Kit.App.ViewModels"
+        xmlns:views="clr-namespace:PS2Kit.App.Views"
+        xmlns:app="clr-namespace:PS2Kit.App"
+        Title="{x:Static app:Strings.App_Title}" Icon="Assets/ps2kit.ico" Width="1240" Height="820" MinWidth="1000" MinHeight="560"
+        WindowStartupLocation="CenterScreen" views:WorkAreaFit.Mode="Center"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource BrushText}"
+        Background="{DynamicResource BrushBackground}"
+        Closing="OnClosing">
+    <!-- The program's button on the Windows taskbar shows the progress of the job in course (driven by TaskbarProgress). -->
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo />
+    </Window.TaskbarItemInfo>
+    <!-- F5 = Atualizar of the screen in front; Ctrl+O = Escolher ISOs (Jogos). Delete does not remove a game by shortcut (too risky). -->
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCurrent}" />
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding AddFilesCurrent}" />
+    </Window.InputBindings>
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:FormatViewModel}">
+            <views:FormatView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GamesViewModel}">
+            <views:GamesView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AppsViewModel}">
+            <views:AppsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ClientViewModel}">
+            <views:ClientView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left navigation -->
+        <Border Background="{DynamicResource BrushNav}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="22,26,16,28">
+                    <TextBlock Text="{x:Static app:Strings.App_Title}" FontSize="{StaticResource FontSizeHero}" FontWeight="Bold" Foreground="{DynamicResource BrushNavTitle}" />
+                    <TextBlock Text="{x:Static app:Strings.Main_JogosEPendrivesDe}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource BrushNavText}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Client}"
+                                 IsChecked="{Binding IsClientPage}" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Main_Jogos}"
+                                 IsChecked="{Binding IsGamesPage}" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Apps}"
+                                 IsChecked="{Binding IsAppsPage}" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Main_Formatar}"
+                                 IsChecked="{Binding IsFormatPage}" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Settings}"
+                                 IsChecked="{Binding IsSettingsPage}" />
+                </StackPanel>
+                <Border />
+            </DockPanel>
+        </Border>
+
+        <!-- Content -->
+        <DockPanel Grid.Column="1">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}"
+                    BorderThickness="0,0,0,1" Padding="28,14"
+                    Visibility="{Binding IsFormatPage, Converter={StaticResource BoolToCollapsed}}">
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding BusyNotice}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{x:Static app:Strings.Main_Unidade}" Foreground="{DynamicResource BrushTextMuted}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding CurrentDriveText}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <!-- In the place of the drive, so that the screen below keeps its height. -->
+                    <TextBlock Text="{Binding BusyNotice, NotifyOnTargetUpdated=True}" Foreground="{DynamicResource BrushWarning}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite"
+                               Visibility="{Binding BusyNotice, Converter={StaticResource NullToCollapsed}}" />
+                </Grid>
+            </Border>
+            <ContentControl Content="{Binding CurrentPage}" Margin="28,22,28,22" Focusable="False" />
+        </DockPanel>
+    </Grid>
+</Window>

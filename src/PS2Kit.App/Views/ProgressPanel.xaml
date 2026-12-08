@@ -1,0 +1,35 @@
+<UserControl x:Class="PS2Kit.App.Views.ProgressPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PS2Kit.App"
+             x:Name="Root" Background="Transparent" Focusable="False">
+    <!-- One progress block for every long job: title and speed on top, the bar, then "x de y" and the time left; Cancelar on the right. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Speed, ElementName=Root}" FontWeight="SemiBold" Margin="12,0,0,0"
+                           Visibility="{Binding Speed, ElementName=Root, Converter={StaticResource NullToCollapsed}}" />
+                <TextBlock Text="{Binding Title, ElementName=Root, NotifyOnTargetUpdated=True}" Binding.TargetUpdated="OnTitleChanged"
+                           AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            </DockPanel>
+            <ProgressBar x:Name="Bar" Margin="0,6,0,4"
+                         Value="{Binding Value, ElementName=Root, Mode=OneWay}" Maximum="{Binding Maximum, ElementName=Root}"
+                         IsIndeterminate="{Binding IsIndeterminate, ElementName=Root}"
+                         AutomationProperties.Name="{Binding Title, ElementName=Root}" />
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Remaining, ElementName=Root}" Style="{StaticResource Muted}"
+                           FontSize="{StaticResource FontSizeSmall}" Margin="12,0,0,0"
+                           Visibility="{Binding Remaining, ElementName=Root, Converter={StaticResource NullToCollapsed}}" />
+                <TextBlock Text="{Binding Detail, ElementName=Root}" Style="{StaticResource Muted}"
+                           FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            </DockPanel>
+        </StackPanel>
+        <Button Grid.Column="1" Content="{x:Static app:Strings.Progress_Cancel}" Margin="16,0,0,0" VerticalAlignment="Center"
+                Command="{Binding CancelCommand, ElementName=Root}"
+                Visibility="{Binding CancelCommand, ElementName=Root, Converter={StaticResource NullToCollapsed}}" />
+    </Grid>
+</UserControl>

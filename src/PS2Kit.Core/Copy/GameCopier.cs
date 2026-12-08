@@ -1,0 +1,273 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using PS2Kit.Core.Games;
+using PS2Kit.Core.Ul;
+using PS2Kit.Core.Zso;
+
+namespace PS2Kit.Core.Copy;
+
+/// <summary>FinalPath is the game file (or ul.cfg in Ul mode); Warning is a pt-BR message or null.</summary>
+public sealed record CopyResult(string FinalPath, string? Warning);
+
+public sealed partial class GameCopier
+{
+    private const int BufferSize = 4 * 1024 * 1024;
+    private const long ReportEveryMs = 100;
+    public const string FragmentedWarning = "O jogo ficou fragmentado; o OPL antigo pode não abrir. Libere espaço e copie de novo.";
+
+    public Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
+        IProgress<CopyProgress>? progress, CancellationToken ct) =>
+        CopyAsync(disc, title, target, mode, progress, ct, null);
+
+    /// <param name="zsoMaxFileBytes">Test seam: replaces the file size limit of the ZSO modes (4 GiB - 1 on FAT32).</param>
+    internal async Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
+        IProgress<CopyProgress>? progress, CancellationToken ct, long? zsoMaxFileBytes)
+    {
+        var why = CopyPlanner.WhyCannotCopy(target, disc, mode, title);
+        if (why is not null) throw new InvalidOperationException(why);
+
+        if (mode == CopyMode.Ul)
+        {
+            var entry = await new UlSplitter().SplitAsync(disc, title, target.Root, progress!, ct);
+            string? ulWarning = null;
+            if (target.FileSystem == TargetFileSystem.Fat32)
+            {
+                for (int i = 0; i < entry.Parts && ulWarning is null; i++)
+                    if (SafeCountExtents(Path.Combine(target.Root, entry.PartFileName(i))) > 1)
+                        ulWarning = FragmentedWarning;
+            }
+            return new CopyResult(Path.Combine(target.Root, "ul.cfg"), ulWarning);
+        }
+
+        var folder = Path.Combine(target.Root, disc.Media == DiscMedia.CD ? "CD" : "DVD");
+        Directory.CreateDirectory(folder);
+        var finalPath = target.GamePath(disc, title, mode);
+        var tmpPath = finalPath + ".part";
+
+        try
+        {
+            if (mode == CopyMode.Zso)
+            {
+                var maxFile = zsoMaxFileBytes ?? (target.FileSystem == TargetFileSystem.Fat32 ? CopyPlanner.Fat32MaxFileBytes : long.MaxValue);
+                if (GameSource.KindOf(disc.IsoPath) == SourceKind.Zso)
+                {
+                    // Already compressed: the file is copied as it is.
+                    long size = new FileInfo(disc.IsoPath).Length;
+                    if (size > maxFile) throw new ZsoTooLargeException();
+                    await CopyBytesAsync(disc.IsoPath, tmpPath, size, progress, "Copiando o jogo", ct);
+                }
+                else
+                {
+                    await using var iso = GameSource.OpenIso(disc.IsoPath);
+                    await WriteZsoAsync(iso, tmpPath, maxFile, progress, ct);
+                }
+            }
+            else
+            {
+                await using var src = GameSource.OpenIso(disc.IsoPath);
+                await CopyBytesAsync(src, tmpPath, disc.SizeBytes, progress, "Copiando o jogo", ct);
+            }
+            ct.ThrowIfCancellationRequested();
+            File.Move(tmpPath, finalPath);
+        }
+        catch
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+            throw;
+        }
+
+        string? warning = null;
+        if (target.FileSystem == TargetFileSystem.Fat32)
+        {
+            if (SafeCountExtents(finalPath) > 1) warning = FragmentedWarning;
+        }
+        return new CopyResult(finalPath, warning);
+    }
+
+    /// <summary>
+    /// Compresses <paramref name="iso"/> into <paramref name="destination"/> (created or overwritten), flushed to the
+    /// device. Progress is in ISO bytes read, stage "Comprimindo o jogo". Leaves the partial file for the caller to delete.
+    /// </summary>
+    internal static async Task<ZsoWriteResult> WriteZsoAsync(Stream iso, string destination, long maxFileBytes,
+        IProgress<CopyProgress>? progress, CancellationToken ct)
+    {
+        var report = new ThrottledProgress(iso.Length, "Comprimindo o jogo", progress);
+        await using var dst = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None,
+            BufferSize, FileOptions.Asynchronous);
+        var result = await ZsoWriter.WriteAsync(iso, dst, maxFileBytes, report, ct);
+        dst.Flush(true);
+        return result;
+    }
+
+    /// <summary>Turns "bytes done" into <see cref="CopyProgress"/>, at most about every 100 ms (the last one always goes).</summary>
+    internal sealed class ThrottledProgress(long total, string stage, IProgress<CopyProgress>? target) : IProgress<long>
+    {
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private long _lastMs = -ReportEveryMs;
+
+        public void Report(long done)
+        {
+            if (target is null) return;
+            var ms = _clock.ElapsedMilliseconds;
+            if (ms - _lastMs < ReportEveryMs && done < total) return;
+            _lastMs = ms;
+            target.Report(new CopyProgress(done, total, Rate(done, _clock), stage));
+        }
+    }
+
+    /// <summary>
+    /// Copies one file to <paramref name="destination"/> (created or overwritten, space reserved up front) and returns
+    /// the SHA-256 (lowercase hex) of what was read. Throws <see cref="EndOfStreamException"/> when the source size
+    /// is not <paramref name="expectedSize"/>. Leaves the partial destination for the caller to delete.
+    /// </summary>
+    internal static async Task<string> CopyBytesAsync(string source, string destination, long expectedSize,
+        IProgress<CopyProgress>? progress, string stage, CancellationToken ct)
+    {
+        await using var src = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read,
+            BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        return await CopyBytesAsync(src, destination, expectedSize, progress, stage, ct);
+    }
+
+    /// <summary>Same as the path overload, reading from an already open stream (the caller disposes it).</summary>
+    internal static async Task<string> CopyBytesAsync(Stream src, string destination, long expectedSize,
+        IProgress<CopyProgress>? progress, string stage, CancellationToken ct)
+    {
+        var buffer = new byte[BufferSize];
+        var clock = Stopwatch.StartNew();
+        long lastReportMs = -ReportEveryMs;
+        long done = 0;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        await using (var dst = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None,
+            BufferSize, FileOptions.Asynchronous))
+        {
+            dst.SetLength(expectedSize);   // reserve the space up front: lets the file system pick a contiguous run
+            int got;
+            while ((got = await src.ReadAsync(buffer.AsMemory(), ct)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                hash.AppendData(buffer, 0, got);
+                await dst.WriteAsync(buffer.AsMemory(0, got), ct);
+                done += got;
+                var ms = clock.ElapsedMilliseconds;
+                if (ms - lastReportMs >= ReportEveryMs || done == expectedSize)
+                {
+                    lastReportMs = ms;
+                    progress?.Report(new CopyProgress(done, expectedSize, Rate(done, clock), stage));
+                }
+            }
+            if (done != expectedSize)
+                throw new EndOfStreamException("O arquivo mudou durante a cópia. Feche programas que possam estar usando o pendrive e tente de novo.");
+            dst.Flush(true);
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    /// <summary>
+    /// Copies a single file to <paramref name="finalPath"/> keeping that exact name: written as <c>finalPath.part</c>,
+    /// renamed only at the end, refused when the destination exists. With <paramref name="expectedSha256"/>, a
+    /// different checksum deletes the <c>.part</c> and throws <see cref="InvalidDataException"/>. Works by path for any
+    /// file (the fragmentation warning only means something for games).
+    /// </summary>
+    public static async Task<CopyResult> CopyIsoFileAsync(string source, string finalPath, TargetFileSystem fs,
+        string? expectedSha256, IProgress<CopyProgress>? progress, CancellationToken ct)
+    {
+        if (File.Exists(finalPath))
+            throw new IOException("Já existe um arquivo com este nome no destino. Escolha outro nome ou apague a cópia antiga.");
+        var folder = Path.GetDirectoryName(finalPath);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        var tmpPath = finalPath + ".part";
+        try
+        {
+            long size = new FileInfo(source).Length;
+            var sha = await CopyBytesAsync(source, tmpPath, size, progress, "Copiando o jogo", ct);
+            if (expectedSha256 is not null && !string.Equals(sha, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(
+                    $"A cópia deste jogo no backup não confere com a original. O jogo não foi gravado; o backup continua na pasta {Path.GetDirectoryName(source)}.");
+            ct.ThrowIfCancellationRequested();
+            File.Move(tmpPath, finalPath);
+        }
+        catch
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+            throw;
+        }
+        string? warning = null;
+        if (fs == TargetFileSystem.Fat32 && SafeCountExtents(finalPath) > 1) warning = FragmentedWarning;
+        return new CopyResult(finalPath, warning);
+    }
+
+    [GeneratedRegex(@"^.+\.(iso|zso)\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IsoPartName();
+
+    [GeneratedRegex(@"^ul\.[0-9A-F]{8}\.[A-Z]{4}_\d{3}\.\d{2}\.[0-9A-F]{2}\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex UlPartName();
+
+    [GeneratedRegex(@"^[A-Z]{4}_\d{3}\.\d{2}_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\.(png|jpg)\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ArtPartName();
+
+    [GeneratedRegex(@"^.+\.VCD\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex VcdPartName();
+
+    [GeneratedRegex(@"^.+\.bin\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex VmcPartName();
+
+    [GeneratedRegex(@"^.+\.cfg\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CfgPartName();
+
+    [GeneratedRegex(@"^.+\.cht\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ChtPartName();
+
+    [GeneratedRegex(@"^XX\..+\.ELF_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\.(png|jpg)\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Ps1ArtPartName();
+
+    /// <summary>
+    /// Deletes leftover .part files this app writes, and only those (the drive belongs to its owner: their own
+    /// <c>download.part</c> must survive): <c>*.iso.part</c> and <c>*.zso.part</c> in DVD and CD, <c>ul.XXXXXXXX.CODE.nn.part</c> in the
+    /// root, <c>CODE_TYPE.png/jpg.part</c> and <c>XX.name.ELF_TYPE.png/jpg.part</c> in ART, <c>*.VCD.part</c> in POPS, <c>*.bin.part</c> in VMC, <c>*.cfg.part</c> in CFG and <c>*.cht.part</c> in CHT.
+    /// Not recursive.
+    /// </summary>
+    public static int CleanupPartials(string driveRoot)
+    {
+        int n = 0;
+        var places = new (string Dir, Regex Name)[]
+        {
+            (Path.Combine(driveRoot, "DVD"), IsoPartName()),
+            (Path.Combine(driveRoot, "CD"), IsoPartName()),
+            (Path.Combine(driveRoot, "ART"), ArtPartName()),
+            (Path.Combine(driveRoot, "ART"), Ps1ArtPartName()),
+            (Path.Combine(driveRoot, "POPS"), VcdPartName()),
+            (Path.Combine(driveRoot, "VMC"), VmcPartName()),
+            (Path.Combine(driveRoot, "CFG"), CfgPartName()),
+            (Path.Combine(driveRoot, "CHT"), ChtPartName()),
+            (driveRoot, UlPartName()),
+        };
+        foreach (var (dir, name) in places)
+        {
+            if (!Directory.Exists(dir)) continue;
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(dir, "*.part"))
+                {
+                    if (!name.IsMatch(Path.GetFileName(f))) continue;
+                    try { File.Delete(f); n++; } catch { /* in use: leave it */ }
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* unreadable folder: skip it */ }
+        }
+        return n;
+    }
+
+    /// <summary>Extent count, or 0 when the check is impossible: a finished copy must never fail because of it.</summary>
+    internal static int SafeCountExtents(string path)
+    {
+        try { return FragmentationChecker.CountExtents(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+    }
+
+    private static double Rate(long done, Stopwatch clock)
+    {
+        var s = clock.Elapsed.TotalSeconds;
+        return s > 0 ? done / s : 0;
+    }
+}

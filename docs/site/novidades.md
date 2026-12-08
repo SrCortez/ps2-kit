@@ -1,0 +1,58 @@
+# Novidades do PS2 Kit
+
+## 0.9.0 — 06/12/2026 (versão de testes)
+
+**Versão de testes.** Ainda não foi conferida num pendrive formatado pelo próprio PS2 Kit nem num PS2 ou PS3 de verdade.
+Use com um pendrive que você possa apagar e conte para a gente o que não funcionou.
+
+Primeira versão. O PS2 Kit prepara o pendrive ou o HD externo do seu PS2 (e o pendrive do PS3) sem
+você precisar de outros programas.
+
+### Pendrive e formatação
+- Formata o pendrive, o cartão ou o HD externo USB para o que você vai usar: PS2 com exFAT, PS2 com FAT32 ou PS3 com FAT32.
+- Mostra o que será apagado e só segue depois que você digita a letra do disco. Nunca formata disco interno nem o
+  disco do Windows.
+- Testa se o pendrive é falsificado (que diz ter mais espaço do que tem), antes de você colocar os jogos.
+
+### Jogos
+- Arraste as ISOs (ou uma pasta) para a janela: o programa dá o nome certo para o OPL, diz se é CD ou DVD e avisa o que
+  está errado e como resolver.
+- Copia com segurança: se algo falhar no meio, não deixa arquivo pela metade. Mostra a velocidade e o tempo que falta.
+- Para o OPL antigo, parte o jogo em pedaços de 1 GB.
+- Baixa as artes (capa, verso, lombada, ícone, logo, telas e fundo) e deixa você escolher outra, ou usar uma imagem sua.
+- Organiza os nomes do acervo no computador (renomear, com desfazer) e limpa as sobras de jogos que já saíram do pendrive.
+
+### Jogos de PS1
+- Põe jogos de PS1 no pendrive para abrir pelo POPStarter, com os arquivos que ele precisa baixados na hora.
+- Aceita o jogo em .cue com os .bin, em .zip ou em .vcd já pronto.
+
+### Apps
+- Instala e atualiza no pendrive o OPL, o wLaunchELF e o Cheat Device, sempre da fonte oficial (o OPL e o wLaunchELF na versão testada com o PS2 Kit, ou na mais nova se você escolher nas Configurações; o Cheat Device numa versão conferida)
+- Se a versão testada não estiver mais disponível na fonte, o programa avisa e pergunta se pode instalar a mais nova; sem o seu "sim", nada é gravado..
+- Mostra a versão que está no pendrive e a que está disponível.
+
+### Pendrive de quem já tem jogos
+- Aba **Atualizar pendrive**: lê o que já está no pendrive, corrige nomes, deixa você tirar, manter ou pôr jogos e
+  confere tudo antes de fazer. Faz um backup antes de mexer.
+
+### Configuração de cada jogo, cartão de memória e cheats
+- Janela **Configurar jogo**: modo de leitura, vídeo, informações do jogo e o que mais o OPL aceita por jogo.
+- Cria cartões de memória virtuais (VMC) e mostra quais já estão no pendrive.
+- Edita os cheats de cada jogo e converte configurações antigas do OPL.
+
+### ZSO e disco
+- Grava jogos como ZSO (ocupa menos espaço) e converte entre ISO e ZSO, no pendrive.
+- Cria ISO ou ZSO direto do disco de um jogo de PS2, pelo leitor de CD/DVD do computador (jogos de PS1 não são lidos do disco).
+
+### Interface
+- Barras de progresso com velocidade, tempo que falta, botão Cancelar e a barra de tarefas do Windows acompanhando.
+- Quando algo dá errado, uma janela única diz o que houve, o que está a salvo e o que fazer. Os detalhes ficam num
+  registro e podem ser copiados.
+- Telas vazias dizem o que fazer; botões desligados explicam o porquê; teclas de atalho (F5, Ctrl+O).
+- Preparado para o tema de Alto Contraste do Windows e para telas pequenas, com escala de 125% e 150%.
+
+### Sobre
+- Em Configurações, a seção **Sobre** mostra a versão, de onde vêm os arquivos que o programa baixa (quem é o dono e
+  qual a licença) e o que vem junto com ele.
+- **Ver licenças** abre o texto completo das licenças, com botão Copiar. Há botões para abrir a pasta de dados e a pasta
+  do registro de erros.

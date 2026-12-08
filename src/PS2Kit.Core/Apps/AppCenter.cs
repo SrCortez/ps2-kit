@@ -1,0 +1,392 @@
+using System.Globalization;
+using PS2Kit.Core.Client;
+using PS2Kit.Core.Net;
+
+namespace PS2Kit.Core.Apps;
+
+/// <summary>
+/// One catalog app: whether it is on the stick and which version (null when unknown), and the version "Instalar" brings
+/// (<c>Latest</c>, null when no release is known yet). <c>Tested</c>: that version is the one tried with this PS2 Kit.
+/// </summary>
+public sealed record CatalogEntry(AppRecipe Recipe, bool OnStick, string? Version, string? Latest = null, DateTimeOffset? LatestDate = null,
+    bool Tested = false);
+
+/// <summary>What the Apps tab shows: the stick's apps, the catalog, and one notice about the version lookup (or null).</summary>
+public sealed record AppsSnapshot(IReadOnlyList<StickApp> OnStick, IReadOnlyList<CatalogEntry> Catalog, string? Notice);
+
+/// <summary>
+/// Ties release lookup, cache, stick status, install and the OPL kit together. Every download is checked before the first write to the stick.
+/// <paramref name="newest"/> is the user's choice, read at each action: false (the default) installs the build tested with this PS2 Kit,
+/// whose address and checksum are fixed in the recipe, and asks GitHub nothing; true installs whatever the project published last.
+/// </summary>
+public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeOffset> now, AppRecipeSet? recipes = null, Func<bool>? newest = null)
+{
+    /// <summary>
+    /// The downloads fill the progress up to this fraction; at or above it the stick is being written. Only the downloads can be
+    /// cancelled: a half-written install (an ELF without its title.cfg or conf_apps.cfg line) is worse than waiting a few seconds.
+    /// </summary>
+    public const double DownloadShare = 0.95;
+
+    private const string LanguageId = "opl-lang";
+    private const string WriteFailText = "Não consegui gravar no pendrive. Confira se ele não está protegido contra gravação ou cheio e tente de novo.";
+    private const string RemoveFailText = "Não consegui apagar o app do pendrive. Feche as janelas abertas nele, confira se não está protegido contra gravação e tente de novo.";
+    private const string CacheFailText = "Não consegui guardar o arquivo baixado neste computador. Confira se há espaço no disco e tente de novo.";
+    private const string LanguageSuffix = " No OPL, escolha o idioma em Configurações > Idioma.";
+
+    /// <summary>Said after an install in "versão testada" of an app whose recipe has no tested build: the newest one went in.</summary>
+    public const string NoTestedText = "O PS2 Kit ainda não tem uma versão testada deste app: instalei a mais nova que o projeto publicou.";
+
+    /// <summary>"Procurar versões novas" while the tested builds are the ones installed: which apps have something newer, and how to get it.</summary>
+    public static string NewerThanTestedText(IReadOnlyList<string> titles) =>
+        $"Saiu versão mais nova de: {string.Join(", ", titles)}. O PS2 Kit continua instalando a versão testada; para instalar a mais nova, "
+        + $"marque \"{AppDownloader.NewestOptionName}\" em Configurações > Apps.";
+
+    /// <summary>Said after an install where the user accepted the newest build because the tested one is gone from its source.</summary>
+    public const string NewestInsteadText = "É a versão mais nova que o projeto publicou, ainda não testada com o PS2 Kit.";
+
+    private bool Newest => newest?.Invoke() ?? false;
+
+    /// <summary>The recipe as this action uses it: pointing at the tested build, unless the user asked for the newest (or there is no tested one).</summary>
+    private static AppRecipe Effective(AppRecipe recipe, bool newestWanted) => newestWanted ? recipe : recipe.Pinned();
+
+    private readonly AppRecipeSet _recipes = recipes ?? AppRecipeSet.LoadDefault();
+    private readonly ReleaseClient _releases = new(http, Path.Combine(cacheRoot, "releases.json"), now);
+    private readonly AppDownloader _downloader = new(http, cacheRoot);
+
+    /// <summary>
+    /// How long the whole version lookup of <see cref="ReadAsync"/> may take. A network that accepts the connection and never
+    /// answers would otherwise hold the Apps tab for minutes (attempts and timeouts of each lookup, one after the other).
+    /// </summary>
+    public TimeSpan LookupBudget { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Apps of the catalog (not the language pack), in the order of apps-sources.json.</summary>
+    public IReadOnlyList<AppRecipe> Catalog => _recipes.Apps.Where(a => a.Kind == AppKind.App).ToList();
+
+    public async Task<AppsSnapshot> ReadAsync(string root, bool checkOnline, bool force, CancellationToken ct)
+    {
+        string? notice = null;
+        var newestWanted = Newest;
+        var versions = new List<AppVersions>();
+        var releases = new Dictionary<string, ReleaseInfo?>();
+        var effective = Catalog.Select(r => Effective(r, newestWanted)).ToList();
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (checkOnline) budget.CancelAfter(LookupBudget);
+        var online = checkOnline;
+        foreach (var recipe in effective)
+        {
+            ReleaseInfo? release = null;
+            if (online)
+            {
+                try
+                {
+                    var check = await _releases.GetAsync(recipe, force, budget.Token).ConfigureAwait(false);
+                    release = check.Release;
+                    notice ??= check.Notice;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    // The time for the lookup ran out (not a cancel from the caller): same as no answer from the network.
+                    // What is saved on this computer is shown, for this app and the ones still to ask about.
+                    online = false;
+                    notice ??= ReleaseClient.OfflineText;
+                }
+            }
+            if (!online) release = _releases.Cached(recipe);
+            releases[recipe.Id] = release;
+            versions.Add(VersionsOf(recipe, release));
+        }
+
+        // Only the user's own "Procurar versões novas" asks GitHub while the tested builds are the ones installed: opening the tab never does.
+        if (!newestWanted && online && force)
+            notice ??= await NewerThanTestedAsync(budget.Token, ct).ConfigureAwait(false);
+
+        var onStick = StickApps.Read(root, _recipes.Apps, versions);
+        var catalog = effective.Select(r =>
+        {
+            var found = onStick.FirstOrDefault(a => r.Id.Equals(a.AppId, StringComparison.OrdinalIgnoreCase));
+            releases.TryGetValue(r.Id, out var release);
+            return new CatalogEntry(r, found is not null, found?.InstalledVersion,
+                string.IsNullOrWhiteSpace(release?.Version) ? null : release.Version, release?.Date, r.IsTestedPin);
+        }).ToList();
+        return new AppsSnapshot(onStick, catalog, notice);
+    }
+
+    /// <summary>Asks GitHub (forced) about the apps that have a tested build and says which ones have another build published now; null when none.</summary>
+    private async Task<string?> NewerThanTestedAsync(CancellationToken budget, CancellationToken ct)
+    {
+        string? trouble = null;
+        var titles = new List<string>();
+        foreach (var recipe in Catalog.Where(r => r is { ReleaseApi: not null, Tested: not null }))
+        {
+            try
+            {
+                var check = await _releases.GetAsync(recipe, true, budget).ConfigureAwait(false);
+                trouble ??= check.Notice;
+                // What the cache still holds after a failed lookup says nothing about today.
+                if (check.Notice is not null) continue;
+                var asset = check.Release?.Assets.FirstOrDefault(a => a.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase));
+                if (asset is { Sha256.Length: > 0 } && !asset.Sha256.Equals(recipe.Tested!.Sha256, StringComparison.OrdinalIgnoreCase))
+                    titles.Add(string.IsNullOrWhiteSpace(check.Release!.Version) ? recipe.Title : $"{recipe.Title} ({check.Release.Version})");
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                trouble ??= ReleaseClient.OfflineText;
+                break;
+            }
+        }
+        return titles.Count > 0 ? NewerThanTestedText(titles) : trouble;
+    }
+
+    /// <param name="newestIfTestedGone">
+    /// The user's "yes" to the question the screen asks after a <see cref="TestedGoneException"/>: for this one install, an app
+    /// whose tested build is gone from its source gets the newest instead (the old way: lookup, cache, same checks). The setting
+    /// is not changed, and a tested build that can still be had (from the source or from this computer) is still the one installed.
+    /// </param>
+    public async Task<string> InstallAsync(string root, string appId, bool withLanguage, CancellationToken ct, IProgress<double>? progress = null,
+        bool newestIfTestedGone = false)
+    {
+        var newestWanted = Newest;
+        var recipe = _recipes.Get(appId);
+        if (recipe.Kind != AppKind.App)
+            throw new InvalidOperationException($"{recipe.Title} não é um app do catálogo: reinstale o PS2 Kit.");
+        RequireStick(root);
+
+        // Everything is downloaded and checked first; only then does the first byte go to the stick.
+        var language = withLanguage && recipe.Id.Equals("opl", StringComparison.OrdinalIgnoreCase)
+            ? _recipes.Get(LanguageId)
+            : null;
+        // The downloads fill the bar up to DownloadShare; the language pack is tiny, so the app gets most of it.
+        var fetch = new Fetch(this, newestWanted, newestIfTestedGone, ct);
+        var got = await fetch.GetAsync(recipe, Slice(progress, 0, language is null ? DownloadShare : 0.85)).ConfigureAwait(false);
+        var gotLanguage = language is null ? null : await fetch.GetAsync(language, Slice(progress, 0.85, DownloadShare)).ConfigureAwait(false);
+        fetch.ThrowIfTestedGone();   // one refusal for the whole install, before anything is written
+        var package = got!;
+        var languagePackage = gotLanguage;
+
+        await OnStickAsync(root, WriteFailText, async () =>
+        {
+            RequireStick(root);
+            await AppInstaller.InstallAsync(root, recipe, package, CancellationToken.None).ConfigureAwait(false);
+            if (language is not null && languagePackage is not null)
+                await AppInstaller.InstallAsync(root, language, languagePackage, CancellationToken.None).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        progress?.Report(1);
+
+        var text = package.FromCache
+            ? FromCacheText(package)
+            : $"Instalei o {recipe.Title} ({package.Version}) no pendrive.";
+        if (languagePackage is { FromCache: true } && !package.FromCache)
+            text += $" O idioma veio da cópia já baixada{DateText(languagePackage)}, porque {CauseText(languagePackage)}.";
+        // The tested build was asked for and this recipe has none: the newest went in, and the user is told.
+        if (!newestWanted && !recipe.Pinned().IsTestedPin && recipe.ReleaseApi is not null) text += " " + NoTestedText;
+        if (fetch.UsedNewest) text += " " + NewestInsteadText;
+        return languagePackage is null ? text : text + LanguageSuffix;
+    }
+
+    public async Task<string> InstallLocalAsync(string root, string elfPath, string name, CancellationToken ct)
+    {
+        await OnStickAsync(root, WriteFailText, () => AppInstaller.InstallLocalAsync(root, elfPath, name, CancellationToken.None)).ConfigureAwait(false);
+        return $"Instalei o {name.Replace("\r", "").Replace("\n", "").Trim()} no pendrive.";
+    }
+
+    public void Remove(string root, StickApp app)
+    {
+        try { AppInstaller.Remove(root, app); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new StickEditException(Directory.Exists(root) ? RemoveFailText : StickGameEdits.StickMissingText);
+        }
+    }
+
+    /// <param name="newestIfTestedGone">Same as in <see cref="InstallAsync"/>: the user's "yes", for this one kit.</param>
+    public async Task<string> BuildKitAsync(string root, CancellationToken ct, IProgress<double>? progress = null, bool newestIfTestedGone = false)
+    {
+        RequireStick(root);
+        var fetch = new Fetch(this, Newest, newestIfTestedGone, ct);
+        var gotOpl = await fetch.GetAsync(_recipes.Get("opl"), Slice(progress, 0, 0.4)).ConfigureAwait(false);
+        var gotWl = await fetch.GetAsync(_recipes.Get("wlaunchelf"), Slice(progress, 0.4, 0.8)).ConfigureAwait(false);
+        var gotLang = await fetch.GetAsync(_recipes.Get(LanguageId), Slice(progress, 0.8, DownloadShare)).ConfigureAwait(false);
+        fetch.ThrowIfTestedGone();   // one refusal naming every app, before anything is written
+        var (opl, wl, lang) = (gotOpl!, gotWl!, gotLang!);
+
+        await OplKit.WriteAsync(root, opl, wl, lang, CancellationToken.None).ConfigureAwait(false);
+        progress?.Report(1);
+
+        var text = $"Kit do OPL gravado na pasta {OplKit.FolderName} do pendrive. O passo a passo está no arquivo LEIA-ME-ATUALIZAR.txt.";
+        var reason = new[] { opl, wl, lang }.FirstOrDefault(p => p.FromCache)?.FallbackReason;
+        if (fetch.UsedNewest) text += " " + string.Format(KitNewestText, string.Join(", ", fetch.NewestTitles));
+        return reason is null ? text : text + " " + reason;
+    }
+
+    /// <summary>Said after a kit where the user accepted the newest build of the apps named in {0}.</summary>
+    public const string KitNewestText = "Foi com a versão mais nova, ainda não testada com o PS2 Kit, de: {0}.";
+
+    /// <summary>
+    /// The downloads of one action. A tested build that is gone from its source does not stop the others: they are all tried,
+    /// so one refusal names every app, or, once the user said yes, each of them gets the newest instead.
+    /// </summary>
+    private sealed class Fetch(AppCenter center, bool newestWanted, bool newestIfTestedGone, CancellationToken ct)
+    {
+        private readonly List<(AppRecipe Recipe, TestedGoneException Error)> _gone = new();
+        private readonly List<string> _newestTitles = new();
+
+        public bool UsedNewest => _newestTitles.Count > 0;
+        public IReadOnlyList<string> NewestTitles => _newestTitles;
+
+        /// <summary>The package, or null when the tested build is gone and the newest was not allowed (see <see cref="ThrowIfTestedGone"/>).</summary>
+        public async Task<AppPackage?> GetAsync(AppRecipe recipe, IProgress<double>? progress)
+        {
+            try { return await center.DownloadAsync(Effective(recipe, newestWanted), ct, progress).ConfigureAwait(false); }
+            catch (TestedGoneException e)
+            {
+                if (!newestIfTestedGone)
+                {
+                    _gone.Add((recipe, e));
+                    return null;
+                }
+                var package = await center.DownloadAsync(recipe, ct, progress).ConfigureAwait(false);
+                if (recipe.Kind == AppKind.App) _newestTitles.Add(recipe.Title);
+                else if (_newestTitles.Count == 0) _newestTitles.Add(recipe.Title);
+                return package;
+            }
+        }
+
+        public void ThrowIfTestedGone()
+        {
+            if (_gone.Count == 0) return;
+            // The language pack comes from the same place as its app: naming the app is enough.
+            var named = _gone.Any(g => g.Recipe.Kind == AppKind.App) ? _gone.Where(g => g.Recipe.Kind == AppKind.App).ToList() : _gone;
+            throw new TestedGoneException(string.Join(" ", named.Select(g => g.Error.Message)), named.SelectMany(g => g.Error.Apps).ToList())
+            {
+                ChecksumMismatch = _gone.All(g => g.Error.ChecksumMismatch),
+            };
+        }
+    }
+
+    /// <summary>Maps a 0..1 progress of one step onto the part <paramref name="from"/>..<paramref name="to"/> of the whole; a finished step (cache hit included) reports its end.</summary>
+    private static IProgress<double>? Slice(IProgress<double>? whole, double from, double to) =>
+        whole is null ? null : new SlicedProgress(whole, from, to);
+
+    private sealed class SlicedProgress(IProgress<double> whole, double from, double to) : IProgress<double>
+    {
+        public void Report(double value) => whole.Report(from + (to - from) * Math.Clamp(value, 0, 1));
+    }
+
+    private async Task<AppPackage> DownloadAsync(AppRecipe recipe, CancellationToken ct, IProgress<double>? progress = null)
+    {
+        ct.ThrowIfCancellationRequested();   // a cancel is honoured between downloads, never once the stick is being written
+        var check = await _releases.GetAsync(recipe, false, ct).ConfigureAwait(false);
+        try { return await EnsureAsync(recipe, check, ct, progress).ConfigureAwait(false); }
+        catch (AppDownloadException e) when (e.ChecksumMismatch && recipe.ReleaseApi is not null)
+        {
+            // GitHub re-uploads the assets of a rolling tag under the same address, so the answer cached for 24 h may be stale:
+            // ask again (the ETag turns "nothing changed" into a small 304, which still counts in the hourly limit when
+            // there is no login) and try once more with what it says now.
+            var fresh = await _releases.GetAsync(recipe, true, ct).ConfigureAwait(false);
+            if (fresh.Release is null || SameAsset(recipe, check.Release, fresh.Release)) throw;
+            return await EnsureAsync(recipe, fresh, ct, progress).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<AppPackage> EnsureAsync(AppRecipe recipe, ReleaseCheck check, CancellationToken ct, IProgress<double>? progress)
+    {
+        try
+        {
+            var package = await _downloader.EnsureAsync(recipe, check.Release, ct, check, progress).ConfigureAwait(false);
+            progress?.Report(1);   // a copy already on this computer downloads nothing: the step is done all the same
+            return package;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new AppDownloadException(CacheFailText); }
+    }
+
+    private static bool SameAsset(AppRecipe recipe, ReleaseInfo? before, ReleaseInfo after)
+    {
+        var a = before?.Assets.FirstOrDefault(x => x.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase));
+        var b = after.Assets.FirstOrDefault(x => x.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase));
+        return a is not null && b is not null && a.Size == b.Size
+            && string.Equals(a.Sha256, b.Sha256, StringComparison.OrdinalIgnoreCase) && a.Url == b.Url;
+    }
+
+    /// <summary>Runs a stick write and turns disk trouble into a message that says what to do (stick gone: the "put it back" text).</summary>
+    private static async Task OnStickAsync(string root, string failText, Func<Task> write)
+    {
+        try { await write().ConfigureAwait(false); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new StickEditException(Directory.Exists(root) ? failText : StickGameEdits.StickMissingText);
+        }
+    }
+
+    private static void RequireStick(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
+    }
+
+    private static string DateText(AppPackage package) =>
+        package.Date is { } d ? $" (de {d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)})" : "";
+
+    private static string CauseText(AppPackage package) => package.Kind switch
+    {
+        FallbackKind.RateLimited => "o GitHub limitou as consultas por agora",
+        FallbackKind.GitHubError => LowerFirst(ReleaseClient.GitHubTrouble(package.HttpStatus).TrimEnd('.')),
+        _ => "não há internet",
+    };
+
+    private static string LowerFirst(string text) => text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
+
+    /// <summary>Message for a version that came from the cache; the cause (no internet, GitHub error, rate limit) comes from data, not text.</summary>
+    private static string FromCacheText(AppPackage package)
+    {
+        var date = DateText(package);
+        return package.Kind switch
+        {
+            FallbackKind.RateLimited => $"O GitHub limitou as consultas por agora: instalei a versão que já estava baixada{date}.",
+            FallbackKind.GitHubError => $"{ReleaseClient.GitHubTrouble(package.HttpStatus)[..^1]}: instalei a versão que já estava baixada{date}.",
+            _ => $"Sem internet: instalei a versão que já estava baixada{date}.",
+        };
+    }
+
+    private AppVersions VersionsOf(AppRecipe recipe, ReleaseInfo? release)
+    {
+        var known = _downloader.Known(recipe.Id);
+        KnownVersion? current = null;
+        if (release is not null)
+        {
+            var asset = release.Assets.FirstOrDefault(a => a.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase));
+            if (asset is { Sha256.Length: > 0 } && recipe.Boot is not null
+                && asset.Name.Equals(recipe.Boot, StringComparison.OrdinalIgnoreCase))
+                current = new KnownVersion(release.Version, release.Date, new Dictionary<string, string> { [recipe.Boot] = asset.Sha256 }, asset.Sha256);
+            else
+                current = known.FirstOrDefault(k => k.Version == release.Version && SameBuild(k.AssetSha256, asset?.Sha256));
+        }
+        else if (known.Count > 0)
+        {
+            current = known[0];   // no release known at all: the newest downloaded one is the best guess
+        }
+        // Another build under the same version name (a date, for wLaunchELF) is an older one, not the current.
+        var others = known.Where(k => current is null || k.Version != current.Version || !SameBuild(k.AssetSha256, current.AssetSha256)).ToList();
+        if (recipe.IsTestedPin)
+        {
+            // The tested build is the current one: what came out after it is not "old" ("Atualizar" must not put an older build
+            // in its place). A build with no date cannot be told apart, so it counts as newer: nothing is offered for it.
+            var testedDate = recipe.Tested!.Date;
+            var newer = others.Where(k => k.Date is not { } d || testedDate is not { } t || d > t).ToList();
+            return new AppVersions(recipe.Id, current, others.Except(newer).ToList(), newer);
+        }
+        // The newest is wanted: the tested build is known by its checksum even when this computer never downloaded it.
+        if (recipe is { ReleaseApi: not null, Boot: not null, Tested: { } tested } && recipe.Asset.Equals(recipe.Boot, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(current?.AssetSha256, tested.Sha256, StringComparison.OrdinalIgnoreCase)
+            && !others.Any(k => string.Equals(k.AssetSha256, tested.Sha256, StringComparison.OrdinalIgnoreCase)))
+        {
+            var pinned = new KnownVersion(tested.Version, tested.Date, new Dictionary<string, string> { [recipe.Boot] = tested.Sha256 }, tested.Sha256);
+            // With nothing else known it is the best guess of the current one; it is "old" only beside a build known to be later.
+            if (current is null) current = pinned;
+            else if (current.Date is { } c && tested.Date is { } t && c > t) others.Add(pinned);
+        }
+        return new AppVersions(recipe.Id, current, others);
+    }
+
+    /// <summary>Same build when both checksums are known and equal; an unknown one (an older cache) counts as the same.</summary>
+    private static bool SameBuild(string? a, string? b) =>
+        string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a.Equals(b, StringComparison.OrdinalIgnoreCase);
+}

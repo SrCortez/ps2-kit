@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Windows High Contrast: every key of Colors.Light.xaml, taken from the colours the user chose in Windows. -->
+    <x:Static x:Key="BrushText" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushTextMuted" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushBackground" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushSurface" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushBorder" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushOutline" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushAccent" Member="SystemColors.HotTrackBrush" />
+    <x:Static x:Key="BrushAccentHover" Member="SystemColors.HotTrackBrush" />
+    <x:Static x:Key="BrushAccentSoft" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushSelectionOutline" Member="SystemColors.HotTrackBrush" />
+    <x:Static x:Key="BrushOnAccentSoft" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushAccentText" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushFocus" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushFocusInner" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushDisabled" Member="SystemColors.GrayTextBrush" />
+    <x:Static x:Key="BrushDisabledBackground" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushTrack" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushTableHeader" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushPlaceholder" Member="SystemColors.WindowBrush" />
+
+    <x:Static x:Key="BrushError" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushErrorHover" Member="SystemColors.HotTrackBrush" />
+    <x:Static x:Key="BrushErrorBackground" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushWarning" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushWarningBackground" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushSuccess" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushSuccessBackground" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushInfo" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushInfoBackground" Member="SystemColors.WindowBrush" />
+
+    <x:Static x:Key="BrushNav" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushNavText" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushNavTitle" Member="SystemColors.WindowTextBrush" />
+    <x:Static x:Key="BrushNavHover" Member="SystemColors.WindowBrush" />
+    <x:Static x:Key="BrushNavHoverBorder" Member="SystemColors.HotTrackBrush" />
+</ResourceDictionary>
