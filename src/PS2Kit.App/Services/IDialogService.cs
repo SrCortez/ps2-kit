@@ -55,6 +55,9 @@ public interface IDialogService
     /// <summary>The leftovers window with a box per row; true when the user accepts (the rows kept checked are <see cref="LeftoversViewModel.Chosen"/>).</summary>
     bool PickLeftovers(LeftoversViewModel vm);
 
+    /// <summary>The "Verificar pendrive" window: modal, returns when the user closes it.</summary>
+    void ShowDriveCheck(DriveCheckViewModel vm);
+
     /// <summary>The "Configurar jogo" window: modal; true when the user chose Salvar (or Remover configuração, see <see cref="GameConfigViewModel.RemoveRequested"/>).</summary>
     bool ShowGameConfig(GameConfigViewModel vm);
 

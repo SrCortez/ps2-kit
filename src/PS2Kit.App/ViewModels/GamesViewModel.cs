@@ -115,7 +115,7 @@ public sealed partial class GamesViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDrive))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial DriveTarget? Target { get; private set; }
 
     public bool HasDrive => Target is not null;
@@ -134,27 +134,27 @@ public sealed partial class GamesViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
         nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(ClearFinishedCommand), nameof(RemovePendingCommand),
-        nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsAdding { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(CancelPrepareCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(CancelPrepareCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsPreparing { get; private set; }
 
     /// <summary>A panel action (rename, delete, fill art…) is working on the drive.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsUsingDrive))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsPanelBusy { get; internal set; }
 
     /// <summary>Set by <see cref="MainViewModel"/> while a disk is formatted or tested: no drive is read or written.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(LockNotice))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsLocked { get; set; }
 
     /// <summary>"Baixar capas que faltam" is running (shows its progress and Cancelar).</summary>

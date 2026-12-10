@@ -1,0 +1,43 @@
+# Changelog do PS2 Kit
+
+Todas as mudanças de cada versão, a mais nova primeiro. A lista completa, com mais detalhes para quem usa o
+programa, fica em [docs/site/novidades.md](docs/site/novidades.md).
+
+O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre** (em Configurações) mostra esse número.
+
+## [Ainda não lançado]
+
+- Nada ainda.
+
+## [0.10.1] — 2026-12-10 (versão de testes, não publicada)
+
+- Verificar pendrive avisa de ISO com nome simples (`Tekken 5.iso`) também em exFAT: as betas recentes do OPL
+  (1.2 em diante) não mostram esse jogo. O botão Corrigir renomeia para `CÓDIGO.Nome.iso`, com o código lido do
+  `SYSTEM.CNF` do próprio disco; se o disco não for lido ou o nome novo já existir, não renomeia.
+
+## [0.10.0] — 2026-12-09 (versão de testes, não publicada)
+
+- Novo botão **Verificar pendrive…** na tela Jogos: confere se o pendrive (ou a pasta de teste) está organizado como o
+  OPL espera e explica cada problema em português simples, sem mudar nada. Olha as pastas (`DVD`, `CD`, `ART`, `CFG`,
+  `VMC`, `CHT`, `THM`, `APPS`) faltando ou com nome errado, jogos fora do lugar (CD em `DVD` e o contrário, ISO na
+  raiz ou em subpasta), arquivos que não são ISO, código errado ou faltando no nome, nome longo demais, jogo repetido,
+  arquivo de 4 GB em FAT32, artes com nome fora do padrão ou sem jogo, jogos sem capa, `ul.cfg` estragado e jogos
+  divididos com parte faltando ou cortada, e o formato do pendrive (NTFS, exFAT, tamanho do bloco do FAT32).
+- Onde é seguro aparece **Corrigir** (criar pasta, renomear ou mover; nunca apaga nem sobrescreve), sempre perguntando
+  antes.
+
+## [0.9.0] — 2026-12-08 (versão de testes)
+
+Primeira versão publicada, marcada como de testes: a formatação, a cópia de jogos e a instalação dos apps foram
+conferidas num pendrive de verdade, mas nada foi aberto ainda num PS2 ou PS3.
+
+- Formata pendrive, cartão ou HD externo USB para PS2 (exFAT ou FAT32) ou PS3 (FAT32), só depois de você digitar a
+  letra do disco, e nunca mexe no disco do Windows. Testa se o pendrive é falsificado.
+- Coloca jogos de PS2 (ISO ou ZSO) com o nome certo para o OPL, copiando com segurança, e parte em pedaços de 1 GB para
+  o OPL antigo. Baixa as capas e as outras artes.
+- Coloca jogos de PS1 para o POPStarter (.cue com .bin, .zip ou .vcd).
+- Instala e atualiza o OPL, o wLaunchELF e o Cheat Device, sempre da fonte oficial.
+- Aba **Atualizar pendrive** para quem já tem jogos, com backup antes de mexer.
+- Configuração de cada jogo, cartões de memória virtuais (VMC) e cheats.
+- Converte entre ISO e ZSO e cria a ISO direto do disco do jogo de PS2.
+- Tela **Sobre** com a versão, a origem dos arquivos baixados e as licenças.

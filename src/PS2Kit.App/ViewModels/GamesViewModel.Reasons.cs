@@ -46,6 +46,7 @@ public sealed partial class GamesViewModel
     public string ImportArtFolderDisabledReason => DriveReason();
     public string FixNamesDisabledReason => DriveReason();
     public string LeftoversDisabledReason => DriveReason();
+    public string CheckDriveDisabledReason => DriveReason();
     /// <summary>Same test as <c>CanExportList</c>: it needs games in the list and no panel action working.</summary>
     public string ExportListDisabledReason =>
         Installed.Count == 0 ? (HasDrive ? Strings.Reason_NoGamesToExport : Strings.Reason_NoDrive)
@@ -82,6 +83,7 @@ public sealed partial class GamesViewModel
         Watch(ImportArtFolderCommand, nameof(ImportArtFolderDisabledReason));
         Watch(FixNamesCommand, nameof(FixNamesDisabledReason));
         Watch(LeftoversCommand, nameof(LeftoversDisabledReason));
+        Watch(CheckDriveCommand, nameof(CheckDriveDisabledReason));
         Watch(ExportListCommand, nameof(ExportListDisabledReason));
         Watch(RenameCommand, nameof(RenameDisabledReason));
         Watch(DeleteCommand, nameof(DeleteDisabledReason));

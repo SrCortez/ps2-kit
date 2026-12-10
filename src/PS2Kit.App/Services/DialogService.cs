@@ -153,6 +153,9 @@ public sealed class DialogService : IDialogService
     public bool PickLeftovers(LeftoversViewModel vm) =>
         new LeftoversDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
 
+    public void ShowDriveCheck(DriveCheckViewModel vm) =>
+        new DriveCheckDialog { DataContext = vm, Owner = Owner }.ShowDialog();
+
     public bool ShowGameConfig(GameConfigViewModel vm) =>
         new GameConfigDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
 

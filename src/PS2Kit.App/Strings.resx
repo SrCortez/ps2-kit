@@ -962,4 +962,34 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Zso_RecycleDeclined" xml:space="preserve"><value>Você não confirmou; o arquivo continua na pasta.</value></data>
   <data name="Games_WaitForLibrary" xml:space="preserve"><value>Espere a conversão ou a organização do acervo terminar (tela Configurações).</value></data>
   <data name="Main_LibraryNotice" xml:space="preserve"><value>O acervo está sendo convertido ou organizado. Esta tela volta a funcionar quando terminar. Acompanhe na tela Configurações.</value></data>
+  <data name="Check_Button" xml:space="preserve"><value>Verificar pendrive…</value></data>
+  <data name="Check_ButtonTip" xml:space="preserve"><value>Confere se o pendrive está organizado como o OPL espera (pastas, nomes, artes, jogos divididos e formato) e explica cada problema. Não muda nada sem você pedir.</value></data>
+  <data name="Check_Title" xml:space="preserve"><value>Verificar pendrive</value></data>
+  <data name="Check_Hint" xml:space="preserve"><value>O PS2 Kit só leu o pendrive; nada foi mudado. Onde aparece "Corrigir", a correção é segura (criar pasta, renomear ou mover, nunca apagar) e pergunta antes.</value></data>
+  <data name="Check_Running" xml:space="preserve"><value>Verificando o pendrive…</value></data>
+  <data name="Check_ReadFailed" xml:space="preserve"><value>Não consegui ler o pendrive. Confira se ele está conectado e clique em Verificar de novo.</value></data>
+  <data name="Check_AllGood" xml:space="preserve"><value>Tudo certo: {0} jogos conferidos e nada fora do padrão do OPL.</value></data>
+  <data name="Check_AllGoodOne" xml:space="preserve"><value>Tudo certo: 1 jogo conferido e nada fora do padrão do OPL.</value></data>
+  <data name="Check_Totals" xml:space="preserve"><value>{0} problema(s), {1} aviso(s) e {2} dica(s) · {3} jogo(s) conferido(s).</value></data>
+  <data name="Check_ConfirmFix" xml:space="preserve"><value>{0}?
+
+Nada é apagado nem sobrescrito.</value></data>
+  <data name="Check_FixDone" xml:space="preserve"><value>Feito: {0}.</value></data>
+  <data name="Check_FixFailed" xml:space="preserve"><value>Não consegui corrigir. Feche programas que possam estar usando o pendrive e tente de novo.</value></data>
+  <data name="Check_Fix" xml:space="preserve"><value>Corrigir</value></data>
+  <data name="Check_Recheck" xml:space="preserve"><value>Verificar de novo</value></data>
+  <data name="Check_Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Check_ColSeverity" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Check_ColArea" xml:space="preserve"><value>Área</value></data>
+  <data name="Check_ColWhat" xml:space="preserve"><value>O que é</value></data>
+  <data name="Check_ColWhere" xml:space="preserve"><value>Onde</value></data>
+  <data name="Check_SevProblem" xml:space="preserve"><value>Problema</value></data>
+  <data name="Check_SevWarning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="Check_SevTip" xml:space="preserve"><value>Dica</value></data>
+  <data name="Check_AreaFileSystem" xml:space="preserve"><value>Formato</value></data>
+  <data name="Check_AreaFolders" xml:space="preserve"><value>Pastas</value></data>
+  <data name="Check_AreaGames" xml:space="preserve"><value>Jogos</value></data>
+  <data name="Check_AreaArt" xml:space="preserve"><value>Artes</value></data>
+  <data name="Check_AreaUl" xml:space="preserve"><value>Jogos divididos</value></data>
+  <data name="Check_Fixed" xml:space="preserve"><value>O pendrive foi corrigido e a lista foi lida de novo.</value></data>
 </root>

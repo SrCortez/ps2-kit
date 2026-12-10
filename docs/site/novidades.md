@@ -1,5 +1,22 @@
 # Novidades do PS2 Kit
 
+## 0.10.1 — 10/12/2026 (versão de testes)
+
+### Verificar pendrive
+- ISO com nome simples, como `Tekken 5.iso`, agora é avisada em qualquer formato de pendrive: as versões de testes
+  mais novas do OPL não mostram esse jogo na lista. **Corrigir** troca o nome para `SLUS_205.52.Tekken 5.iso`, com o
+  código lido de dentro do disco, e só depois de você confirmar.
+
+## 0.10.0 — 09/12/2026 (versão de testes)
+
+### Verificar pendrive
+- Botão **Verificar pendrive…** na tela Jogos: confere se o pendrive está organizado como o OPL espera e explica cada
+  problema em português simples — pastas faltando ou com nome errado, jogo de CD na pasta DVD (e o contrário), jogo
+  fora da pasta, código errado no nome, nome longo demais, jogo repetido, artes com nome errado, jogos sem capa, jogos
+  divididos com parte faltando e o formato do pendrive.
+- Só lê: nada muda sem você pedir. Onde é seguro aparece **Corrigir** (criar pasta, renomear ou mover), que pergunta
+  antes e nunca apaga nada.
+
 ## 0.9.0 — 06/12/2026 (versão de testes)
 
 **Versão de testes.** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de verdade,

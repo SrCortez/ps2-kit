@@ -238,6 +238,17 @@ public sealed class FakeDialogs : IDialogService
     /// <summary>What the leftovers window answers; false (the default) is "Cancelar".</summary>
     public Func<LeftoversViewModel, bool> OnLeftovers { get; set; } = _ => false;
 
+    public List<DriveCheckViewModel> DriveChecks { get; } = new();
+
+    /// <summary>What the user does while the "Verificar pendrive" window is open (default: closes it).</summary>
+    public Action<DriveCheckViewModel> OnDriveCheck { get; set; } = _ => { };
+
+    public void ShowDriveCheck(DriveCheckViewModel vm)
+    {
+        DriveChecks.Add(vm);
+        OnDriveCheck(vm);
+    }
+
     public bool PickLeftovers(LeftoversViewModel vm)
     {
         LeftoverWindows.Add(vm);

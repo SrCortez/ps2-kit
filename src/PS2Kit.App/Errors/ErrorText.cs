@@ -1,4 +1,5 @@
 using System.Net.Http;
+using PS2Kit.Core.Check;
 using PS2Kit.Core.Apps;
 using PS2Kit.Core.Client;
 using PS2Kit.Core.Games;
@@ -24,7 +25,7 @@ public static class ErrorText
 
     /// <summary>True when the exception's message is already ours, in Portuguese, and says what to do.</summary>
     internal static bool HasOwnText(Exception e) =>
-        e is StickEditException or AppDownloadException or ZsoTooLargeException or DiscReadException or InvalidIsoException or InvalidZsoException
+        e is StickEditException or CheckFixException or AppDownloadException or ZsoTooLargeException or DiscReadException or InvalidIsoException or InvalidZsoException
         || (e is InvalidOperationException or InvalidDataException or IOException && !string.IsNullOrWhiteSpace(e.Message) && ThrownByOurCode(e));
 
     private static string DoFor(Exception e)

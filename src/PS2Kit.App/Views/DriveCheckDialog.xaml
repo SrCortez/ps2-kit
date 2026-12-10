@@ -1,0 +1,96 @@
+<Window x:Class="PS2Kit.App.Views.DriveCheckDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:PS2Kit.App.Views"
+        xmlns:app="clr-namespace:PS2Kit.App"
+        Title="{x:Static app:Strings.Check_Title}" Width="980" Height="620" MinWidth="680" MinHeight="380"
+        WindowStartupLocation="CenterOwner" views:WorkAreaFit.Mode="Contain" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource BrushText}" Background="{DynamicResource BrushBackground}">
+    <!-- Nothing here is the default button: Enter must never change the drive. Fechar is what Esc does. -->
+    <DockPanel Margin="22">
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static app:Strings.Check_Hint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding SummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{x:Static app:Strings.Check_Recheck}" Command="{Binding RecheckCommand}" Margin="0,0,10,0" />
+                <Button Content="{x:Static app:Strings.Check_Close}" IsCancel="True" />
+            </StackPanel>
+            <TextBlock Text="{Binding FixResult}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding FixResultIsError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource BrushError}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DockPanel>
+
+        <Border Style="{StaticResource Card}" Padding="14,6">
+            <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="None" Background="Transparent" BorderThickness="0"
+                      SelectionMode="Single" RowHeaderWidth="0" IsReadOnly="True"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="{x:Static app:Strings.Check_ColSeverity}" Width="84">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,4,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource BrushError}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource BrushWarning}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{x:Static app:Strings.Check_ColArea}" Binding="{Binding AreaText}" Width="110" />
+                    <DataGridTemplateColumn Header="{x:Static app:Strings.Check_ColWhat}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,4,8,6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding WhereText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Width="110">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="{x:Static app:Strings.Check_Fix}" Margin="0,4,0,0" VerticalAlignment="Top"
+                                        Command="{Binding DataContext.FixCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" ToolTip="{Binding FixTip}"
+                                        AutomationProperties.Name="{Binding FixTip}"
+                                        KeyboardNavigation.AcceptsReturn="False">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasFix}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </DockPanel>
+</Window>

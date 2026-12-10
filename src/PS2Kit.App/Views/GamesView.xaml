@@ -160,6 +160,10 @@
                                 Margin="12,0,0,0" VerticalAlignment="Center"
                                 ToolTip="{x:Static app:Strings.Games_SalvaAListaDeTip}"
                                 views:DisabledReason.Text="{Binding ExportListDisabledReason}" />
+                        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Check_Button}" Command="{Binding CheckDriveCommand}"
+                                Margin="12,0,0,0" VerticalAlignment="Center"
+                                ToolTip="{x:Static app:Strings.Check_ButtonTip}"
+                                views:DisabledReason.Text="{Binding CheckDriveDisabledReason}" />
                         <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Fill_Button}" Command="{Binding FillArtCommand}"
                                 Margin="12,0,0,0" VerticalAlignment="Center"
                                 ToolTip="{x:Static app:Strings.Games_BaixaAsArtesQueTip}"
