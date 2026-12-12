@@ -9,7 +9,14 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
-## [0.10.1] — 2026-12-10 (versão de testes, não publicada)
+## [0.11.0] — 2026-12-11 (versão de testes)
+
+- Atualizar pendrive, passo 3: botão **Ampliar lista** ao lado da busca do Acervo. A lista ocupa a largura toda e
+  esconde a escolha do modo e a coluna "No pendrive"; a busca, os "Marcados" e a barra de espaço continuam. **Voltar ao
+  normal** desfaz, e sair do passo 3 também.
+- A busca do Acervo mostra, apagado, "Digite aqui para buscar" enquanto está vazia.
+
+## [0.10.1] — 2026-12-10 (versão de testes)
 
 - Verificar pendrive avisa de ISO com nome simples (`Tekken 5.iso`) também em exFAT: as betas recentes do OPL
   (1.2 em diante) não mostram esse jogo. O botão Corrigir renomeia para `CÓDIGO.Nome.iso`, com o código lido do

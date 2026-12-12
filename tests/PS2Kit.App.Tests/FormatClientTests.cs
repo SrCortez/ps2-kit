@@ -247,7 +247,13 @@ public sealed class FormatClientTests : IDisposable
     /// <summary>What the worker's listener got from the window when it ended: true for a cancel.</summary>
     private readonly TaskCompletionSource<bool> _heard = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    private FormatWorker Worker() => new(Parts, _mutex, TimeSpan.FromSeconds(3)) { Heard = cancel => _heard.TrySetResult(cancel) };
+    /// <summary>
+    /// Long limits on purpose. Worker and window send and read from the thread pool, which here is shared with every other
+    /// test: on a busy machine (the build server) a turn took more than 3 s, the result was never sent and a good formatting
+    /// looked like a worker that vanished. The program has no such rival: its elevated process has its own pool. A test
+    /// that needs a limit to run out asks for a short one.
+    /// </summary>
+    private FormatWorker Worker(double patience = 60) => new(Parts, _mutex, TimeSpan.FromSeconds(patience)) { Heard = cancel => _heard.TrySetResult(cancel) };
 
     /// <summary>
     /// Holds a step of the fake formatting until the worker's listener ended, and tells whether it was by a cancel. This
@@ -259,12 +265,12 @@ public sealed class FormatClientTests : IDisposable
         return _heard.Task.Result;
     }
 
-    private FormatClient Client(IWorkerLauncher launcher, string? exe = Exe, ProtectedPaths? paths = null, double connect = 5) =>
+    private FormatClient Client(IWorkerLauncher launcher, string? exe = Exe, ProtectedPaths? paths = null, double connect = 60, double hello = 60) =>
         new(_catalog, () => paths ?? new ProtectedPaths([@"C:\"]), launcher, exe,
-            new FormatClientTimes(TimeSpan.FromSeconds(connect), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0.5)), _ops.Root);
+            new FormatClientTimes(TimeSpan.FromSeconds(connect), TimeSpan.FromSeconds(hello), TimeSpan.FromSeconds(0.5)), _ops.Root);
 
-    private Task<FormatOutcome> Format(IWorkerLauncher launcher, CancellationToken ct = default, double connect = 5) =>
-        Client(launcher, connect: connect).RunAsync(Usb().Identity, ProfileId.Ps2ExFat, _progress, ct);
+    private Task<FormatOutcome> Format(IWorkerLauncher launcher, CancellationToken ct = default, double connect = 60, double hello = 60) =>
+        Client(launcher, connect: connect, hello: hello).RunAsync(Usb().Identity, ProfileId.Ps2ExFat, _progress, ct);
 
     private static DiskFailure Failure(FormatOutcome outcome)
     {
@@ -624,7 +630,7 @@ public sealed class FormatClientTests : IDisposable
     [Fact]
     public async Task Worker_that_dies_before_connecting_fails_without_waiting_the_whole_time()
     {
-        var failure = Failure(await Format(new FakeLauncher(_ => 2), connect: 60).WaitAsync(TimeSpan.FromSeconds(20)));
+        var failure = Failure(await Format(new FakeLauncher(_ => 2)).WaitAsync(TimeSpan.FromSeconds(20)));
         Assert.DoesNotContain(Intact, failure.Safe);
         Assert.Contains("não dá para ter certeza", failure.Safe);
         Assert.Contains("código 2", failure.Details);
@@ -678,9 +684,8 @@ public sealed class FormatClientTests : IDisposable
             }
             return Worker().Run(args);
         }) { Id = null };
-        // Two wrong programs come first, each with its own wait: on a slow machine (the build server) the usual 5 s to the
-        // first valid contact ran out before the real one arrived.
-        Assert.Equal(new FormatOutcome.Ready(Layout(_ops.Root), NewId), await Format(launcher, connect: 60));
+        // The silent program is only dropped when the time for the token runs out, so this test has to wait for it.
+        Assert.Equal(new FormatOutcome.Ready(Layout(_ops.Root), NewId), await Format(launcher, hello: 5));
     }
 
     [Fact]
@@ -709,12 +714,18 @@ public sealed class FormatClientTests : IDisposable
         _ops.OnFormat = report =>
         {
             window.Dispose();
-            for (var i = 0; i < 20; i++) { report(i / 20.0); Thread.Sleep(20); }
+            // The worker only notices at its next write, in its own time: keeps reporting until the log says it did.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!(File.Exists(_log.FilePath) && File.ReadAllText(_log.FilePath).Contains("parou de responder")) && clock.Elapsed < TimeSpan.FromSeconds(60))
+            {
+                report(0.5);
+                Thread.Sleep(20);
+            }
         };
         var run = Task.Run(() => Worker().Run(["--formatar", request.ToArgument()]));
-        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(new PipeMessage.Hello(request.Token), await PipeMessages.ReadAsync(window, default));
-        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
         Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
         var log = File.ReadAllText(_log.FilePath);
         Assert.Contains("a janela do PS2 Kit parou de responder", log);
@@ -732,9 +743,9 @@ public sealed class FormatClientTests : IDisposable
             Assert.False(ListenerHeardCancel()); // the listener noticed the window left; a cancel would still count here
         };
         var run = Task.Run(() => Worker().Run(["--formatar", request.ToArgument()]));
-        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(new PipeMessage.Hello(request.Token), await PipeMessages.ReadAsync(window, default));
-        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
         Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
     }
 
@@ -750,7 +761,7 @@ public sealed class FormatClientTests : IDisposable
             flooded.SetResult();
         };
         var run = Task.Run(() => Worker().Run(["--formatar", request.ToArgument()]));
-        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         await PipeMessages.ReadAsync(window, default);
         await flooded.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
@@ -761,7 +772,7 @@ public sealed class FormatClientTests : IDisposable
         Assert.Equal(Enum.GetValues<FormatStage>(), seen.Select(p => p.Stage).Distinct());
         Assert.InRange(seen.Count(p => p.Stage == FormatStage.Formatting), 1, 3);
         Assert.Equal(85, seen.Last(p => p.Stage == FormatStage.Formatting).Percent);
-        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
     }
 
     // ---- Two workers
@@ -821,10 +832,11 @@ public sealed class FormatClientTests : IDisposable
         var request = Request();
         using var window = new NamedPipeServerStream(request.Pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         _ops.OnFormat = report => { for (var i = 0; i < 5000; i++) report(i / 5000.0); };
-        var run = Task.Run(() => Worker().Run(["--formatar", request.ToArgument()]));
-        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        // Short patience: nobody reads, so the worker leaves only when the time to deliver the result runs out.
+        var run = Task.Run(() => Worker(patience: 5).Run(["--formatar", request.ToArgument()]));
+        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         await PipeMessages.ReadAsync(window, default);
-        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
         Assert.Contains("confere", _ops.Calls);
     }
 
@@ -835,14 +847,14 @@ public sealed class FormatClientTests : IDisposable
         using var window = new NamedPipeServerStream(request.Pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         _ops.OnLock = () => Assert.False(ListenerHeardCancel()); // the message below was read while a cancel would still count
         var run = Task.Run(() => Worker().Run(["--formatar", request.ToArgument()]));
-        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(new PipeMessage.Hello(request.Token), await PipeMessages.ReadAsync(window, default));
         await PipeMessages.WriteAsync(window, Ready(@"C:\"));
         PipeMessage last;
         do last = await PipeMessages.ReadAsync(window, default, _ops.Root);
         while (last is PipeMessage.Progress);
         Assert.Equal(Ready(_ops.Root), last);
-        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
     }
 
     [Fact]

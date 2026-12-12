@@ -27,6 +27,7 @@ public sealed class SettingsZsoViewTests
         var vm = new SettingsViewModel(backend, new FakeDialogs());
         var view = new SettingsView { DataContext = vm };
         Ui.Host(view);
+        await vm.ZsoRefresh; // the count comes from another thread
         await Ui.Settle();
 
         var button = ButtonOf(view, Strings.Settings_ConvertZsoButton);
@@ -45,6 +46,7 @@ public sealed class SettingsZsoViewTests
         var vm = new SettingsViewModel(backend, new FakeDialogs());
         var view = new SettingsView { DataContext = vm };
         Ui.Host(view);
+        await vm.ZsoRefresh; // the count comes from another thread
         await Ui.Settle();
 
         var button = ButtonOf(view, Strings.Settings_ConvertZsoButton);
@@ -60,6 +62,7 @@ public sealed class SettingsZsoViewTests
         var vm = new SettingsViewModel(backend, new FakeDialogs());
         var view = new SettingsView { DataContext = vm };
         Ui.Host(view);
+        await vm.ZsoRefresh; // the count comes from another thread
         await Ui.Settle();
 
         var delete = ButtonOf(view, Strings.Settings_DeleteZsoLeftoversButton);

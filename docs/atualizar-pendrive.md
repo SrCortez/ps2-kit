@@ -69,7 +69,10 @@ que já lera e lê de novo no passo 3 (`LibraryRenamedAsync`), para os caminhos 
 - **Direita, "Acervo":** a busca por palavra na pasta de jogos (sem diferenciar acento nem maiúscula) e a lista de
   resultados. Um jogo com o mesmo código de um que fica no pendrive aparece com a caixa **desligada** e o texto "Já
   está no pendrive". Em "Manter alguns", se o jogo é desmarcado à esquerda, a linha do acervo volta a poder ser
-  marcada. Embaixo da lista, "Marcados: N jogos · tamanho" abre a lista dos marcados para desmarcar.
+  marcada. Embaixo da lista, "Marcados: N jogos · tamanho" abre a lista dos marcados para desmarcar. A caixa de busca
+  vazia mostra, apagado, "Digite aqui para buscar". O botão **Ampliar lista**, ao lado da busca, faz o acervo ocupar a
+  largura toda e esconde a escolha do modo e a coluna "No pendrive", para caber mais jogos; a busca, os marcados e a
+  barra de espaço continuam. **Voltar ao normal** desfaz, e sair do passo 3 também volta ao normal.
 - **Embaixo, sempre à vista:** a linha "Entra … · sai … · ficam …" e a **barra de espaço** (usados, sobram). Fica
   vermelha, com o que fazer, quando não cabe.
 - **Continuar** só liga quando há modo escolhido, o plano cabe e **não há problema** a resolver (os problemas aparecem

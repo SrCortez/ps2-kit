@@ -93,6 +93,7 @@ public sealed partial class ClientViewModel : ObservableObject
         OnPropertyChanged(nameof(StepText));
         OnPropertyChanged(nameof(ShowNavigation));
         OnPropertyChanged(nameof(HoldsStick));
+        if (value != ClientStep.Choose) LibraryExpanded = false;
     }
 
     /// <summary>
@@ -212,6 +213,20 @@ public sealed partial class ClientViewModel : ObservableObject
     public ObservableCollection<LibraryRow> Chosen { get; } = [];
 
     [ObservableProperty] public partial string Query { get; set; } = "";
+
+    /// <summary>
+    /// The library takes the whole width and the mode leaves the top, so that more games fit; the search, the marked
+    /// games and the space bar stay. Only on the choose step: going to another step brings the screen back.
+    /// </summary>
+    [ObservableProperty] public partial bool LibraryExpanded { get; set; }
+
+    /// <summary>"Ampliar lista" or "Voltar ao normal".</summary>
+    public string LibraryExpandText => LibraryExpanded ? Strings.Client_LibraryShrink : Strings.Client_LibraryExpand;
+
+    partial void OnLibraryExpandedChanged(bool value) => OnPropertyChanged(nameof(LibraryExpandText));
+
+    [RelayCommand]
+    private void ToggleLibrary() => LibraryExpanded = !LibraryExpanded;
 
     /// <summary>Tells how many marked games were unmarked because they already stay on the stick (null when none).</summary>
     [ObservableProperty] public partial string? ModeNotice { get; private set; }

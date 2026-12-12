@@ -1,5 +1,12 @@
 # Novidades do PS2 Kit
 
+## 0.11.0 — 11/12/2026 (versão de testes)
+
+### Atualizar pendrive
+- Botão **Ampliar lista** na escolha dos jogos: o Acervo ocupa a tela toda para mostrar mais jogos. A busca, os jogos
+  marcados e a barra de espaço (usado e o que sobra) continuam à vista. **Voltar ao normal** desfaz.
+- A caixa de busca mostra "Digite aqui para buscar" enquanto está vazia.
+
 ## 0.10.1 — 10/12/2026 (versão de testes)
 
 ### Verificar pendrive

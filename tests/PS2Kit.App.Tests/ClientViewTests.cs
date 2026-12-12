@@ -325,6 +325,62 @@ public sealed class ClientViewTests
     });
 
     [Fact]
+    public void Library_can_be_enlarged_keeping_the_search_the_marked_games_and_the_space_bar() => Ui.Run(async () =>
+    {
+        var vm = await OpenAsync(RichExam());
+        await vm.NextCommand.ExecuteAsync(null);   // fix
+        await vm.NextCommand.ExecuteAsync(null);   // choose
+        var view = await HostAsync(new ClientView { DataContext = vm });
+        FrameworkElement Part(string id) => Ui.All<FrameworkElement>(view).Single(e => AutomationProperties.GetAutomationId(e) == id);
+        var search = Ui.All<TextBox>(view).Single(t => t.Name == "SearchBox");
+
+        // The faint hint shows in the empty box and leaves as soon as something is typed.
+        Assert.True(Part("SearchHint").IsVisible);
+        Assert.Equal(Strings.Client_LibrarySearchHint, ((TextBlock)Part("SearchHint")).Text);
+        search.Text = "god";
+        await Ui.Settle();
+        Assert.Equal("god", vm.Query);
+        Assert.False(Part("SearchHint").IsVisible);
+        search.Text = "";
+        await Ui.Settle();
+        Assert.True(Part("SearchHint").IsVisible);
+
+        var narrow = Part("LibraryColumn").ActualWidth;
+        var button = (Button)Part("LibraryExpand");
+        Assert.Equal(Strings.Client_LibraryExpand, button.Content);
+        button.Command.Execute(null);
+        await Ui.Settle();
+
+        Assert.True(vm.LibraryExpanded);
+        Assert.Equal(Strings.Client_LibraryShrink, button.Content);
+        Assert.False(Part("OnStickColumn").IsVisible);
+        Assert.False(Part("ModeChoice").IsVisible);
+        Assert.True(Part("LibraryColumn").ActualWidth > narrow * 1.8, "A coluna do acervo não ocupou a largura toda.");
+        Assert.True(search.IsVisible);
+        Assert.True(Ui.All<Expander>(view).Single(e => AutomationProperties.GetAutomationId(e) == "MarkedList").IsVisible);
+        Assert.True(Ui.All<SpaceBarView>(view).Single().IsVisible);
+        Assert.Contains(Texts(view), t => t.Text == vm.ChooseSummaryText && t.IsVisible);
+
+        button.Command.Execute(null);
+        await Ui.Settle();
+        Assert.False(vm.LibraryExpanded);
+        Assert.True(Part("OnStickColumn").IsVisible);
+        Assert.True(Part("ModeChoice").IsVisible);
+    });
+
+    [Fact]
+    public void Leaving_the_choose_step_brings_the_library_back_to_normal() => Ui.Run(async () =>
+    {
+        var vm = await OpenAsync();
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(ClientStep.Choose, vm.Step);
+        vm.LibraryExpanded = true;
+        vm.BackCommand.Execute(null);
+        Assert.NotEqual(ClientStep.Choose, vm.Step);
+        Assert.False(vm.LibraryExpanded);
+    });
+
+    [Fact]
     public void Choose_step_has_both_columns_the_mode_on_top_and_the_space_bar() => Ui.Run(async () =>
     {
         var vm = await OpenAsync(RichExam());
@@ -538,6 +594,7 @@ public sealed class ClientViewTests
         _backend.ProgressToReport = new JobProgress(JobStage.AddingNew, "Copiando God Hand", 40);
         var view = await HostAsync(new ClientView { DataContext = vm });
         var run = vm.StartCommand.ExecuteAsync(null);
+        await Waiting.Until(() => vm.StageText == "Copiando God Hand"); // reported from another thread
         await Ui.Settle();
 
         Assert.Equal(ClientStep.Running, vm.Step);
@@ -740,6 +797,9 @@ public sealed class ClientViewTests
         await Draw("3-escolher-manter", rich);
         rich.Results.Single().IsChosen = true;
         await Draw("3-escolher-marcado", rich);
+        rich.LibraryExpanded = true;
+        await Draw("3-escolher-ampliado", rich);
+        rich.LibraryExpanded = false;
         await rich.NextCommand.ExecuteAsync(null);
         await Draw("4-conferir-manter", rich);
         rich.Typed = rich.StickDisk!.ConfirmText.TrimEnd(':');
@@ -752,6 +812,7 @@ public sealed class ClientViewTests
         _backend.JobGate = new TaskCompletionSource();
         _backend.ProgressToReport = new JobProgress(JobStage.AddingNew, "Copiando God Hand (USA)", 42);
         var run = running.StartCommand.ExecuteAsync(null);
+        await Waiting.Until(() => running.StageText == "Copiando God Hand (USA)"); // reported from another thread
         await Ui.Settle();
         await Draw("6-andamento", running);
         _backend.JobGate.SetResult();
@@ -800,6 +861,6 @@ public sealed class ClientViewTests
         written.Add(shotPath);
 
         Assert.All(written, p => Assert.True(new FileInfo(p).Length > 2000));
-        Assert.Equal(14, written.Count);
+        Assert.Equal(15, written.Count);
     });
 }

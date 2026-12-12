@@ -1,6 +1,6 @@
 # PS2 Kit — baixar
 
-> **Versão de testes (0.9.0).** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de
+> **Versão de testes.** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de
 > verdade, mas nada foi aberto ainda num PS2 ou PS3. Use com um pendrive que você possa apagar.
 
 O PS2 Kit é um programa grátis para Windows que prepara o pendrive ou o HD externo do seu PS2 (e o pendrive do PS3):

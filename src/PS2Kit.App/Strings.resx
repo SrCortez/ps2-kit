@@ -439,6 +439,9 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Client_StepOf" xml:space="preserve"><value>Passo {0} de {1}</value></data>
   <data name="Client_ChooseOnStick" xml:space="preserve"><value>No pendrive ({0})</value></data>
   <data name="Client_ChooseLibrary" xml:space="preserve"><value>Acervo</value></data>
+  <data name="Client_LibrarySearchHint" xml:space="preserve"><value>Digite aqui para buscar</value></data>
+  <data name="Client_LibraryExpand" xml:space="preserve"><value>Ampliar lista</value></data>
+  <data name="Client_LibraryShrink" xml:space="preserve"><value>Voltar ao normal</value></data>
   <data name="Client_ChooseFoldersAndFiles" xml:space="preserve"><value>Pastas do OPL e arquivos soltos</value></data>
   <data name="Client_ChooseMarkedOpen" xml:space="preserve"><value>(ver/desmarcar)</value></data>
   <data name="Client_NameClashTitle" xml:space="preserve"><value>Estes jogos têm o mesmo nome de outro. Confira o nome sugerido:</value></data>
