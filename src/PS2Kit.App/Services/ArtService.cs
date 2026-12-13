@@ -37,5 +37,5 @@ public sealed class ArtService(ArtCatalog catalog, ArtInstaller installer) : IAr
         ArtInstaller.DeleteArt(driveRoot, artKey, slot);
 
     public int ImportFolder(string sourceArtFolder, string driveRoot, bool overwrite) =>
-        ArtInstaller.ImportFolder(sourceArtFolder, driveRoot, overwrite);
+        ArtInstaller.ImportFolder(sourceArtFolder, driveRoot, overwrite, installer.Converter);
 }

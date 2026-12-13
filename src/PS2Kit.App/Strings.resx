@@ -38,7 +38,7 @@
   <data name="Art_SameScreens" xml:space="preserve"><value>A Tela 1 e a Tela 2 estão com a mesma imagem, e o OPL vai mostrar a mesma captura duas vezes. Use as setas para escolher outra em uma delas.
 
 Salvar assim mesmo?</value></data>
-  <data name="Art_SaveFailed" xml:space="preserve"><value>Não consegui gravar: {0}. Confira a internet e se o pendrive está conectado, e tente de novo.</value></data>
+  <data name="Art_SaveFailed" xml:space="preserve"><value>Não consegui gravar: {0}. Confira a internet e se o pendrive está conectado. Se a imagem é do computador, veja se ela abre no Windows ou escolha outra. Depois tente de novo.</value></data>
   <data name="Games_ChooseDriveFirst" xml:space="preserve"><value>Escolha o pendrive na caixa acima antes de adicionar jogos.</value></data>
   <data name="Games_InstalledHeader" xml:space="preserve"><value>No pendrive ({0})</value></data>
   <data name="Games_ScanFailed" xml:space="preserve"><value>Não consegui ler o pendrive. Confira se ele está conectado e clique em Atualizar.</value></data>
@@ -114,6 +114,9 @@ Espere terminar, se puder. Fechar mesmo assim?</value></data>
   <data name="Main_CloseWhileLibraryWork" xml:space="preserve"><value>O PS2 Kit está mexendo nos arquivos do acervo. Se fechar agora, o trabalho para no meio: parte dos arquivos pode já ter mudado e parte não.
 
 Espere terminar, se puder. Fechar mesmo assim?</value></data>
+  <data name="Art_LocalNotImage" xml:space="preserve"><value>Este arquivo não é uma imagem PNG nem JPG. Escolha outra imagem.</value></data>
+  <data name="Art_LocalDamaged" xml:space="preserve"><value>A imagem está estragada ou incompleta. Abra e salve de novo num programa de imagens, ou escolha outra.</value></data>
+  <data name="Art_LocalTooBig" xml:space="preserve"><value>A imagem é grande demais. Diminua num programa de imagens, ou escolha outra.</value></data>
   <data name="Art_OneOption" xml:space="preserve"><value>1 opção</value></data>
   <data name="Art_Options" xml:space="preserve"><value>{0} opções</value></data>
   <data name="Games_CopiedNoArt" xml:space="preserve"><value>Jogo copiado; artes não gravadas.</value></data>
@@ -971,7 +974,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Check_Button" xml:space="preserve"><value>Verificar pendrive…</value></data>
   <data name="Check_ButtonTip" xml:space="preserve"><value>Confere se o pendrive está organizado como o OPL espera (pastas, nomes, artes, jogos divididos e formato) e explica cada problema. Não muda nada sem você pedir.</value></data>
   <data name="Check_Title" xml:space="preserve"><value>Verificar pendrive</value></data>
-  <data name="Check_Hint" xml:space="preserve"><value>O PS2 Kit só leu o pendrive; nada foi mudado. Onde aparece "Corrigir", a correção é segura (criar pasta, renomear ou mover, nunca apagar) e pergunta antes.</value></data>
+  <data name="Check_Hint" xml:space="preserve"><value>O PS2 Kit só leu o pendrive; nada foi mudado. Onde aparece "Corrigir", a correção é segura (criar pasta, renomear, mover ou converter uma arte guardando a original) e pergunta antes.</value></data>
   <data name="Check_Running" xml:space="preserve"><value>Verificando o pendrive…</value></data>
   <data name="Check_ReadFailed" xml:space="preserve"><value>Não consegui ler o pendrive. Confira se ele está conectado e clique em Verificar de novo.</value></data>
   <data name="Check_AllGood" xml:space="preserve"><value>Tudo certo: {0} jogos conferidos e nada fora do padrão do OPL.</value></data>
@@ -980,6 +983,9 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Check_ConfirmFix" xml:space="preserve"><value>{0}?
 
 Nada é apagado nem sobrescrito.</value></data>
+  <data name="Check_ConfirmConvert" xml:space="preserve"><value>{0}?
+
+Nenhuma arte se perde: cada original é copiada antes de ser trocada. Com muitas artes, pode levar alguns minutos.</value></data>
   <data name="Check_FixDone" xml:space="preserve"><value>Feito: {0}.</value></data>
   <data name="Check_FixFailed" xml:space="preserve"><value>Não consegui corrigir. Feche programas que possam estar usando o pendrive e tente de novo.</value></data>
   <data name="Check_Fix" xml:space="preserve"><value>Corrigir</value></data>

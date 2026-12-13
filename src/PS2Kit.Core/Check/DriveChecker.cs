@@ -49,6 +49,10 @@ public static partial class DriveChecker
     [GeneratedRegex(@"^(?<p>[A-Z]{4})[_-]?(?<a>\d{3})\.?(?<b>\d{2})_(?<type>[A-Z0-9]+)\.(?<ext>jpg|jpeg|png)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ArtLoose();
 
+    /// <summary>The art of a PS1 game is named after its launcher in APPS, not after a code.</summary>
+    [GeneratedRegex(@"^.+\.ELF_(COV2|COV|ICO|LAB|LGO|SCR2|SCR|BG)\.(jpg|png)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Ps1Art();
+
     private sealed record GameSeen(string Code, string Where);
 
     public static CheckReport Check(string root, CheckOptions? options = null)
@@ -70,7 +74,7 @@ public static partial class DriveChecker
         CheckGames(root, o, issues, seen);
         CheckUl(root, o, issues, seen);
         CheckDuplicates(seen, issues);
-        CheckArt(root, issues, seen);
+        CheckArt(root, o, issues, seen);
 
         var ordered = issues.OrderBy(i => i.Severity).ThenBy(i => i.Area).ToList();
         return new CheckReport(root, ordered, seen.Count);
@@ -429,13 +433,28 @@ public static partial class DriveChecker
 
     // ---- Art
 
-    private static void CheckArt(string root, List<CheckIssue> issues, List<GameSeen> seen)
+    private static string Names(List<string> files) =>
+        string.Join(", ", files.Take(5).Select(Path.GetFileName)) + (files.Count > 5 ? "…" : "");
+
+    /// <summary>Puts the art in the list of what OPL does not show or of what cannot be read; in neither when it is fine.</summary>
+    private static void Judge(string file, List<string> notShown, List<string> unreadable)
+    {
+        ImageHeader? header = null;
+        try { header = ImageHeader.TryRead(file); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* counted as not readable */ }
+        if (header is null) unreadable.Add(file);
+        else if (!ArtStandard.OplShows(header) || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) notShown.Add(file);
+    }
+
+    private static void CheckArt(string root, CheckOptions o, List<CheckIssue> issues, List<GameSeen> seen)
     {
         var dir = Path.Combine(root, "ART");
         var codes = new HashSet<string>(seen.Select(s => s.Code), StringComparer.OrdinalIgnoreCase);
         codes.UnionWith(UlCfgFile.CodesOf(UnlistedParts(root, out _)));   // out of ul.cfg, but maybe a whole game
         var withCover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var orphanArt = new List<string>();
+        var notShown = new List<string>();
+        var unreadable = new List<string>();
         var types = Enum.GetNames<ArtType>();
 
         if (Directory.Exists(dir))
@@ -448,12 +467,18 @@ public static partial class DriveChecker
                 var ext = Path.GetExtension(name).ToLowerInvariant();
                 if (ext is not (".jpg" or ".jpeg" or ".png")) continue;
 
+                if (Ps1Art().IsMatch(name))
+                {
+                    Judge(file, notShown, unreadable);
+                    continue;
+                }
                 var exact = ArtExact().Match(name);
                 string? code = null, type = null;
                 if (exact.Success && types.Contains(exact.Groups["type"].Value))
                 {
                     code = exact.Groups["code"].Value;
                     type = exact.Groups["type"].Value;
+                    Judge(file, notShown, unreadable);
                 }
                 else
                 {
@@ -478,7 +503,7 @@ public static partial class DriveChecker
                     else
                     {
                         issues.Add(new(CheckSeverity.Warning, CheckArea.Art, $"Imagem que o OPL não reconhece: \"{name}\".",
-                            "As artes precisam do nome CÓDIGO_TIPO.jpg ou .png, como SLUS_203.12_COV.jpg. Tipos: " +
+                            "As artes precisam do nome CÓDIGO_TIPO.png, como SLUS_203.12_COV.png. Tipos: " +
                             "COV (capa), COV2 (verso), LAB (lombada), ICO, LGO, SCR, SCR2 e BG. Renomeie ou use \"Escolher artes\".", file));
                         continue;
                     }
@@ -487,6 +512,22 @@ public static partial class DriveChecker
                 if (!codes.Contains(code!)) orphanArt.Add(name);
             }
         }
+
+        if (notShown.Count > 0)
+        {
+            var keep = Path.Combine(root, ArtRepair.FolderName,
+                (o.Today ?? DateOnly.FromDateTime(DateTime.Now)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Art,
+                notShown.Count == 1 ? "Uma arte que o OPL atual não mostra." : $"{notShown.Count} artes que o OPL atual não mostra.",
+                "O OPL novo só abre imagem PNG colorida de até 1024 pontos de lado. Corrigir converte para PNG no tamanho certo e guarda as " +
+                $"originais em {ArtRepair.FolderName}, no próprio pendrive. " + Names(notShown), dir,
+                new CheckFix(FixKind.ConvertArt, dir, keep,
+                    (notShown.Count == 1 ? "Converter 1 arte" : $"Converter {notShown.Count} artes") + $" para PNG e guardar as originais em {Rel(root, keep)}", notShown)));
+        }
+        if (unreadable.Count > 0)
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Art,
+                unreadable.Count == 1 ? "Uma arte que não consegui ler." : $"{unreadable.Count} artes que não consegui ler.",
+                "Arquivo estragado, ou que não é imagem PNG nem JPG. Escolha a arte de novo em \"Escolher artes\". " + Names(unreadable), dir));
 
         if (orphanArt.Count > 0)
             issues.Add(new(CheckSeverity.Tip, CheckArea.Art,

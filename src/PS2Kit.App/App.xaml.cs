@@ -10,6 +10,7 @@ using PS2Kit.Core.Apps;
 using PS2Kit.Core.Art;
 using PS2Kit.Core.Cache;
 using PS2Kit.Core.Capacity;
+using PS2Kit.Core.Check;
 using PS2Kit.Core.Client;
 using PS2Kit.Core.Copy;
 using PS2Kit.Core.Disks;
@@ -80,7 +81,9 @@ public partial class App : Application
 
         var http = new HttpSource();
         var catalog = new ArtCatalog(http);
-        var installer = new ArtInstaller(http);
+        // OPL reads only PNG: every art PS2 Kit writes goes through this.
+        var artConverter = new WpfArtConverter();
+        var installer = new ArtInstaller(http, artConverter);
         var dialogs = new DialogService();
         var disks = new WmiDiskCatalog();
         var drives = new DriveService(disks);
@@ -120,7 +123,14 @@ public partial class App : Application
                 () => client.LoadSettings().LibraryFolder,
                 (folder, ct) => client.LoadLibraryAsync(folder, new Progress<(int Done, int Total)>(), ct),
                 new GameConfigStore(vmcStore), vmcStore), art, drives, dialogs,
-                new ArtService(ps1Catalog, installer), new OpticalDriveService(), taskbar),
+                new ArtService(ps1Catalog, installer), new OpticalDriveService(), taskbar)
+            {
+                DriveCheckFix = (root, fix) =>
+                {
+                    if (fix.Kind == FixKind.ConvertArt) ArtRepair.Apply(root, fix, artConverter);
+                    else DriveCheckFixer.Apply(root, fix);
+                },
+            },
             // As long as one WMI query may take by itself: shorter would call a slow hard drive a failure.
             new FormatViewModel(new OneReadingCatalog(disks, TimeSpan.FromSeconds(30)), protectedPaths, driveType, formatClient,
                 (root, progress, ct) => new CapacityTester(new FolderTestStore(root)).RunAsync(progress, ct), dialogs),

@@ -30,6 +30,10 @@ propostos usam a mesma regra de "Corrigir nomes" (`GameFileName.ForIso`).
 - **Artes:** só `CÓDIGO_TIPO.jpg|png` com tipo `COV COV2 ICO LAB LGO SCR SCR2 BG`. Nome quase certo
   (`slus-20312_cover.jpeg`) vira sugestão de renomear; arte de jogo ausente e jogo sem capa são **Dica** e apontam
   para "Limpar sobras…" e "Completar artes".
+- **Artes que o OPL não mostra (0.12.2):** o OPL 1.2.0 Beta 2271 só abre PNG em cores (24 ou 32 bits, ou paleta), com até
+  1024 pontos de lado e até 720 × 512 × 4 bytes de memória de vídeo (`src/textures.c`; o JPG saiu em 22/10/2024, commit
+  `c5a12a0`). O tipo vem do conteúdo, não da extensão. Todas viram **um** Aviso com Corrigir; as que não dá para ler viram
+  outro, sem Corrigir. Vale também para as de PS1 (`XX.Nome.ELF_COV.png`). Regra em `ArtStandard.OplShows`.
 - **`ul.cfg`:** tamanho não múltiplo de 64, registro ilegível, parte faltando, parte com tamanho diferente de 1 GiB
   (a última: entre 1 byte e 1 GiB) e partes sem registro (apontam "Apagar sobras…" e dizem que pode ser
   um jogo completo). Com partes no pendrive e o `ul.cfg` sumido ou vazio, é **Problema** e não manda apagar nada.
@@ -38,9 +42,16 @@ propostos usam a mesma regra de "Corrigir nomes" (`GameFileName.ForIso`).
 
 ## Correções
 
-Só três tipos: criar pasta, mover/renomear arquivo, mover/renomear pasta. `DriveCheckFixer` confere de novo na hora:
-os dois caminhos dentro da raiz verificada, a origem ainda existe, o destino ainda livre (nunca sobrescreve) e nada é
-apagado. A janela pergunta antes de cada uma e verifica de novo depois; ao fechar, a tela Jogos relê o pendrive.
+Quatro tipos: criar pasta, mover/renomear arquivo, mover/renomear pasta e converter artes. Nos três primeiros,
+`DriveCheckFixer` confere de novo na hora: os dois caminhos dentro da raiz verificada, a origem ainda existe, o destino ainda livre (nunca sobrescreve) e nada é
+apagado.
+
+Converter artes (`ArtRepair`): cada arte é convertida para `<nome>.png.part`, a original é copiada para
+`ARTES-ORIGINAIS\AAAA-MM-DD` na raiz e conferida pelo tamanho, e só então o arquivo novo entra no lugar. Nome repetido lá
+ganha ` (2)`. Se já existe o `.png` do mesmo tipo, ele fica como está e o `.jpg` só é guardado. Uma arte que falha fica como
+estava e não para as outras. O programa nunca apaga essa pasta.
+
+A janela pergunta antes de cada uma e verifica de novo depois; ao fechar, a tela Jogos relê o pendrive.
 
 ## O que não foi conferido
 

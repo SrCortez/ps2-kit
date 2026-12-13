@@ -41,7 +41,7 @@ public static partial class StickExam
 {
     // BOOT (the OPL the console starts from the stick), OPL (its settings) and POPSTARTER (the PS1 exFAT drivers) are the
     // owner.s too: they are listed, and kept, like the others.
-    private static readonly string[] OtherOplFolders = ["VMC", "CFG", "CHT", "POPS", "APPS", "THM", "LNG", "BOOT", "OPL", "POPSTARTER"];
+    private static readonly string[] OtherOplFolders = ["VMC", "CFG", "CHT", "POPS", "APPS", "THM", "LNG", "BOOT", "OPL", "POPSTARTER", ArtRepair.FolderName];
 
     /// <summary>The list of apps of the OPL, at the root: it belongs to the <c>APPS</c> folder and is kept with it.</summary>
     public const string AppsListFile = "conf_apps.cfg";

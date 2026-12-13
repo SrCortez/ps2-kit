@@ -76,7 +76,7 @@ public sealed partial class DriveCheckViewModel : ObservableObject
     public async Task FixAsync(CheckRow? row)
     {
         if (row?.Issue.Fix is not { } fix || IsRunning) return;
-        if (!_confirm(string.Format(Format.PtBr, Strings.Check_ConfirmFix, fix.Description))) return;
+        if (!_confirm(string.Format(Format.PtBr, fix.Kind == FixKind.ConvertArt ? Strings.Check_ConfirmConvert : Strings.Check_ConfirmFix, fix.Description))) return;
 
         IsRunning = true;
         try
@@ -86,7 +86,12 @@ public sealed partial class DriveCheckViewModel : ObservableObject
             FixResult = string.Format(Format.PtBr, Strings.Check_FixDone, fix.Description);
             FixResultIsError = false;
         }
-        catch (CheckFixException e) { FixResult = ErrorReporter.DoText(e); FixResultIsError = true; }
+        catch (CheckFixException e)
+        {
+            FixedAny |= fix.Kind == FixKind.ConvertArt;   // it goes art by art: some may have been converted
+            FixResult = ErrorReporter.DoText(e);
+            FixResultIsError = true;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             FixResult = ErrorReporter.Banner(e, Strings.Check_FixFailed);

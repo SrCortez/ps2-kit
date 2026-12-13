@@ -41,7 +41,7 @@ public sealed class DriveCheckerTests : IDisposable
         return dest;
     }
 
-    private void Cover(string code) => File.WriteAllBytes(Path.Combine(_root, "ART", code + "_COV.jpg"), [1, 2, 3]);
+    private void Cover(string code) => File.WriteAllBytes(Path.Combine(_root, "ART", code + "_COV.png"), Art.TestImages.Png(140, 200));
 
     private static CheckOptions Opts(string fs = "FAT32", int cluster = 32_768, long cdMax = 734_003_200) =>
         new(new VolumeFacts(fs, cluster), CdMaxBytes: cdMax);

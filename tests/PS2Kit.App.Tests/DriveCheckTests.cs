@@ -83,6 +83,25 @@ public sealed class DriveCheckTests
     }
 
     [Fact]
+    public async Task Converting_art_asks_with_its_own_words_and_a_partial_result_still_reads_the_drive_again()
+    {
+        var convert = new CheckFix(FixKind.ConvertArt, Path.Combine(Root, "ART"), Path.Combine(Root, "ARTES-ORIGINAIS", "2026-12-13"), "Converter 2 artes", []);
+        var w = new DriveCheckViewModel(Root, r => new CheckReport(r, [Issue(CheckSeverity.Warning, convert)], 1),
+            (_, _) => throw new CheckFixException("Converti 1 de 2 artes."), _dialogs.Confirm);
+        await w.RecheckAsync();
+        _dialogs.Answers.Enqueue(true);
+
+        await w.FixAsync(w.Rows[0]);
+
+        var question = Assert.Single(_dialogs.Questions);
+        Assert.Contains("Converter 2 artes", question);
+        Assert.Contains("original", question);
+        Assert.DoesNotContain("sobrescrito", question);
+        Assert.True(w.FixResultIsError);
+        Assert.True(w.FixedAny);
+    }
+
+    [Fact]
     public async Task Fix_error_is_shown_in_the_window()
     {
         var w = new DriveCheckViewModel(Root, r => new CheckReport(r, [Issue(CheckSeverity.Warning, Move)], 1),

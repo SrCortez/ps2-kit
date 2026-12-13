@@ -9,6 +9,15 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.12.2] — 2026-12-13 (versão de testes)
+
+- **Capas que não apareciam**: o OPL novo (o que a aba Apps instala) só abre imagem PNG, e o programa ainda gravava em JPG
+  as capas que vinham assim. Agora toda arte é gravada em PNG: a baixada, a do computador e a de uma pasta de artes.
+- **Imagem do computador**: JPG, imagem grande demais ou em tons de cinza é ajustada ao tamanho daquela arte, sem esticar.
+  A imagem original não é mudada.
+- **Verificar pendrive** aponta as artes que o OPL novo não mostra, também as de PS1. **Corrigir** converte todas de uma vez e
+  guarda as originais na pasta `ARTES-ORIGINAIS` do pendrive. Artes estragadas também são apontadas.
+
 ## [0.12.1] — 2026-12-13 (versão de testes)
 
 - **Correção importante para jogos em partes**: quando o `ul.cfg` (a lista desses jogos) sumia ou ficava vazio, o programa

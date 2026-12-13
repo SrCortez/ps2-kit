@@ -21,14 +21,19 @@ public sealed partial class ArtInstaller
 {
     private readonly IHttpSource _http;
 
-    public ArtInstaller(IHttpSource http) : this(http, AppPaths.CacheDir) { }
+    /// <param name="converter">Turns art that OPL does not show (JPG, above all) into PNG; what the program uses.</param>
+    public ArtInstaller(IHttpSource http, IArtConverter? converter) : this(http, AppPaths.CacheDir, converter) { }
 
     /// <param name="cacheDir">Reserved: cache locations come from <see cref="ArtOption.CachePath"/>.</param>
-    public ArtInstaller(IHttpSource http, string cacheDir)
+    /// <param name="converter">Null copies every image as it is.</param>
+    public ArtInstaller(IHttpSource http, string cacheDir, IArtConverter? converter = null)
     {
+        Converter = converter;
         _http = http;
         _ = cacheDir;
     }
+
+    public IArtConverter? Converter { get; }
 
     [GeneratedRegex(@"^[A-Z]{4}_[0-9]{3}\.[0-9]{2}_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\.(jpg|png)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OplArtName();
@@ -63,8 +68,7 @@ public sealed partial class ArtInstaller
                     continue;
                 }
                 Directory.CreateDirectory(artDir);
-                CopyAtomic(option.CachePath, Path.Combine(artDir, $"{artKey}_{slot}{ext}"));
-                RemoveOtherExtension(artDir, artKey, slot, ext);
+                await Task.Run(() => Put(option.CachePath, artDir, $"{artKey}_{slot}", slot, ext, Converter), CancellationToken.None).ConfigureAwait(false);
                 installed.Add(slot);
             }
             catch (HttpRequestException) { failed.Add(slot); }
@@ -132,20 +136,34 @@ public sealed partial class ArtInstaller
         return ext == ".jpeg" ? ".jpg" : ext is ".jpg" or ".png" ? ext : ".png";
     }
 
-    /// <summary>Deletes the same slot's art with the other extension (called only after the new file is in place).</summary>
-    private static void RemoveOtherExtension(string artDir, string artKey, ArtType slot, string keepExt)
+    /// <summary>
+    /// Puts one image in ART as <c>{stem}.png</c> (or with its own extension when there is no converter), then deletes the
+    /// same slot's art with the other extension. An image OPL shows goes byte for byte; the others are converted.
+    /// </summary>
+    private static void Put(string from, string artDir, string stem, ArtType slot, string ext, IArtConverter? converter)
     {
-        var other = keepExt == ".png" ? ".jpg" : ".png";
-        var p = Path.Combine(artDir, $"{artKey}_{slot}{other}");
-        if (File.Exists(p)) File.Delete(p);
+        if (converter is not null && !(ImageHeader.TryRead(from) is { } header && ArtStandard.OplShows(header)))
+        {
+            ext = ".png";
+            WriteAtomic(Path.Combine(artDir, stem + ext), tmp => converter.Convert(from, slot, tmp));
+        }
+        else
+        {
+            if (converter is not null) ext = ".png";   // a PNG named .jpg: OPL only opens the .png name
+            CopyAtomic(from, Path.Combine(artDir, stem + ext));
+        }
+        var other = Path.Combine(artDir, stem + (ext == ".png" ? ".jpg" : ".png"));
+        if (File.Exists(other)) File.Delete(other);
     }
 
-    private static void CopyAtomic(string from, string to)
+    private static void CopyAtomic(string from, string to) => WriteAtomic(to, tmp => File.Copy(from, tmp, overwrite: true));
+
+    private static void WriteAtomic(string to, Action<string> write)
     {
         var tmp = to + ".part";
         try
         {
-            File.Copy(from, tmp, overwrite: true);
+            write(tmp);
             File.Move(tmp, to, overwrite: true);
         }
         finally { if (File.Exists(tmp)) File.Delete(tmp); }
@@ -197,7 +215,8 @@ public sealed partial class ArtInstaller
     /// Without <paramref name="overwrite"/>, a slot already on the drive in any extension (.png or .jpg) is kept.
     /// When the folder has both a .png and a .jpg for one slot, the .png is used (one slot, counted once).
     /// </summary>
-    public static int ImportFolder(string sourceArtFolder, string driveRoot, bool overwrite)
+    /// <param name="converter">Turns what OPL does not show into PNG; an image it refuses is skipped. Null copies as it is.</param>
+    public static int ImportFolder(string sourceArtFolder, string driveRoot, bool overwrite, IArtConverter? converter = null)
     {
         if (!Directory.Exists(sourceArtFolder)) return 0;
         var artDir = Path.Combine(driveRoot, "ART");
@@ -217,8 +236,9 @@ public sealed partial class ArtInstaller
             var dest = Path.Combine(artDir, name);
             if (!overwrite && (File.Exists(dest) || File.Exists(otherPath))) continue;
             Directory.CreateDirectory(artDir);
-            CopyAtomic(file, dest);
-            if (File.Exists(otherPath)) File.Delete(otherPath);
+            var slotType = Enum.Parse<ArtType>(stem[(stem.LastIndexOf('_') + 1)..], ignoreCase: true);
+            try { Put(file, artDir, stem, slotType, ext, converter); }
+            catch (ArtConvertException) { continue; }   // one bad image does not stop the others
             count++;
         }
         return count;
@@ -229,7 +249,7 @@ public sealed partial class ArtInstaller
         InstallLocalAsync(code.Value, driveRoot, slot, imagePath);
 
     /// <summary>Same as the <see cref="GameCode"/> overload, writing ART\{artKey}_{slot}{ext} (PS1 uses the shortcut name as key).</summary>
-    public Task InstallLocalAsync(string artKey, string driveRoot, ArtType slot, string imagePath)
+    public async Task InstallLocalAsync(string artKey, string driveRoot, ArtType slot, string imagePath)
     {
         var ext = Path.GetExtension(imagePath).ToLowerInvariant();
         if (ext == ".jpeg") ext = ".jpg";
@@ -237,9 +257,7 @@ public sealed partial class ArtInstaller
             throw new ArgumentException("A imagem precisa ser .jpg ou .png. Converta o arquivo e tente de novo.", nameof(imagePath));
         var artDir = Path.Combine(driveRoot, "ART");
         Directory.CreateDirectory(artDir);
-        CopyAtomic(imagePath, Path.Combine(artDir, $"{artKey}_{slot}{ext}"));
-        RemoveOtherExtension(artDir, artKey, slot, ext);
-        return Task.CompletedTask;
+        await Task.Run(() => Put(imagePath, artDir, $"{artKey}_{slot}", slot, ext, Converter)).ConfigureAwait(false);
     }
 
     /// <summary>Deletes ART\{artKey}_{slot}.png and .jpg (every slot when <paramref name="slot"/> is null). Returns how many files went.</summary>

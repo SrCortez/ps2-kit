@@ -273,6 +273,17 @@ public sealed class StickExamTests : IDisposable
     }
 
     [Fact]
+    public void The_original_art_kept_by_the_check_is_not_a_stray_and_can_be_kept_when_formatting()
+    {
+        Put(Path.Combine("ARTES-ORIGINAIS", "2026-12-13", "SLUS_203.12_COV.jpg"), new byte[70]);
+
+        var exam = Exam();
+
+        Assert.Equal(new OplFolder("ARTES-ORIGINAIS", 70, 1), Assert.Single(exam.OplFolders));
+        Assert.Empty(exam.Strays);
+    }
+
+    [Fact]
     public void Loose_elf_and_cfg_files_of_the_root_are_listed_apart_and_are_not_strays()
     {
         // B-02: they are not offered as strays (nothing changes there), but the review can say that the formatting erases them.

@@ -1,5 +1,13 @@
 # Novidades do PS2 Kit
 
+## 0.12.2 — 13/12/2026 (versão de testes)
+
+### Capas que não apareciam no OPL
+- O OPL novo só abre imagem PNG, e algumas capas eram gravadas em JPG. Agora o programa grava todas em PNG, já no tamanho
+  certo e sem esticar.
+- Para as capas que já estão no pendrive: em **Jogos → Verificar pendrive…**, clique em **Corrigir** na linha das artes que o
+  OPL não mostra. O programa converte todas e guarda as originais na pasta `ARTES-ORIGINAIS`, no próprio pendrive.
+
 ## 0.12.1 — 13/12/2026 (versão de testes)
 
 ### Correção importante para jogos em partes
