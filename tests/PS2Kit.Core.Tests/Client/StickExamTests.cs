@@ -64,6 +64,20 @@ public sealed class StickExamTests : IDisposable
     }
 
     [Fact]
+    public void A_part_out_of_ul_cfg_may_be_a_whole_game()
+    {
+        var name = "ul.0000ABCD.SLUS_200.00.00";
+        Directory.CreateDirectory(Stick);
+        File.WriteAllBytes(Path.Combine(Stick, name), [1]);
+        File.WriteAllBytes(Path.Combine(Stick, "lixo.txt"), [1]);
+        var strays = StickExam.Examine(Stick, [], [Path.Combine(Stick, name)], Db, IsoNaming.Old).Strays;
+        var part = Assert.Single(strays, s => s.RelativePath == name);
+        Assert.True(part.MaybeGame);
+        Assert.Contains("jogo completo", part.Why);
+        Assert.False(Assert.Single(strays, s => s.RelativePath == "lixo.txt").MaybeGame);
+    }
+
+    [Fact]
     public void Name_without_code_gets_code_and_title_from_the_database()
     {
         PutRealIso(Path.Combine("DVD", "Final Fantasy X.iso"), "SLUS_203.12");

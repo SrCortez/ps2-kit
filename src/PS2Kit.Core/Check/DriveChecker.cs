@@ -389,14 +389,32 @@ public static partial class DriveChecker
             }
         }
 
-        IReadOnlyList<string> orphans;
-        try { orphans = UlCfgFile.FindOrphanParts(root); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { orphans = []; }
-        if (orphans.Count > 0)
+        var orphans = UnlistedParts(root, out var listLost);
+        if (listLost)
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, "A lista dos jogos em partes (ul.cfg) sumiu ou está vazia.",
+                "Os arquivos dos jogos continuam no pendrive e podem estar inteiros, mas o OPL não mostra nenhum deles. Não apague nada: " +
+                "se você tem uma cópia do ul.cfg, coloque-a de volta na raiz do pendrive. Se não tem, mas tem as ISOs, apague pelo " +
+                "Windows os arquivos que começam com \"ul.\" e grave os jogos de novo. " +
+                "Jogos: " + UlCfgFile.DescribeParts(orphans) + ".", root));
+        else if (orphans.Count > 0)
             issues.Add(new(CheckSeverity.Warning, CheckArea.Ul,
                 orphans.Count == 1 ? "Uma parte de jogo dividido sem registro no ul.cfg." : $"{orphans.Count} partes de jogo dividido sem registro no ul.cfg.",
-                "São sobras de uma cópia interrompida: o OPL não mostra e elas ocupam espaço. Use \"Apagar sobras…\" na tela Jogos. " +
-                "Arquivos: " + string.Join(", ", orphans.Take(5).Select(Path.GetFileName)) + (orphans.Count > 5 ? "…" : ""), root));
+                "O OPL não mostra. Pode ser um jogo completo que saiu da lista ou a sobra de uma cópia interrompida. Se você não quer " +
+                "mais o jogo ou tem a ISO para gravar de novo, use \"Apagar sobras…\" na tela Jogos. " +
+                "Jogos: " + UlCfgFile.DescribeParts(orphans) + ".", root));
+    }
+
+    /// <summary>ul parts without a ul.cfg record; none when ul.cfg cannot be read.</summary>
+    private static IReadOnlyList<string> UnlistedParts(string root, out bool listLost)
+    {
+        listLost = false;
+        try
+        {
+            var parts = UlCfgFile.FindOrphanParts(root);
+            listLost = UlCfgFile.IsListLost(root);
+            return parts;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
     // ---- Duplicates
@@ -415,6 +433,7 @@ public static partial class DriveChecker
     {
         var dir = Path.Combine(root, "ART");
         var codes = new HashSet<string>(seen.Select(s => s.Code), StringComparer.OrdinalIgnoreCase);
+        codes.UnionWith(UlCfgFile.CodesOf(UnlistedParts(root, out _)));   // out of ul.cfg, but maybe a whole game
         var withCover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var orphanArt = new List<string>();
         var types = Enum.GetNames<ArtType>();

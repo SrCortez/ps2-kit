@@ -166,7 +166,7 @@ public sealed partial class GamesViewModel : ObservableObject
     public bool HasProgress => IsAdding || IsFilling || IsConverting || IsPreparing;
 
     private CancellationTokenSource? _prepareCts;
-    private int _orphanPartCount;
+    private IReadOnlyList<string> _orphanParts = [];
     private int _quickUses;
 
     public bool IsIdle => !IsAdding && !IsPreparing && !IsLocked && !IsPanelBusy;
@@ -300,6 +300,11 @@ public sealed partial class GamesViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand), nameof(RenameCommand))]
     public partial string? OrphanPartsMessage { get; private set; }
+
+    /// <summary>False when ul.cfg was lost: the parts are probably whole games, so "Apagar sobras…" is not even shown.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand))]
+    public partial bool CanOfferOrphanDelete { get; private set; }
     [ObservableProperty] public partial string InstalledHeader { get; private set; } = string.Format(Format.PtBr, Strings.Games_InstalledHeader, 0);
 
     /// <summary>True: "Tekken 5.iso". False: "SLUS_210.59.Tekken 5.iso". Only for whole ISOs; ul has its own naming.</summary>
@@ -385,7 +390,7 @@ public sealed partial class GamesViewModel : ObservableObject
         RebuildShown(selectKey: null);
         DuplicatesOnDrive = null;
         SetOldConfigs([]);
-        SetOrphanParts(0);
+        SetOrphanParts([], listLost: false);
         UpdateInstalledHeader();
         if (target is null)
         {
@@ -420,10 +425,12 @@ public sealed partial class GamesViewModel : ObservableObject
     private void UpdateInstalledHeader() =>
         InstalledHeader = string.Format(Format.PtBr, Strings.Games_InstalledHeader, Installed.Count);
 
-    private void SetOrphanParts(int count)
+    private void SetOrphanParts(IReadOnlyList<string> parts, bool listLost)
     {
-        _orphanPartCount = count;
-        OrphanPartsMessage = count == 0 ? null : string.Format(Format.PtBr, Strings.Games_OrphanParts, count);
+        _orphanParts = parts;
+        CanOfferOrphanDelete = parts.Count > 0 && !listLost;
+        OrphanPartsMessage = parts.Count == 0 ? null : string.Format(Format.PtBr,
+            listLost ? Strings.Games_UlListLost : Strings.Games_OrphanParts, parts.Count, UlCfgFile.DescribeParts(parts));
     }
 
     /// <summary>
@@ -446,7 +453,7 @@ public sealed partial class GamesViewModel : ObservableObject
         if (!SameRoot(Target, target)) return true; // drive changed meanwhile
         selectKey ??= SelectedKey; // read now: the user may have picked another game during the scan
         var games = scan.Games;
-        SetOrphanParts(scan.OrphanUlParts.Count);
+        SetOrphanParts(scan.OrphanUlParts, scan.UlListLost);
         Installed.Clear();
         foreach (var g in games.OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase))
             Installed.Add(new InstalledGameViewModel(g));
@@ -589,13 +596,14 @@ public sealed partial class GamesViewModel : ObservableObject
         }
     }
 
-    private bool CanDeleteOrphanParts() => CanUseDrive() && _orphanPartCount > 0;
+    private bool CanDeleteOrphanParts() => CanUseDrive() && CanOfferOrphanDelete;
 
     [RelayCommand(CanExecute = nameof(CanDeleteOrphanParts))]
     private async Task DeleteOrphanPartsAsync()
     {
-        if (Target is not { } t || _orphanPartCount == 0) return;
-        if (!_dialogs.Confirm(string.Format(Format.PtBr, Strings.Games_OrphanPartsConfirm, _orphanPartCount))) return;
+        if (Target is not { } t || !CanOfferOrphanDelete) return;
+        if (!_dialogs.Confirm(string.Format(Format.PtBr, Strings.Games_OrphanPartsConfirm, _orphanParts.Count,
+                UlCfgFile.DescribeParts(_orphanParts)))) return;
         try
         {
             var n = await UseDriveAsync(() => _backend.DeleteOrphanUlParts(t.Root));

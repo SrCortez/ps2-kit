@@ -13,7 +13,11 @@ public sealed record InstalledGame(
     bool HasConfig = false, bool HasCheats = false);
 
 /// <param name="OrphanUlParts">Full paths of ul part files with no ul.cfg record (see <see cref="UlCfgFile.FindOrphanParts"/>); never deleted by the scan.</param>
-public sealed record ScanResult(IReadOnlyList<InstalledGame> Games, int PartialsRemoved, IReadOnlyList<string> OrphanUlParts);
+public sealed record ScanResult(IReadOnlyList<InstalledGame> Games, int PartialsRemoved, IReadOnlyList<string> OrphanUlParts)
+{
+    /// <summary>There are ul parts but ul.cfg is missing or has no usable record: they are probably whole games (see <see cref="UlCfgFile.IsListLost"/>).</summary>
+    public bool UlListLost { get; init; }
+}
 
 /// <summary>Reads what is already on an OPL drive. Writes nothing except cleaning leftover <c>.part</c> files.</summary>
 public static partial class DriveScanner
@@ -53,9 +57,14 @@ public static partial class DriveScanner
                 ConfigExists(root, e.Code), CheatsExist(root, e.Code)));
         }
         IReadOnlyList<string> orphans;
-        try { orphans = UlCfgFile.FindOrphanParts(root); }
+        var listLost = false;
+        try
+        {
+            orphans = UlCfgFile.FindOrphanParts(root);
+            listLost = UlCfgFile.IsListLost(root);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { orphans = []; }
-        return new ScanResult(games, removed, orphans);
+        return new ScanResult(games, removed, orphans) { UlListLost = listLost };
     }
 
     /// <summary>Codes present in two or more installed games (any storage), sorted.</summary>

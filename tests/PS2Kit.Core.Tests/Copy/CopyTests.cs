@@ -107,7 +107,7 @@ public sealed class CopyTests : IDisposable
         var msg = CopyPlanner.WhyCannotCopy(target, Disc(Mib), CopyMode.Ul, "Final Fantasy X");
 
         Assert.NotNull(msg);
-        Assert.Contains("sobras", msg);
+        Assert.Contains("Pode ser o jogo completo", msg);
         // Another code is not blocked, and the whole-ISO mode does not care about ul parts.
         Assert.Null(CopyPlanner.WhyCannotCopy(target, Disc(Mib) with { Code = new GameCode("SLES_500.01") }, CopyMode.Ul, "X"));
         Assert.Null(CopyPlanner.WhyCannotCopy(target, Disc(Mib), CopyMode.WholeIso, "Final Fantasy X"));

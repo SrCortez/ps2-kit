@@ -9,6 +9,17 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.12.1] — 2026-12-13 (versão de testes)
+
+- **Correção importante para jogos em partes**: quando o `ul.cfg` (a lista desses jogos) sumia ou ficava vazio, o programa
+  chamava os jogos de "sobras de uma cópia interrompida" e oferecia apagá-los. Agora ele avisa que a lista sumiu, diz o que
+  fazer e não oferece apagar.
+- **Apagar sobras…**: só aparece quando a lista existe. A pergunta diz quais jogos são, que podem estar completos e que os
+  arquivos não vão para a Lixeira.
+- **Limpar sobras…** e **Verificar pendrive**: capa, configuração e cheat de um jogo em partes que está fora da lista não
+  contam mais como sobra.
+- **Atualizar pendrive**, com formatação: as partes de um jogo fora da lista já vêm marcadas para guardar.
+
 ## [0.12.0] — 2026-12-12 (versão de testes)
 
 - **Aviso de versão nova**: ao abrir, o programa consulta a página de versões no GitHub (no máximo uma vez por dia) e,

@@ -120,10 +120,13 @@ Espere terminar, se puder. Fechar mesmo assim?</value></data>
   <data name="Games_QueueCancelledAfterCopy" xml:space="preserve"><value>Cancelado. O último jogo foi copiado, mas as artes dele não foram gravadas: dê dois cliques nele na lista "No pendrive" para escolher.</value></data>
   <data name="Games_WaitForReading" xml:space="preserve"><value>Espere terminar de ler as ISOs (ou cancele) para fazer isso.</value></data>
   <data name="Games_ReadCancelled" xml:space="preserve"><value>Leitura das ISOs cancelada.</value></data>
-  <data name="Games_OrphanParts" xml:space="preserve"><value>Há {0} arquivo(s) de jogo em partes (ul) no pendrive sem registro no ul.cfg: sobras de uma cópia interrompida. O OPL não mostra esses jogos e eles impedem gravar o mesmo jogo de novo.</value></data>
-  <data name="Games_OrphanPartsConfirm" xml:space="preserve"><value>Apagar {0} arquivo(s) de partes sem registro no ul.cfg?
+  <data name="Games_OrphanParts" xml:space="preserve"><value>Há {0} arquivo(s) de jogo em partes que não estão na lista do OPL (ul.cfg): {1}. Pode ser um jogo completo que saiu da lista ou a sobra de uma cópia interrompida. O OPL não mostra esse jogo, e não dá para gravá-lo de novo enquanto esses arquivos estiverem aí.</value></data>
+  <data name="Games_UlListLost" xml:space="preserve"><value>A lista dos jogos em partes (ul.cfg) sumiu ou está vazia, mas há {0} arquivo(s) desses jogos no pendrive: {1}. Eles podem estar inteiros, por isso o programa não os apaga. Se você tem uma cópia do ul.cfg, coloque-a de volta na raiz do pendrive e clique em Atualizar. Se não tem, mas tem as ISOs, apague pelo Windows os arquivos que começam com "ul." e grave os jogos de novo.</value></data>
+  <data name="Games_OrphanPartsConfirm" xml:space="preserve"><value>Apagar {0} arquivo(s) de jogo em partes que não estão na lista do OPL (ul.cfg)?
 
-São sobras de uma cópia interrompida. Nenhum jogo da lista "No pendrive" é apagado.</value></data>
+{1}
+
+Atenção: pode ser um jogo completo. Os arquivos são apagados de vez, sem passar pela Lixeira. Só continue se você tem a ISO desse jogo ou não quer mais ele.</value></data>
   <data name="Games_OrphanPartsDeleted" xml:space="preserve"><value>{0} arquivo(s) de sobra apagados.</value></data>
   <data name="Games_OrphanPartsDeleteFailed" xml:space="preserve"><value>Não consegui apagar as sobras. Confira se o pendrive está conectado e se nenhum outro programa está usando os arquivos.</value></data>
   <data name="App_Title" xml:space="preserve"><value>PS2 Kit</value></data>

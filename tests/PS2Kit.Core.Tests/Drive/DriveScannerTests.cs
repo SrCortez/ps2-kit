@@ -152,6 +152,39 @@ public sealed class DriveScannerTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_root, orphan.PartFileName(0))));   // the scan itself never deletes them
     }
 
+    private UlEntry PutUnlistedGame(string code = "SLUS_203.12")
+    {
+        var game = new UlEntry("Final Fantasy X", new GameCode(code), 2, DiscMedia.DVD);
+        for (int i = 0; i < game.Parts; i++) File.WriteAllBytes(Path.Combine(_root, game.PartFileName(i)), new byte[10]);
+        return game;
+    }
+
+    [Theory]
+    [InlineData(null)]   // ul.cfg is gone
+    [InlineData(0)]      // emptied
+    [InlineData(30)]     // cut before the first record ends
+    [InlineData(64)]     // one record, all zeros
+    public void Without_a_usable_ul_cfg_the_parts_are_never_deleted(int? cfgBytes)
+    {
+        var game = PutUnlistedGame();
+        if (cfgBytes is { } n) File.WriteAllBytes(Path.Combine(_root, "ul.cfg"), new byte[n]);
+
+        Assert.True(DriveScanner.ScanWithCleanup(_root).UlListLost);
+        Assert.Equal(0, UlCfgFile.DeleteOrphanParts(_root));
+
+        Assert.True(File.Exists(Path.Combine(_root, game.PartFileName(0))));
+        Assert.True(File.Exists(Path.Combine(_root, game.PartFileName(1))));
+    }
+
+    [Fact]
+    public void The_list_is_not_lost_when_another_game_is_listed_or_there_are_no_parts()
+    {
+        Assert.False(DriveScanner.ScanWithCleanup(_root).UlListLost);
+        PutUnlistedGame();
+        UlCfgFile.Add(_root, new UlEntry("Big Game", new GameCode("SLES_500.01"), 1, DiscMedia.DVD));
+        Assert.False(DriveScanner.ScanWithCleanup(_root).UlListLost);
+    }
+
     [Fact]
     public void Deleting_orphan_parts_keeps_registered_games_and_other_files()
     {

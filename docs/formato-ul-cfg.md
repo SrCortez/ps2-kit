@@ -53,10 +53,14 @@ Vetores conferidos contra uma implementação independente (Python, libopl de No
 - Cada parte tem o tamanho inteiro reservado antes de ser gravada (`SetLength`, como a cópia de ISO), para o sistema de
   arquivos escolher um trecho contíguo: é o modo em que o OPL antigo exige a parte num pedaço só.
 - Cancelamento ou erro no meio: apagam-se os `.part` e as partes já renomeadas por aquela execução, e o `ul.cfg` não é tocado.
-- Sobra rara: se o programa morrer **entre renomear as partes e gravar o `ul.cfg`**, ficam partes com nome final e sem
-  registro ("partes órfãs"). A leitura do pendrive as lista (`ScanResult.OrphanUlParts`; código sem registro nenhum no
-  `ul.cfg`), a tela Jogos mostra um aviso com o botão "Apagar sobras…" (pede confirmação) e a gravação em partes do
-  mesmo código é recusada com explicação até elas serem apagadas.
+- Partes fora da lista ("partes órfãs", `ScanResult.OrphanUlParts`): partes com nome final cujo código não tem registro no
+  `ul.cfg`. Podem ser um **jogo inteiro** que perdeu o registro ou o que ficou se o programa morreu **entre renomear as
+  partes e gravar o `ul.cfg`**; nada no pendrive diz qual dos dois. A gravação em partes do mesmo código é recusada.
+  - `ul.cfg` ausente, vazio ou sem nenhum registro legível (`UlCfgFile.IsListLost`, `ScanResult.UlListLost`): a tela Jogos
+    avisa e **não** mostra "Apagar sobras…"; `DeleteOrphanParts` também se recusa. No Verificar pendrive é **Problema**.
+  - `ul.cfg` com outros jogos: aviso com "Apagar sobras…"; a pergunta diz os códigos e que pode ser um jogo completo.
+  - Artes, CFG e CHT desses códigos não contam como sobra em "Limpar sobras…" (corrigido na 0.12.1).
+  - No Atualizar pendrive com "Manter alguns", essas partes já vêm marcadas para guardar (`StrayEntry.MaybeGame`).
 - Limpeza de `.part` na leitura do pendrive: só nomes exatos do PS2 Kit — `ul.XXXXXXXX.<código>.nn.part` na raiz,
   `*.iso.part` em `DVD`/`CD` e `<código>_<TIPO>.png|jpg.part` em `ART`. Outros `.part` (de downloads de quem usa o pendrive, por
   exemplo) ficam.

@@ -195,6 +195,7 @@
                             Visibility="{Binding OrphanPartsMessage, Converter={StaticResource NullToCollapsed}}">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Games_ApagarSobras}" Command="{Binding DeleteOrphanPartsCommand}"
+                                    Visibility="{Binding CanOfferOrphanDelete, Converter={StaticResource BoolToVisible}}"
                                     Margin="12,0,0,0" VerticalAlignment="Center"
                                     ToolTip="{x:Static app:Strings.Games_ApagaSoOsArquivosTip}" />
                             <TextBlock Text="{Binding OrphanPartsMessage}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"

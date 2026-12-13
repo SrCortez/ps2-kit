@@ -28,12 +28,19 @@ public static class StickLeftovers
         if (noCode.Count > 0)
             throw new StickEditException(string.Format(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), NoCodeText,
                 string.Join(", ", noCode.Take(3)) + (noCode.Count > 3 ? " e outros" : "")));
-        try { UlCfgFile.Read(root); }
+        IReadOnlyList<string> unlisted;
+        try
+        {
+            UlCfgFile.Read(root);
+            unlisted = UlCfgFile.FindOrphanParts(root);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new StickEditException(UlCfgText); }
 
         var present = new HashSet<string>(
             games.Where(g => g.Storage != GameStorage.Ps1).Select(g => g.Code!.Value.Value),
             StringComparer.OrdinalIgnoreCase);
+        // A ul game that lost its ul.cfg record is in no list, but may still be whole: its files stay.
+        present.UnionWith(UlCfgFile.CodesOf(unlisted));
         var elfKeys = new HashSet<string>(ElfNames(Path.Combine(root, "APPS")), StringComparer.OrdinalIgnoreCase);
         // A PS1 game whose VCD is on the stick keeps its art even when its launcher is not in APPS.
         foreach (var g in games.Where(g => g.Storage == GameStorage.Ps1)) elfKeys.Add(Ps1OnStick.ArtKey(g));

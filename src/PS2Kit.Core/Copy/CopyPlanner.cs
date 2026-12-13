@@ -72,8 +72,7 @@ public static class CopyPlanner
                 if (UlCfgFile.Contains(target.Root, disc.Code))
                     return "Já existe um jogo com este código gravado em partes (ul.cfg) no pendrive. Remova-o antes de gravar de novo.";
                 if (UlCfgFile.FindOrphanParts(target.Root, disc.Code).Count > 0)
-                    return "Ficaram no pendrive partes deste jogo de uma cópia interrompida (arquivos ul sem registro no ul.cfg). " +
-                           "Clique em Atualizar e aceite apagar essas sobras antes de gravar de novo.";
+                    return UlCfgFile.UnlistedPartsText;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

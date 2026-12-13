@@ -113,7 +113,11 @@ public sealed class DuplicateRow : ObservableObject
 /// <summary>A file or folder that is not a game nor the OPL's. Step 2 may delete it; step 3 ("Manter alguns") may keep it.</summary>
 public sealed partial class StrayRow : ObservableObject
 {
-    public StrayRow(StrayEntry entry) => Entry = entry;
+    public StrayRow(StrayEntry entry)
+    {
+        Entry = entry;
+        Keep = entry.MaybeGame;
+    }
 
     public StrayEntry Entry { get; }
     public string RelativePath => Entry.RelativePath;
@@ -124,7 +128,7 @@ public sealed partial class StrayRow : ObservableObject
     /// <summary>"Somente adicionar": delete it (only when marked).</summary>
     [ObservableProperty] public partial bool Delete { get; set; }
 
-    /// <summary>"Manter alguns": bring it back after the format (unmarked by default).</summary>
+    /// <summary>"Manter alguns": bring it back after the format (unmarked by default, except a part that may belong to a whole game).</summary>
     [ObservableProperty] public partial bool Keep { get; set; }
 }
 

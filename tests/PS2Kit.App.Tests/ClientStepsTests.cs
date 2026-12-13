@@ -348,6 +348,16 @@ public sealed class ClientStepsTests
     }
 
     [Fact]
+    public async Task Keep_some_starts_with_the_parts_out_of_ul_cfg_marked_because_they_may_be_a_whole_game()
+    {
+        var part = new StrayEntry("ul.0000ABCD.SLUS_200.00.00", Gib, false, "x") { MaybeGame = true };
+        var vm = await Open(ThreeGames(Exam(strays: [part, new StrayEntry("lixo.txt", 10, false, "x")])));
+        Assert.True(vm.StrayRows[0].Keep);
+        Assert.False(vm.StrayRows[0].Delete);
+        Assert.False(vm.StrayRows[1].Keep);
+    }
+
+    [Fact]
     public async Task Keep_some_brings_back_the_strays_that_are_marked()
     {
         var vm = await Open(ThreeGames(Exam(strays: [new StrayEntry("lixo.txt", 10, false, "Arquivo que não é de jogo nem do OPL.")])));

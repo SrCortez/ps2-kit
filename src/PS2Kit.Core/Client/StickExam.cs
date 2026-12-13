@@ -10,7 +10,11 @@ namespace PS2Kit.Core.Client;
 public sealed record NameFix(string Key, InstalledGame Game, string CurrentName, string ProposedTitle, string ProposedName, string Reason);
 public sealed record ArtGap(string Key, InstalledGame Game, bool NoFront, IReadOnlyList<ArtType> Missing);
 public sealed record DuplicateGroup(GameCode Code, IReadOnlyList<InstalledGame> Copies, bool CanChoose);
-public sealed record StrayEntry(string RelativePath, long SizeBytes, bool IsFolder, string Why, int FileCount = 1);
+public sealed record StrayEntry(string RelativePath, long SizeBytes, bool IsFolder, string Why, int FileCount = 1)
+{
+    /// <summary>A ul part without a ul.cfg record: it may belong to a whole game, so "Manter alguns" keeps it unless unmarked.</summary>
+    public bool MaybeGame { get; init; }
+}
 public sealed record OplFolder(string Name, long SizeBytes, int FileCount);
 
 public sealed record ExamResult(
@@ -151,7 +155,7 @@ public static partial class StickExam
             }
             if (orphans.Contains(Path.GetFullPath(e.Path)))
             {
-                strays.Add(new StrayEntry(name, Length(e.Path), false, "Parte de um jogo que não está no ul.cfg (sobra de uma cópia interrompida)."));
+                strays.Add(new StrayEntry(name, Length(e.Path), false, "Parte de um jogo que não está na lista do OPL (ul.cfg). Pode ser um jogo completo.") { MaybeGame = true });
                 continue;
             }
             var ext = Path.GetExtension(name);

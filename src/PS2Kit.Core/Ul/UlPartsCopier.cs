@@ -22,7 +22,7 @@ public static class UlPartsCopier
         if (UlCfgFile.Contains(driveRoot, source.Code))
             throw new InvalidOperationException("Já existe um jogo com este código gravado em partes (ul.cfg) no pendrive. Remova-o antes de gravar de novo.");
         if (UlCfgFile.FindOrphanParts(driveRoot, source.Code).Count > 0)
-            throw new InvalidOperationException("Ficaram no pendrive partes deste jogo de uma cópia interrompida (arquivos ul sem registro no ul.cfg). Clique em Atualizar e aceite apagar essas sobras antes de gravar de novo.");
+            throw new InvalidOperationException(UlCfgFile.UnlistedPartsText);
 
         var sizes = new long[source.Parts];
         long total = 0;

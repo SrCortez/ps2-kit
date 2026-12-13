@@ -314,6 +314,33 @@ public sealed class DriveCheckerTests : IDisposable
     }
 
     [Fact]
+    public void A_missing_ul_cfg_is_a_problem_and_never_sends_the_person_to_delete_the_parts()
+    {
+        AllFolders();
+        File.WriteAllBytes(Path.Combine(_root, "ul.0000ABCD.SLUS_200.00.00"), [1]);
+        File.WriteAllBytes(Path.Combine(_root, "ART", "SLUS_200.00_COV.png"), [1]);
+
+        var issues = DriveChecker.Check(_root, Opts()).Issues;
+
+        var ul = Assert.Single(issues, x => x.Area == CheckArea.Ul);
+        Assert.Equal(CheckSeverity.Problem, ul.Severity);
+        Assert.DoesNotContain("Apagar sobras", ul.Explanation);
+        Assert.Contains("SLUS_200.00", ul.Explanation);
+        // Its cover is not a leftover either: the game may still be whole.
+        Assert.DoesNotContain(issues, x => x.Explanation.Contains("Limpar sobras"));
+    }
+
+    [Fact]
+    public void Parts_out_of_the_list_are_said_to_be_maybe_a_whole_game()
+    {
+        AllFolders();
+        UlCfgFile.Add(_root, new UlEntry("Alpha", new GameCode("SLUS_203.12"), 1, DiscMedia.DVD));
+        File.WriteAllBytes(Path.Combine(_root, "ul.0000ABCD.SLUS_200.00.00"), [1]);
+        var i = Assert.Single(DriveChecker.Check(_root, Opts()).Issues, x => x.Title.Contains("sem registro"));
+        Assert.Contains("jogo completo", i.Explanation);
+    }
+
+    [Fact]
     public void Ul_with_trailing_bytes_is_flagged()
     {
         AllFolders();

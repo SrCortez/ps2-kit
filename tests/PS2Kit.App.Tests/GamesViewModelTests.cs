@@ -396,6 +396,35 @@ public sealed class GamesViewModelTests
     }
 
     [Fact]
+    public async Task With_the_ul_list_lost_the_parts_are_reported_but_cannot_be_deleted()
+    {
+        _backend.OrphanParts.Add(Path.Combine(Root, "ul.0A1B2C3D.SLUS_203.12.00"));
+        _backend.UlListLost = true;
+        var vm = await WithDrive();
+
+        Assert.Contains("SLUS_203.12", vm.OrphanPartsMessage);
+        Assert.Contains("sumiu", vm.OrphanPartsMessage);
+        Assert.False(vm.CanOfferOrphanDelete);
+        Assert.False(vm.DeleteOrphanPartsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task The_question_names_the_games_and_warns_that_they_may_be_whole()
+    {
+        _backend.OrphanParts.Add(Path.Combine(Root, "ul.0A1B2C3D.SLUS_203.12.00"));
+        _backend.OrphanParts.Add(Path.Combine(Root, "ul.0A1B2C3D.SLUS_203.12.01"));
+        var vm = await WithDrive();
+
+        Assert.True(vm.CanOfferOrphanDelete);
+        _dialogs.Answers.Enqueue(false);
+        await vm.DeleteOrphanPartsCommand.ExecuteAsync(null);
+
+        var question = Assert.Single(_dialogs.Questions);
+        Assert.Contains("SLUS_203.12 (2 arquivos)", question);
+        Assert.Contains("jogo completo", question);
+    }
+
+    [Fact]
     public async Task Orphan_ul_parts_are_reported_and_deleted_only_after_confirmation()
     {
         _backend.OrphanParts.Add(Path.Combine(Root, "ul.0A1B2C3D.SLUS_203.12.00"));

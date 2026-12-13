@@ -31,7 +31,8 @@ propostos usam a mesma regra de "Corrigir nomes" (`GameFileName.ForIso`).
   (`slus-20312_cover.jpeg`) vira sugestão de renomear; arte de jogo ausente e jogo sem capa são **Dica** e apontam
   para "Limpar sobras…" e "Completar artes".
 - **`ul.cfg`:** tamanho não múltiplo de 64, registro ilegível, parte faltando, parte com tamanho diferente de 1 GiB
-  (a última: entre 1 byte e 1 GiB) e partes sem registro (apontam "Apagar sobras…").
+  (a última: entre 1 byte e 1 GiB) e partes sem registro (apontam "Apagar sobras…" e dizem que pode ser
+  um jogo completo). Com partes no pendrive e o `ul.cfg` sumido ou vazio, é **Problema** e não manda apagar nada.
 - **Sistema de arquivos** (só em raiz de unidade): NTFS ou outro é **Problema**; exFAT lembra que pede OPL 1.2+; FAT32
   com bloco diferente de 32 KB é **Dica**.
 

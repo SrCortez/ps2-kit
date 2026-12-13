@@ -12,9 +12,9 @@ public static partial class UlCfgFile
     private static partial Regex PartName();
 
     /// <summary>
-    /// Part files (<c>ul.XXXXXXXX.CODE.nn</c>) in the drive root whose code has no record in ul.cfg: leftovers of a copy
-    /// that was killed between renaming its parts and writing ul.cfg. OPL never shows them, and they block adding the
-    /// game again. With <paramref name="onlyCode"/>, only that game's leftovers. Throws when ul.cfg cannot be read.
+    /// Part files (<c>ul.XXXXXXXX.CODE.nn</c>) in the drive root whose code has no record in ul.cfg: a whole game whose
+    /// record was lost, or leftovers of a copy that was killed between renaming its parts and writing ul.cfg. Nothing here
+    /// tells one from the other. OPL never shows them, and they block adding the game again. With <paramref name="onlyCode"/>, only that game's leftovers. Throws when ul.cfg cannot be read.
     /// </summary>
     public static IReadOnlyList<string> FindOrphanParts(string driveRoot, GameCode? onlyCode = null)
     {
@@ -33,9 +33,31 @@ public static partial class UlCfgFile
         return found;
     }
 
-    /// <summary>Deletes the files <see cref="FindOrphanParts"/> reports (found again now, never a list from outside). Returns how many.</summary>
+    /// <summary>
+    /// True when there are part files but ul.cfg is missing, empty or has no usable record. Every ul game of the drive then
+    /// looks like an orphan while its parts are probably whole, so nothing may be deleted. Throws when ul.cfg cannot be read.
+    /// </summary>
+    public static bool IsListLost(string driveRoot) => Read(driveRoot).Count == 0 && FindOrphanParts(driveRoot).Count > 0;
+
+    /// <summary>"SLUS_203.12 (2 arquivos), SLES_500.01 (1 arquivo)": the games these part files belong to, at most five.</summary>
+    public static string DescribeParts(IReadOnlyList<string> parts)
+    {
+        var games = CodesOf(parts).GroupBy(c => c, StringComparer.OrdinalIgnoreCase)
+            .Select(g => $"{g.Key} ({g.Count()} {(g.Count() == 1 ? "arquivo" : "arquivos")})").ToList();
+        return string.Join(", ", games.Take(5)) + (games.Count > 5 ? "…" : "");
+    }
+
+    /// <summary>The game code in the name of each part file (one per file, so a code repeats).</summary>
+    public static IEnumerable<string> CodesOf(IEnumerable<string> parts) =>
+        parts.Select(p => PartName().Match(Path.GetFileName(p))).Where(m => m.Success).Select(m => m.Groups["code"].Value.ToUpperInvariant());
+
+    /// <summary>
+    /// Deletes the files <see cref="FindOrphanParts"/> reports (found again now, never a list from outside). Returns how
+    /// many: always 0 when <see cref="IsListLost"/>.
+    /// </summary>
     public static int DeleteOrphanParts(string driveRoot)
     {
+        if (IsListLost(driveRoot)) return 0;
         var n = 0;
         foreach (var part in FindOrphanParts(driveRoot))
         {
@@ -44,6 +66,11 @@ public static partial class UlCfgFile
         }
         return n;
     }
+
+    /// <summary>Why a game cannot be written in parts while parts of it are on the drive without a record.</summary>
+    public const string UnlistedPartsText =
+        "Já há no pendrive arquivos deste jogo em partes que não estão na lista do OPL (ul.cfg). Pode ser o jogo completo. " +
+        "Clique em Atualizar e leia o aviso amarelo da tela Jogos antes de gravar de novo.";
 
     /// <summary>Entries of the drive; empty when there is no ul.cfg. A partial trailing record is ignored.</summary>
     public static IReadOnlyList<UlEntry> Read(string driveRoot)

@@ -1,5 +1,14 @@
 # Novidades do PS2 Kit
 
+## 0.12.1 — 13/12/2026 (versão de testes)
+
+### Correção importante para jogos em partes
+- Se a lista dos jogos em partes (o arquivo `ul.cfg`) sumisse do pendrive, o programa tratava esses jogos como sobras e
+  oferecia apagá-los. Agora ele avisa que a lista sumiu, diz o que fazer e não oferece apagar.
+- **Apagar sobras…** agora mostra quais jogos são e avisa que podem estar completos.
+- **Limpar sobras…** não marca mais a capa, a configuração e os cheats desses jogos.
+- No **Atualizar pendrive**, ao formatar guardando alguns jogos, esses arquivos já vêm marcados para guardar.
+
 ## 0.12.0 — 12/12/2026 (versão de testes)
 
 ### Aviso de versão nova

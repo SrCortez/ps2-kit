@@ -53,6 +53,18 @@ public sealed class StickLeftoversTests : IDisposable
     }
 
     [Fact]
+    public void Files_of_a_game_whose_parts_are_out_of_ul_cfg_stay()
+    {
+        // ul.cfg was lost: the game is in no list, but its parts are still on the stick.
+        Touch("ul.0000ABCD.SLUS_200.00.00");
+        Touch(@"ART\SLUS_200.00_COV.png");
+        Touch(@"CFG\SLUS_200.00.cfg", "$VMC_0=Save");
+        Touch(@"CHT\SLUS_200.00.cht");
+        Touch(@"VMC\Save.bin");
+        Assert.Empty(Find());
+    }
+
+    [Fact]
     public void App_art_is_not_a_leftover()
     {
         Touch(@"APPS\OPL\XX.Foo.ELF");

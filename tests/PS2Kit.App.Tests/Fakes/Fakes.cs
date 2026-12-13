@@ -323,6 +323,7 @@ public sealed class FakeGamesBackend : IGamesBackend
     public string? Warning { get; set; }
     public ArtResult Art { get; set; } = new([ArtType.COV], [], []);
     public List<string> OrphanParts { get; } = new();
+    public bool UlListLost { get; set; }
     public List<string> OrphanDeletes { get; } = new();
 
     /// <summary>When set, Prepare waits for it (honouring the token), so a test can act while ISOs are "being read".</summary>
@@ -338,7 +339,7 @@ public sealed class FakeGamesBackend : IGamesBackend
     public ScanResult Scan(string root)
     {
         OnScan?.Invoke();
-        return new(OnDrive.ToList(), 0, OrphanParts.ToList());
+        return new(OnDrive.ToList(), 0, OrphanParts.ToList()) { UlListLost = UlListLost };
     }
 
     public int DeleteOrphanUlParts(string root)
