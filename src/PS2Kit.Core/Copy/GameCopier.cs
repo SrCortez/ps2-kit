@@ -16,6 +16,12 @@ public sealed partial class GameCopier
     private const long ReportEveryMs = 100;
     public const string FragmentedWarning = "O jogo ficou fragmentado; o OPL antigo pode não abrir. Libere espaço e copie de novo.";
 
+    /// <summary>The same for a .zso, which the old OPL never opens: there the one at risk is the OPL that reads it.</summary>
+    public const string ZsoFragmentedWarning = "O jogo ficou fragmentado; o OPL pode travar ou não abrir. Libere espaço e copie de novo.";
+
+    internal static string FragmentedWarningFor(string path) =>
+        path.EndsWith(".zso", StringComparison.OrdinalIgnoreCase) ? ZsoFragmentedWarning : FragmentedWarning;
+
     public Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
         IProgress<CopyProgress>? progress, CancellationToken ct) =>
         CopyAsync(disc, title, target, mode, progress, ct, null);
@@ -80,7 +86,7 @@ public sealed partial class GameCopier
         string? warning = null;
         if (target.FileSystem == TargetFileSystem.Fat32)
         {
-            if (SafeCountExtents(finalPath) > 1) warning = FragmentedWarning;
+            if (SafeCountExtents(finalPath) > 1) warning = FragmentedWarningFor(finalPath);
         }
         return new CopyResult(finalPath, warning);
     }
@@ -193,7 +199,7 @@ public sealed partial class GameCopier
             throw;
         }
         string? warning = null;
-        if (fs == TargetFileSystem.Fat32 && SafeCountExtents(finalPath) > 1) warning = FragmentedWarning;
+        if (fs == TargetFileSystem.Fat32 && SafeCountExtents(finalPath) > 1) warning = FragmentedWarningFor(finalPath);
         return new CopyResult(finalPath, warning);
     }
 

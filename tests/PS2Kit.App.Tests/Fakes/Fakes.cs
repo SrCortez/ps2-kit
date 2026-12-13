@@ -220,6 +220,18 @@ public sealed class FakeDialogs : IDialogService
         return OnLibraryZsos(vm);
     }
 
+    /// <summary>Every "Converter vários jogos" window opened, in order.</summary>
+    public List<ConvertManyViewModel> ConvertManyWindows { get; } = new();
+
+    /// <summary>What that window answers; false (the default) is "Cancelar".</summary>
+    public Func<ConvertManyViewModel, bool> OnConvertMany { get; set; } = _ => false;
+
+    public bool PickConversions(ConvertManyViewModel vm)
+    {
+        ConvertManyWindows.Add(vm);
+        return OnConvertMany(vm);
+    }
+
     /// <summary>Every hash window shown, in order.</summary>
     public List<HashViewModel> HashWindows { get; } = new();
 
@@ -358,6 +370,9 @@ public sealed class FakeGamesBackend : IGamesBackend
     public List<InstalledGame> Converted { get; } = new();
 
     public string? WhyCannotConvert(DriveTarget target, InstalledGame game) => WhyCannotConvertFor(game);
+
+    public StickConversion PlanConversion(DriveTarget target, InstalledGame game) =>
+        new(game, !game.Path.EndsWith(".zso", StringComparison.OrdinalIgnoreCase), game.SizeBytes, WhyCannotConvertFor(game), null);
 
     public async Task<ConvertResult> ConvertAsync(DriveTarget target, InstalledGame game, IProgress<CopyProgress> progress,
         CancellationToken ct)

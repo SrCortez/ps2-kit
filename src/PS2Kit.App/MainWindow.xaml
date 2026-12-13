@@ -91,6 +91,18 @@
                                Visibility="{Binding BusyNotice, Converter={StaticResource NullToCollapsed}}" />
                 </Grid>
             </Border>
+            <!-- Only there when a newer PS2 Kit was published. -->
+            <Border x:Name="UpdateStrip" DockPanel.Dock="Top" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}"
+                    BorderThickness="0,0,0,1" Padding="28,8"
+                    Visibility="{Binding UpdateText, Converter={StaticResource NullToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Update_Later}" Command="{Binding HideUpdateCommand}" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Update_See}" Command="{Binding SeeUpdateCommand}" Margin="12,0,0,0"
+                            ToolTip="{x:Static app:Strings.Update_SeeTip}" />
+                    <TextBlock Text="{Binding UpdateText, NotifyOnTargetUpdated=True}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+            </Border>
             <ContentControl Content="{Binding CurrentPage}" Margin="28,22,28,22" Focusable="False" />
         </DockPanel>
     </Grid>

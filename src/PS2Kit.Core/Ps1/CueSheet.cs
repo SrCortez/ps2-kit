@@ -95,9 +95,9 @@ public static class CueParser
         }
 
         if (pending.Count == 0)
-            throw new Ps1FormatException("O CUE não tem nenhuma faixa. Confira se o arquivo é mesmo um CUE de jogo de PS1.");
+            throw new Ps1FormatException("O CUE não tem nenhuma faixa. Confira se o arquivo é mesmo o CUE de um jogo.");
         if (!pending[0].IsData)
-            throw new Ps1FormatException("A primeira faixa do CUE não é de dados, então não parece um jogo de PS1. Confira o arquivo.");
+            throw new Ps1FormatException("A primeira faixa do CUE não é de dados, então não parece um jogo de PlayStation. Confira o arquivo.");
 
         var tracks = new List<CueTrack>(pending.Count);
         foreach (var p in pending)

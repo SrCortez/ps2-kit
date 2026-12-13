@@ -1,5 +1,23 @@
 # Novidades do PS2 Kit
 
+## 0.12.0 — 12/12/2026 (versão de testes)
+
+### Aviso de versão nova
+- Quando sair uma versão nova do PS2 Kit, uma faixa no alto da janela avisa. **Ver o que mudou** abre a página da versão
+  no navegador; **Agora não** esconde a faixa até a próxima vez que o programa abrir.
+- O programa só consulta o GitHub, no máximo uma vez por dia. Nada é baixado nem instalado sozinho, e dá para desligar em
+  Configurações → Sobre.
+
+### Jogos
+- Botão **Converter vários…**: marque os jogos do pendrive e converta todos de uma vez, de ISO para ZSO (comprimido) ou
+  de ZSO para ISO. O programa mostra quanto espaço precisa, e cada arquivo antigo só é apagado depois que o novo for
+  conferido. No fim, um resumo diz quantos foram convertidos e quanto espaço o pendrive ganhou.
+- Jogo que já está em ZSO agora pede só o espaço dele mesmo para ser copiado.
+
+### Mensagens mais claras
+- Pendrive cheio no meio da conversão, arquivo `.bin` incompleto e `.bin` sem o `.cue` agora dizem o que aconteceu e o que
+  fazer.
+
 ## 0.11.0 — 11/12/2026 (versão de testes)
 
 ### Atualizar pendrive

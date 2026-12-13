@@ -116,6 +116,11 @@
                     <StackPanel>
                         <TextBlock Text="{Binding ProgramName}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding VersionText}" />
+                        <CheckBox IsChecked="{Binding CheckProgramUpdates}" Margin="0,8,0,0">
+                            <TextBlock Text="{x:Static app:Strings.Settings_CheckProgramUpdates}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="{x:Static app:Strings.Settings_CheckProgramUpdatesHint}" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Margin="0,4,0,8" />
                         <TextBlock Text="{x:Static app:Strings.About_Free}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="{x:Static app:Strings.About_License}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding ProjectPageText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,12" />

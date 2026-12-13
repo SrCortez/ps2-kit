@@ -142,6 +142,7 @@ public sealed class EmptyStatesTests
                 (vm.LeftoversCommand, vm.LeftoversDisabledReason), (vm.ExportListCommand, vm.ExportListDisabledReason),
                 (vm.RenameCommand, vm.RenameDisabledReason), (vm.DeleteCommand, vm.DeleteDisabledReason),
                 (vm.HashCommand, vm.HashDisabledReason), (vm.ConvertCommand, vm.ConvertDisabledReason),
+                (vm.ConvertManyCommand, vm.ConvertManyDisabledReason),
                 (vm.ConfigureCommand, vm.ConfigureDisabledReason), (vm.CheatsCommand, vm.CheatsDisabledReason),
             ];
             foreach (var (command, reason) in pairs)

@@ -440,6 +440,46 @@ public sealed partial class GamesViewModel
     /// <summary>A whole PS2 game in CD/ or DVD/ (ul and PS1 games cannot be converted).</summary>
     private bool CanConvert() => CanUseDrive() && Selected is { IsPs1: false, Model.Storage: GameStorage.IsoCd or GameStorage.IsoDvd };
 
+    /// <summary>The games "Converter vários…" offers: whole PS2 games.</summary>
+    private static bool IsWholeGame(InstalledGameViewModel g) =>
+        g is { IsPs1: false, Model.Storage: GameStorage.IsoCd or GameStorage.IsoDvd };
+
+    private bool CanConvertMany() => CanUseDrive() && Installed.Any(IsWholeGame);
+
+    /// <summary>"Converter vários…": reads what each game needs, opens the choice window and converts the checked ones.</summary>
+    [RelayCommand(CanExecute = nameof(CanConvertMany))]
+    private async Task ConvertManyAsync()
+    {
+        if (Target is not { } t) return;
+        var target = RefreshTarget() ?? t;
+        var games = Installed.Where(IsWholeGame).ToList();
+        if (await ReadForConvertAsync(t, () => games.Select(g => (Game: g, Plan: _backend.PlanConversion(target, g.Model))).ToList()) is not { } plans) return;
+
+        var window = new ConvertManyViewModel(plans, target.FreeBytes);
+        if (!_dialogs.PickConversions(window)) return;
+        var chosen = window.Chosen.Select(r => r.Game).ToList();
+        if (chosen.Count > 0) await RunConversionAsync(t, target, chosen, fullReport: true);
+    }
+
+    /// <summary>
+    /// The look at the stick before asking. Null when it could not be read (already said on the screen: pulled out right now, it
+    /// is a line like any other reading, not the error window) or when the drive changed meanwhile.
+    /// </summary>
+    private async Task<List<T>?> ReadForConvertAsync<T>(DriveTarget t, Func<List<T>> read)
+    {
+        try
+        {
+            var result = await UseDriveAsync(read);
+            return SameRoot(Target, t) ? result : null;
+        }
+        catch (StickEditException e) { SetStatus(ErrorReporter.DoText(e), isError: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(ErrorReporter.Banner(e, Strings.Games_ScanFailed), isError: true);
+        }
+        return null;
+    }
+
     /// <summary>"Converter ISO ↔ ZSO…": converts the selected game (the list has single selection).</summary>
     [RelayCommand(CanExecute = nameof(CanConvert))]
     private Task ConvertAsync() => Selected is { } row ? ConvertGamesAsync([row]) : Task.CompletedTask;
@@ -492,20 +532,8 @@ public sealed partial class GamesViewModel
         if (!CanUseDrive()) { SetStatus(BusyMessage, isError: true); return; }
         var target = RefreshTarget() ?? t;
 
-        // The check reads the stick: pulled out right now, it is a line on the screen like any other reading, not the error window.
-        List<(InstalledGameViewModel Row, string? Why)> checks;
-        try
-        {
-            checks = await UseDriveAsync(() =>
-                rows.Select(r => (Row: r, Why: _backend.WhyCannotConvert(target, r.Model))).ToList());
-        }
-        catch (StickEditException e) { SetStatus(ErrorReporter.DoText(e), isError: true); return; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            SetStatus(ErrorReporter.Banner(e, Strings.Games_ScanFailed), isError: true);
-            return;
-        }
-        if (!SameRoot(Target, t)) return; // the drive changed meanwhile
+        if (await ReadForConvertAsync(t, () =>
+                rows.Select(r => (Row: r, Why: _backend.WhyCannotConvert(target, r.Model))).ToList()) is not { } checks) return;
         var todo = checks.Where(c => c.Why is null).Select(c => c.Row).ToList();
         var refused = checks.Where(c => c.Why is not null).Select(c => $"{c.Row.Title}: {c.Why}").ToList();
 
@@ -529,6 +557,16 @@ public sealed partial class GamesViewModel
         question.Add("");
         question.Add(Strings.Convert_AskEnd);
         if (!_dialogs.Confirm(string.Join(nl, question))) return;
+        await RunConversionAsync(t, target, todo, fullReport: false);
+    }
+
+    /// <summary>
+    /// Converts the games already accepted, one at a time, rereads the stick and shows a summary. A failure of one game never
+    /// stops the others.
+    /// </summary>
+    /// <param name="fullReport">The summary opens even when everything went well, with the space the stick gained.</param>
+    private async Task RunConversionAsync(DriveTarget t, DriveTarget target, List<InstalledGameViewModel> todo, bool fullReport)
+    {
         if (!SameRoot(Target, t)) return; // the drive changed while the question was open
         if (!CanUseDrive()) { SetStatus(BusyMessage, isError: true); return; }
 
@@ -585,6 +623,12 @@ public sealed partial class GamesViewModel
                     anyFailed = true;
                     problems.Add($"{row.Title}: {Strings.Convert_ZsoTooLarge}");
                 }
+                catch (Exception e) when (ErrorText.IsDiskFull(e))
+                {
+                    anyFailed = true;
+                    ErrorReporter.Record(e, Strings.Convert_DiskFull);
+                    problems.Add($"{row.Title}: {Strings.Convert_DiskFull}");
+                }
                 catch (Exception e)
                 {
                     anyFailed = true;
@@ -610,9 +654,16 @@ public sealed partial class GamesViewModel
             _closingDuringConvert = false;
             return;
         }
-        if (problems.Count > 0 || notes.Count > 0)
+        if (problems.Count > 0 || notes.Count > 0 || fullReport)
         {
             var doneText = string.Format(Format.PtBr, Strings.Convert_ReportDone, converted);
+            if (fullReport)
+            {
+                if (todo.Count - converted - problems.Count is var left and > 0)
+                    doneText += " " + string.Format(Format.PtBr, Strings.Convert_ReportNotDone, left);
+                if (converted > 0 && RefreshTarget() is { } after && after.FreeBytes > target.FreeBytes)
+                    doneText += " " + string.Format(Format.PtBr, Strings.Convert_ReportFreed, Format.Size(after.FreeBytes - target.FreeBytes));
+            }
             if (problems.Count > 0)
             {
                 _dialogs.ShowError(ReportLines.AsError(Strings.Convert_SomeFailedWhat, doneText, [.. problems, .. notes]));

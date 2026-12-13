@@ -199,7 +199,7 @@ public sealed class Iso9660Reader : IDisposable
     {
         long start = (long)lba * _blockSize;
         if (start + length > _stream.Length)
-            throw new InvalidIsoException("A imagem ISO está truncada ou corrompida.");
+            throw new InvalidIsoException("A imagem do jogo está incompleta ou corrompida. Copie o arquivo de novo da origem (ou refaça a imagem do disco) e tente outra vez.");
         var buffer = new byte[length];
         _stream.Position = start;
         _stream.ReadExactly(buffer);

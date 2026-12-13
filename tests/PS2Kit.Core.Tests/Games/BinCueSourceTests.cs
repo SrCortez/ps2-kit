@@ -148,4 +148,57 @@ public sealed class BinCueSourceTests : IDisposable
         var cue = WriteCue("g.cue", "FILE \"g.bin\" BINARY\n TRACK 01 AUDIO\n  INDEX 01 00:00:00\n");
         Assert.Throws<InvalidIsoException>(() => BinCueSource.Resolve(cue));
     }
+
+    private static string RefusalOf(string path) => Assert.Throws<InvalidIsoException>(() => DiscInspector.Inspect(path)).Message;
+
+    [Fact]
+    public void Lone_bin_with_music_tracks_asks_for_the_cue()
+    {
+        var bin = Path.Combine(_tmp, "musica.bin");
+        var audio = new byte[5 * 2352];
+        Array.Fill(audio, (byte)0x55);
+        File.WriteAllBytes(bin, [.. Wrap(File.ReadAllBytes(NewIso()), 2), .. audio]);
+        Assert.Equal(BinCueSource.NeedsCueMessage, RefusalOf(bin));
+    }
+
+    [Theory]
+    [InlineData(100)]          // only the last sector is broken: everything the reader needs is still there
+    [InlineData(2352 * 3 + 7)]
+    public void Lone_bin_cut_short_says_it_is_incomplete(int missing)
+    {
+        var bin = Path.Combine(_tmp, "cortado.bin");
+        var raw = Wrap(File.ReadAllBytes(NewIso()), 2);
+        File.WriteAllBytes(bin, raw[..^missing]);
+        Assert.Equal(BinCueSource.CutBinMessage, RefusalOf(bin));
+    }
+
+    [Fact]
+    public void Bin_that_ends_before_the_next_track_of_the_cue_says_it_is_incomplete()
+    {
+        var raw = Wrap(File.ReadAllBytes(NewIso()), 2);
+        int sectors = raw.Length / 2352;
+        File.WriteAllBytes(Path.Combine(_tmp, "g.bin"), raw[..((sectors - 1) * 2352)]);
+        var cue = WriteCue("g.cue", "FILE \"g.bin\" BINARY\n TRACK 01 MODE2/2352\n  INDEX 01 00:00:00\n" +
+            $" TRACK 02 AUDIO\n  INDEX 01 {Msf(sectors)}\n");
+        Assert.Equal(BinCueSource.CutBinMessage, RefusalOf(cue));
+    }
+
+    [Fact]
+    public void Cue_with_one_file_per_track_is_read()
+    {
+        var iso = File.ReadAllBytes(NewIso());
+        File.WriteAllBytes(Path.Combine(_tmp, "t1.bin"), Wrap(iso, 2));
+        File.WriteAllBytes(Path.Combine(_tmp, "t2.bin"), new byte[4 * 2352]);
+        var cue = WriteCue("g.cue", "FILE \"t1.bin\" BINARY\n TRACK 01 MODE2/2352\n  INDEX 01 00:00:00\n" +
+            "FILE \"t2.bin\" BINARY\n TRACK 02 AUDIO\n  INDEX 00 00:00:00\n  INDEX 01 00:02:00\n");
+        var disc = DiscInspector.Inspect(cue);
+        Assert.True(disc.HasAudio);
+        Assert.Equal(iso.Length, disc.SizeBytes);
+    }
+
+    [Theory]
+    [InlineData("REM vazio\n")]
+    [InlineData("FILE \"g.bin\" BINARY\n TRACK 01 AUDIO\n  INDEX 01 00:00:00\n")]
+    public void Errors_of_a_ps2_cue_do_not_talk_about_ps1(string body) =>
+        Assert.DoesNotContain("PS1", RefusalOf(WriteCue("ruim.cue", body)));
 }

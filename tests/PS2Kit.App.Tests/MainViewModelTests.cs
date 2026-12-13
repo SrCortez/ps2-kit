@@ -29,7 +29,7 @@ public sealed class MainViewModelTests
     private static PS2Kit.Core.Library.LibraryGame Game(string path, string name) =>
         new(path, name, Gib, DateTime.UtcNow, new PS2Kit.Core.Games.GameCode("SLUS_203.12"), PS2Kit.Core.Games.DiscMedia.DVD, null);
 
-    private MainViewModel Main()
+    private MainViewModel Main(IShellService? shell = null)
     {
         _drives.Drives.Add(new DriveChoice(Root, "PS2", "exFAT", 10 * Gib, 32 * Gib, false));
         _drives.Targets[Root] = Target();
@@ -40,7 +40,7 @@ public sealed class MainViewModelTests
         _client.BackupDrives = [];
         return new MainViewModel(new DriveViewModel(_drives, _dialogs),
             new GamesViewModel(_games, new FakeArtService(), _drives, _dialogs), FakeFormat.Screen(_dialogs),
-            new ClientViewModel(_client, new FakeArtService(), _dialogs), new SettingsViewModel(_client, _dialogs, offScreen: work => { work(); return Task.CompletedTask; }),
+            new ClientViewModel(_client, new FakeArtService(), _dialogs), new SettingsViewModel(_client, _dialogs, shell, offScreen: work => { work(); return Task.CompletedTask; }),
             new AppsViewModel(_apps, _dialogs, () => false));
     }
 
@@ -609,5 +609,86 @@ public sealed class MainViewModelTests
 
         Assert.Null(main.BusyNotice);
         Assert.Null(main.Games.LockNotice);
+    }
+
+    // ---- versão nova ----
+
+    [Fact]
+    public async Task New_version_shows_the_strip_and_its_button_opens_the_release_page()
+    {
+        var shell = new FakeShell();
+        var main = Main(shell);
+        var asked = new List<string>();
+        main.FindNewerVersion = v => { asked.Add(v); return Task.FromResult<Version?>(new Version(9, 1, 0)); };
+        Assert.Null(main.UpdateText);
+        Assert.False(main.SeeUpdateCommand.CanExecute(null));
+
+        await main.LookForUpdateAsync();
+
+        Assert.Equal([AppInfo.Version], asked);
+        Assert.Equal($"Há uma versão nova do PS2 Kit: 9.1.0. Você está usando a {AppInfo.Version}.", main.UpdateText);
+        main.SeeUpdateCommand.Execute(null);
+        Assert.Equal(["https://github.com/SrCortez/ps2-kit/releases/tag/v9.1.0"], shell.Pages);
+
+        main.HideUpdateCommand.Execute(null);
+        Assert.Null(main.UpdateText);
+    }
+
+    [Fact]
+    public async Task No_new_version_shows_nothing()
+    {
+        var main = Main();
+        main.FindNewerVersion = _ => Task.FromResult<Version?>(null);
+        await main.LookForUpdateAsync();
+        Assert.Null(main.UpdateText);
+    }
+
+    [Fact]
+    public async Task With_the_box_off_nothing_is_asked_and_turning_it_off_hides_the_strip()
+    {
+        var main = Main();
+        var asked = 0;
+        main.FindNewerVersion = _ => { asked++; return Task.FromResult<Version?>(new Version(9, 1, 0)); };
+        await main.LookForUpdateAsync();
+        Assert.NotNull(main.UpdateText);
+
+        main.Settings.CheckProgramUpdates = false;
+
+        Assert.Null(main.UpdateText);
+        Assert.False(_client.LoadSettings().CheckProgramUpdates);
+        await main.LookForUpdateAsync();
+        Assert.Equal(1, asked);
+        Assert.Null(main.UpdateText);
+    }
+
+    [Fact]
+    public void Update_strip_takes_no_room_until_there_is_a_version() => Ui.Run(async () =>
+    {
+        var main = Main();
+        main.FindNewerVersion = _ => Task.FromResult<Version?>(new Version(9, 1, 0));
+        var window = new MainWindow { DataContext = main };
+        var strip = (System.Windows.Controls.Border)window.FindName("UpdateStrip")!;
+        var content = (System.Windows.FrameworkElement)window.Content;
+        window.Content = null;
+        content.DataContext = main;
+        Ui.Host(content, 984, 521);
+        await Ui.Settle();
+        Assert.False(strip.IsVisible);
+
+        await main.LookForUpdateAsync();
+        await Ui.Settle();
+
+        Assert.True(strip.IsVisible);
+        var buttons = Ui.All<System.Windows.Controls.Button>(strip).ToList();
+        Assert.Equal([Strings.Update_Later, Strings.Update_See], buttons.Select(b => b.Content));
+        Assert.All(buttons, b => Assert.True(b.IsEnabled));
+        Assert.InRange(strip.ActualHeight, 20, 70);
+    });
+
+    private sealed class FakeShell : IShellService
+    {
+        public List<string> Pages { get; } = [];
+        public void OpenFolder(string path) { }
+        public void OpenPage(string url) => Pages.Add(url);
     }
 }

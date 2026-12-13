@@ -25,6 +25,9 @@ public interface IGamesBackend
     /// <summary>See <see cref="StickConverter.WhyCannotConvert"/>: null when the game can be converted. Reads only.</summary>
     string? WhyCannotConvert(DriveTarget target, InstalledGame game);
 
+    /// <summary>See <see cref="StickConverter.Plan"/>: direction, space and refusal of one game. Reads only.</summary>
+    StickConversion PlanConversion(DriveTarget target, InstalledGame game);
+
     /// <summary>
     /// See <see cref="StickConverter.ConvertAsync"/>: ISO to ZSO or back, in place. Throws <see cref="InvalidDataException"/>
     /// (the check failed), <see cref="PS2Kit.Core.Zso.ZsoTooLargeException"/>, <see cref="IOException"/>,

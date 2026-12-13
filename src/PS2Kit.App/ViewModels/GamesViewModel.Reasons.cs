@@ -62,6 +62,10 @@ public sealed partial class GamesViewModel
         : g.Model.Storage is GameStorage.IsoCd or GameStorage.IsoDvd ? ""
         : Strings.Reason_ConvertOnlyIso);
 
+    /// <summary>Same test as <c>CanConvertMany</c>.</summary>
+    public string ConvertManyDisabledReason =>
+        DriveReason() is { Length: > 0 } drive ? drive : Installed.Any(IsWholeGame) ? "" : Strings.ConvertMany_Nothing;
+
     public string ConfigureDisabledReason => PanelReason(g =>
         g.IsPs1 ? Strings.Reason_NotForPs1
         : g.Model.Code is null ? Strings.Config_NoCode
@@ -89,9 +93,14 @@ public sealed partial class GamesViewModel
         Watch(DeleteCommand, nameof(DeleteDisabledReason));
         Watch(HashCommand, nameof(HashDisabledReason));
         Watch(ConvertCommand, nameof(ConvertDisabledReason));
+        Watch(ConvertManyCommand, nameof(ConvertManyDisabledReason));
         Watch(ConfigureCommand, nameof(ConfigureDisabledReason));
         Watch(CheatsCommand, nameof(CheatsDisabledReason));
-        Installed.CollectionChanged += (_, _) => OnPropertyChanged(nameof(InstalledEmptyText));
+        Installed.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(InstalledEmptyText));
+            ConvertManyCommand.NotifyCanExecuteChanged();
+        };
         Pending.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(PendingEmptyText));

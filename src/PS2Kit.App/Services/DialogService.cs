@@ -144,6 +144,9 @@ public sealed class DialogService : IDialogService
     public bool PickLibraryZsos(LibraryZsoViewModel vm) =>
         new LibraryZsoDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
 
+    public bool PickConversions(ConvertManyViewModel vm) =>
+        new ConvertManyDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
+
     public void ShowHash(HashViewModel vm)
     {
         vm.CopyAction ??= Clipboard.SetText;

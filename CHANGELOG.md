@@ -9,6 +9,19 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.12.0] — 2026-12-12 (versão de testes)
+
+- **Aviso de versão nova**: ao abrir, o programa consulta a página de versões no GitHub (no máximo uma vez por dia) e,
+  se houver versão mais nova, mostra uma faixa com **Ver o que mudou** (abre a página no navegador) e **Agora não**.
+  Nada é baixado nem instalado. Vem ligado; desliga em Configurações → Sobre, e desligado não consulta nada.
+- Tela Jogos: botão **Converter vários…**, que converte vários jogos do pendrive de ISO para ZSO ou de ZSO para ISO de
+  uma vez. Mostra o espaço necessário, começa pelos menores, dá para cancelar, um erro não para os outros e no fim há um
+  resumo com o espaço ganho.
+- Erros mais claros: pendrive cheio no meio da conversão fala de espaço (antes mandava conferir se estava conectado);
+  `.bin` cortado diz que o arquivo está incompleto; `.bin` com músicas e sem `.cue` pede o `.cue`; erros do `.cue` não
+  falam mais de PS1 em jogo de PS2; o aviso de jogo fragmentado em ZSO não fala mais de "OPL antigo".
+- Copiar um `.zso` como ZSO pede o espaço do arquivo, não o da ISO descomprimida.
+
 ## [0.11.0] — 2026-12-11 (versão de testes)
 
 - Atualizar pendrive, passo 3: botão **Ampliar lista** ao lado da busca do Acervo. A lista ocupa a largura toda e

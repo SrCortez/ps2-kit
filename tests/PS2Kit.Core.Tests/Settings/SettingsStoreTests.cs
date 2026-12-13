@@ -84,6 +84,7 @@ public sealed class SettingsStoreTests : IDisposable
         var loaded = new SettingsStore(file).Load();
 
         Assert.False(loaded.NewestApps);
+        Assert.True(loaded.CheckProgramUpdates);
         Assert.True(loaded.CheckAppUpdates);
         Assert.False(new SettingsStore(Path.Combine(_tmp, "nada.json")).Load().NewestApps);
     }

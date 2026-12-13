@@ -24,7 +24,7 @@ public static class CopyPlanner
     /// <summary>
     /// Null when the copy can proceed; otherwise a pt-BR explanation. Only the exact final file name
     /// (code + title) counts as a collision, so patches that share a game code can coexist under different titles.
-    /// In Zso mode the space is the worst case (as for an ISO) and a FAT32 stick is not refused here: the writer stops
+    /// In Zso mode the space is the worst case (as for an ISO; the file itself when the source is already a .zso) and a FAT32 stick is not refused here: the writer stops
     /// by itself if the compressed file would pass 4 GiB - 1.
     /// In Ul mode a code already in ul.cfg is refused (a real collision for ul).
     /// "GB" in messages means GiB (1024^3), like Windows Explorer.
@@ -36,7 +36,7 @@ public static class CopyPlanner
         var collision = WhyCollides(target, disc, mode, title);
         if (collision is not null) return collision;
 
-        long needed = disc.SizeBytes + SpareBytes;
+        long needed = BytesToWrite(disc, mode) + SpareBytes;
         if (target.FreeBytes < needed)
             return $"Falta espaço: o jogo precisa de {Gb(needed)} GB e o pendrive tem {Gb(target.FreeBytes)} GB livres. Libere espaço ou escolha outro pendrive.";
 
@@ -44,6 +44,17 @@ public static class CopyPlanner
             return "Este jogo tem mais de 4 GB e o pendrive é FAT32, que não aceita arquivos desse tamanho. " +
                    "Ligue a opção \"OPL antigo (partir jogos)\" para gravar o jogo em partes, ou use um pendrive exFAT.";
         return null;
+    }
+
+    /// <summary>
+    /// Most bytes the copy writes: a .zso copied as ZSO goes as it is, so it takes its own size and not the size of the ISO
+    /// inside; everything else takes at most the ISO.
+    /// </summary>
+    private static long BytesToWrite(DiscInfo disc, CopyMode mode)
+    {
+        if (mode != CopyMode.Zso || GameSource.KindOf(disc.IsoPath) != SourceKind.Zso) return disc.SizeBytes;
+        try { return new FileInfo(disc.IsoPath).Length; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return disc.SizeBytes; }
     }
 
     private static string? WhyCollides(DriveTarget target, DiscInfo disc, CopyMode mode, string title)

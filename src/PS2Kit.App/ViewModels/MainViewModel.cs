@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PS2Kit.Core;
 
 namespace PS2Kit.App.ViewModels;
 
@@ -212,6 +213,44 @@ public sealed partial class MainViewModel : ObservableObject
         await Client.OfferCleanupAsync();
     }
 
+    /// <summary>
+    /// Asks whether a version above the one given was published (null: nothing to say); set by the program. Without it nothing
+    /// is asked.
+    /// </summary>
+    public Func<string, Task<Version?>>? FindNewerVersion { get; set; }
+
+    /// <summary>The version the notice talks about; null when there is nothing to say.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateText))]
+    [NotifyCanExecuteChangedFor(nameof(SeeUpdateCommand))]
+    public partial Version? NewVersion { get; private set; }
+
+    /// <summary>"Há uma versão nova do PS2 Kit: 0.13.0. Você está usando a 0.12.0."; null hides the strip.</summary>
+    public string? UpdateText => NewVersion is not { } v ? null
+        : string.Format(Format.PtBr, Strings.Update_Text, v.ToString(3), AppInfo.Version);
+
+    /// <summary>When the program opens, unless the box in Configurações is off: then nothing leaves this PC.</summary>
+    public async Task LookForUpdateAsync()
+    {
+        if (!Settings.CheckProgramUpdates || FindNewerVersion is not { } find) return;
+        var found = await find(AppInfo.Version);
+        // The box may have been turned off while the answer was on its way.
+        if (Settings.CheckProgramUpdates) NewVersion = found;
+    }
+
+    private bool HasUpdate() => NewVersion is not null;
+
+    /// <summary>Opens the page of the new version in the browser; downloads nothing.</summary>
+    [RelayCommand(CanExecute = nameof(HasUpdate))]
+    private void SeeUpdate()
+    {
+        if (NewVersion is { } v) Settings.OpenPage(ProductInfo.ReleasePageUrl(v));
+    }
+
+    /// <summary>"Agora não": hides the strip until the program opens again.</summary>
+    [RelayCommand]
+    private void HideUpdate() => NewVersion = null;
+
     public IRelayCommand ShowClient { get; }
     public IRelayCommand ShowGames { get; }
 
@@ -256,6 +295,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SettingsViewModel.CheckProgramUpdates) && !Settings.CheckProgramUpdates) NewVersion = null;
         if (e.PropertyName != nameof(SettingsViewModel.IsOrganizing)) return;
         UpdateLocks();
         OnPropertyChanged(nameof(BusyNotice));

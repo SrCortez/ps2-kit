@@ -18,6 +18,7 @@ using PS2Kit.Core.GameConfig;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Net;
 using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Updates;
 
 namespace PS2Kit.App;
 
@@ -132,6 +133,8 @@ public partial class App : Application
 
         // What a screen starts and does not wait for reports its failure at once, on the screen thread.
         main.ReportUnexpected = ShowUnexpected;
+        var updates = new ProgramUpdates(http, Path.Combine(AppPaths.CacheDir, "versao-nova.json"), () => DateTimeOffset.UtcNow);
+        main.FindNewerVersion = version => Task.Run(() => updates.NewerThanAsync(version, CancellationToken.None));
         var window = new MainWindow { DataContext = main };
         MainWindow = window;
         window.Show();
@@ -139,6 +142,8 @@ public partial class App : Application
         // A half-done update job and the old backups are looked at once the window is up. Fire and forget on purpose:
         // the program opens whatever happens in there.
         _ = RunStartupAsync(main.StartupAsync, ShowUnexpected);
+        // Apart from the rest: the internet may take its time, and a failure here is nobody's problem (only recorded).
+        _ = RunStartupAsync(main.LookForUpdateAsync, LogOnly);
     }
 
     /// <summary>

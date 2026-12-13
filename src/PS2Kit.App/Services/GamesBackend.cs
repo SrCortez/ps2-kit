@@ -143,6 +143,8 @@ public sealed class GamesBackend(SharedTitles titles, ArtCatalog catalog, ArtCat
 
     public string? WhyCannotConvert(DriveTarget target, InstalledGame game) => StickConverter.WhyCannotConvert(target, game);
 
+    public StickConversion PlanConversion(DriveTarget target, InstalledGame game) => StickConverter.Plan(target, game);
+
     public Task<ConvertResult> ConvertAsync(DriveTarget target, InstalledGame game, IProgress<CopyProgress> progress,
         CancellationToken ct) => StickConverter.ConvertAsync(target, game, progress, ct);
 

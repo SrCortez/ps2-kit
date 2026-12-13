@@ -9,6 +9,12 @@ namespace PS2Kit.Core.Copy;
 /// <summary>NewPath is the converted game file; Warning is a pt-BR message or null.</summary>
 public sealed record ConvertResult(string NewPath, string? Warning);
 
+/// <summary>What converting one game of the stick means, read before anything is written.</summary>
+/// <param name="IsoBytes">Size of the disc image: the most the new file can take, in both directions.</param>
+/// <param name="Problem">Why it cannot be converted whatever the free space (pt-BR); null when it can.</param>
+/// <param name="NoSpace">The pt-BR "Falta espaço" text with the free space of now; null when it fits. It may fit later, once other games shrank.</param>
+public sealed record StickConversion(InstalledGame Game, bool ToZso, long IsoBytes, string? Problem, string? NoSpace);
+
 /// <summary>
 /// Converts a whole game already on the stick between ISO and ZSO, in the same folder and with the same name.
 /// The new file is written as <c>.part</c>, checked against the original (MD5 of the ISO bytes on both sides) and
@@ -27,8 +33,23 @@ public static class StickConverter
         "O jogo foi convertido, mas não consegui apagar o arquivo antigo. Feche os programas que estejam usando o pendrive e apague o arquivo antigo à mão; o novo está pronto para usar.";
 
     /// <summary>Null when the game can be converted; otherwise a pt-BR explanation.</summary>
-    public static string? WhyCannotConvert(DriveTarget target, InstalledGame game)
+    public static string? WhyCannotConvert(DriveTarget target, InstalledGame game) =>
+        Plan(target, game) is var plan && plan.Problem is { } problem ? problem : plan.NoSpace;
+
+    /// <summary>Looks at one game and says what its conversion needs and why it cannot be done. Reads only.</summary>
+    public static StickConversion Plan(DriveTarget target, InstalledGame game)
     {
+        var toZso = !Path.GetExtension(game.Path).Equals(".zso", StringComparison.OrdinalIgnoreCase);
+        var problem = WhyNeverConverts(target, game, out var isoBytes);
+        if (problem is not null) return new StickConversion(game, toZso, isoBytes, problem, null);
+        var needed = isoBytes + CopyPlanner.SpareBytes;
+        return new StickConversion(game, toZso, isoBytes, null, target.FreeBytes >= needed ? null
+            : $"Falta espaço: a conversão precisa de {Gb(needed)} GB livres e o pendrive tem {Gb(target.FreeBytes)} GB. Libere espaço ou escolha outro pendrive.");
+    }
+
+    private static string? WhyNeverConverts(DriveTarget target, InstalledGame game, out long isoBytes)
+    {
+        isoBytes = game.SizeBytes;
         switch (game.Storage)
         {
             case GameStorage.Ul:
@@ -50,12 +71,8 @@ public static class StickConverter
         if (File.Exists(newPath))
             return $"Já existe um arquivo chamado {Path.GetFileName(newPath)} na mesma pasta. Apague ou renomeie esse arquivo antes de converter.";
 
-        long needed;
-        if (toZso)
-            needed = game.SizeBytes + CopyPlanner.SpareBytes;
-        else
+        if (!toZso)
         {
-            long isoBytes;
             try
             {
                 using var zso = GameSource.OpenIso(game.Path);
@@ -69,10 +86,7 @@ public static class StickConverter
             if (target.FileSystem == TargetFileSystem.Fat32 && isoBytes > CopyPlanner.Fat32MaxFileBytes)
                 return "Este jogo descomprimido passa de 4 GB e o pendrive é FAT32, que não aceita arquivos desse tamanho. " +
                        "Mantenha o jogo como ZSO ou use um pendrive exFAT.";
-            needed = isoBytes + CopyPlanner.SpareBytes;
         }
-        if (target.FreeBytes < needed)
-            return $"Falta espaço: a conversão precisa de {Gb(needed)} GB livres e o pendrive tem {Gb(target.FreeBytes)} GB. Libere espaço ou escolha outro pendrive.";
         return null;
     }
 
@@ -128,7 +142,10 @@ public static class StickConverter
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { warning = OldFileKeptWarning; }
 
         if (target.FileSystem == TargetFileSystem.Fat32 && GameCopier.SafeCountExtents(newPath) > 1)
-            warning = warning is null ? GameCopier.FragmentedWarning : warning + " " + GameCopier.FragmentedWarning;
+        {
+            var fragmented = GameCopier.FragmentedWarningFor(newPath);
+            warning = warning is null ? fragmented : warning + " " + fragmented;
+        }
         return new ConvertResult(newPath, warning);
     }
 

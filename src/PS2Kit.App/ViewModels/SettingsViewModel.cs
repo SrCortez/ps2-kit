@@ -33,6 +33,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Ps1Folder = settings.Ps1Folder;
         _checkAppUpdates = settings.CheckAppUpdates;
         _newestApps = settings.NewestApps;
+        _checkProgramUpdates = settings.CheckProgramUpdates;
     }
 
     private bool _newestApps;
@@ -52,6 +53,24 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged();
         }
     }
+
+    private bool _checkProgramUpdates;
+
+    /// <summary>The "Avisar quando houver versão nova do PS2 Kit" box; changing it saves at once.</summary>
+    public bool CheckProgramUpdates
+    {
+        get => _checkProgramUpdates;
+        set
+        {
+            if (_checkProgramUpdates == value) return;
+            _checkProgramUpdates = value;
+            _backend.SaveSettings(_backend.LoadSettings() with { CheckProgramUpdates = value });
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Opens one of the program's own pages in the browser.</summary>
+    internal void OpenPage(string url) => _shell.OpenPage(url);
 
     private bool _checkAppUpdates;
 

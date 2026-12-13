@@ -995,4 +995,34 @@ Nada é apagado nem sobrescrito.</value></data>
   <data name="Check_AreaArt" xml:space="preserve"><value>Artes</value></data>
   <data name="Check_AreaUl" xml:space="preserve"><value>Jogos divididos</value></data>
   <data name="Check_Fixed" xml:space="preserve"><value>O pendrive foi corrigido e a lista foi lida de novo.</value></data>
+  <data name="ConvertMany_Button" xml:space="preserve"><value>Converter vários…</value></data>
+  <data name="ConvertMany_ButtonTip" xml:space="preserve"><value>Converte vários jogos do pendrive de uma vez, de ISO para ZSO (comprimido) ou de ZSO para ISO. Cada arquivo antigo só é apagado depois que o novo for conferido.</value></data>
+  <data name="ConvertMany_Title" xml:space="preserve"><value>Converter vários jogos</value></data>
+  <data name="ConvertMany_Hint" xml:space="preserve"><value>Marque os jogos. Um é convertido por vez, e o arquivo antigo só é apagado depois que o novo for conferido. Pode demorar.</value></data>
+  <data name="ConvertMany_AllIso" xml:space="preserve"><value>Marcar todos os _ISO</value></data>
+  <data name="ConvertMany_AllZso" xml:space="preserve"><value>Marcar todos os _ZSO</value></data>
+  <data name="ConvertMany_None" xml:space="preserve"><value>_Desmarcar todos</value></data>
+  <data name="ConvertMany_ColTo" xml:space="preserve"><value>Conversão</value></data>
+  <data name="ConvertMany_ColSize" xml:space="preserve"><value>Tamanho</value></data>
+  <data name="ConvertMany_ColNote" xml:space="preserve"><value>Observação</value></data>
+  <data name="ConvertMany_ToZso" xml:space="preserve"><value>ISO → ZSO</value></data>
+  <data name="ConvertMany_ToIso" xml:space="preserve"><value>ZSO → ISO</value></data>
+  <data name="ConvertMany_SizeToIso" xml:space="preserve"><value>{0} → ISO de {1}</value></data>
+  <data name="ConvertMany_NoSpaceNow" xml:space="preserve"><value>Agora não cabe: precisa de {0} livres.</value></data>
+  <data name="ConvertMany_CountNone" xml:space="preserve"><value>Nenhum jogo marcado.</value></data>
+  <data name="ConvertMany_CountOne" xml:space="preserve"><value>1 jogo marcado.</value></data>
+  <data name="ConvertMany_CountMany" xml:space="preserve"><value>{0} jogos marcados.</value></data>
+  <data name="ConvertMany_Space" xml:space="preserve"><value>Precisa de até {0} livres no pendrive (tem {1}).</value></data>
+  <data name="ConvertMany_SpaceTight" xml:space="preserve"><value>Os maiores podem não caber. Os menores vão primeiro e liberam espaço; o que não couber fica como está.</value></data>
+  <data name="ConvertMany_SpaceShort" xml:space="preserve"><value>Não cabe. Desmarque alguns jogos ou libere espaço no pendrive.</value></data>
+  <data name="ConvertMany_Nothing" xml:space="preserve"><value>Não há jogo em ISO ou ZSO no pendrive para converter.</value></data>
+  <data name="Convert_DiskFull" xml:space="preserve"><value>O pendrive ficou sem espaço no meio da conversão. Apague algum jogo ou use um pendrive maior e tente de novo. O jogo original não foi mexido.</value></data>
+  <data name="Convert_ReportFreed" xml:space="preserve"><value>O pendrive ganhou {0} livres.</value></data>
+  <data name="Convert_ReportNotDone" xml:space="preserve"><value>Não chegaram a ser convertidos: {0}.</value></data>
+  <data name="Update_Text" xml:space="preserve"><value>Há uma versão nova do PS2 Kit: {0}. Você está usando a {1}.</value></data>
+  <data name="Update_See" xml:space="preserve"><value>Ver o que mudou</value></data>
+  <data name="Update_SeeTip" xml:space="preserve"><value>Abre a página da versão nova no navegador. O PS2 Kit não baixa nem instala nada sozinho.</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>Agora não</value></data>
+  <data name="Settings_CheckProgramUpdates" xml:space="preserve"><value>Avisar quando houver versão nova do PS2 Kit</value></data>
+  <data name="Settings_CheckProgramUpdatesHint" xml:space="preserve"><value>Ao abrir, o programa consulta o GitHub no máximo uma vez por dia. Nada é baixado nem instalado sozinho.</value></data>
 </root>

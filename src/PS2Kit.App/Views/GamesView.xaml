@@ -53,7 +53,7 @@
     <Grid Margin="0,0,0,8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="260" />
-            <ColumnDefinition Width="1.6*" />
+            <ColumnDefinition Width="2.4*" />
         </Grid.ColumnDefinitions>
         <StackPanel>
             <TextBlock Text="{x:Static app:Strings.Main_Jogos}" Style="{StaticResource PageTitle}" />
@@ -65,6 +65,9 @@
             <Button Content="{x:Static app:Strings.Games_FixNamesButton}" Command="{Binding FixNamesCommand}" Margin="10,0,0,6"
                     ToolTip="{x:Static app:Strings.Games_TrocaONomeDosTip}"
                     views:DisabledReason.Text="{Binding FixNamesDisabledReason}" />
+            <Button Content="{x:Static app:Strings.ConvertMany_Button}" Command="{Binding ConvertManyCommand}" Margin="10,0,0,6"
+                    ToolTip="{x:Static app:Strings.ConvertMany_ButtonTip}"
+                    views:DisabledReason.Text="{Binding ConvertManyDisabledReason}" />
             <Button Content="{x:Static app:Strings.Leftovers_Button}" Command="{Binding LeftoversCommand}" Margin="10,0,0,6"
                     ToolTip="{x:Static app:Strings.Leftovers_ButtonTip}"
                     views:DisabledReason.Text="{Binding LeftoversDisabledReason}" />

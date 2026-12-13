@@ -49,6 +49,9 @@ public interface IDialogService
     /// <summary>The "Converter ZSO para ISO" window with a box per .zso; true when the user accepts (the rows kept checked are <see cref="LibraryZsoViewModel.Chosen"/>).</summary>
     bool PickLibraryZsos(LibraryZsoViewModel vm);
 
+    /// <summary>The "Converter vários jogos" window with a box per game of the stick; true when the user accepts (<see cref="ConvertManyViewModel.Chosen"/>).</summary>
+    bool PickConversions(ConvertManyViewModel vm);
+
     /// <summary>The "Conferir cópia" window: modal, returns when the user closes it (closing it while it runs cancels the calculation).</summary>
     void ShowHash(HashViewModel vm);
 

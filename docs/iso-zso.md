@@ -22,6 +22,18 @@ Aba **Jogos**, depois de escolher o pendrive.
    ZSO e ZSO vira ISO. O arquivo novo só aparece no fim, e o original só é apagado depois que o novo foi gravado e
    conferido. Cancelar, pendrive cheio ou arquivo em uso deixam o original intacto.
 
+### Converter vários de uma vez (0.12.0)
+
+Botão **Converter vários…** no alto da tela Jogos. A janela lista os jogos inteiros de PS2 (pastas `CD` e `DVD`), todos
+desmarcados; jogos em partes (`ul.cfg`) e de PS1 não entram.
+
+- Ordem: primeiro ISO → ZSO, do menor para o maior (cada um libera espaço para o próximo); depois ZSO → ISO.
+- Espaço pedido: o maior momento da fila. Só existe um arquivo novo a mais por vez, porque o antigo sai depois de cada
+  conferência por MD5. O que um ZSO → ISO cresceu continua ocupado; o que a compressão vai liberar não é contado.
+- Motivo que não muda (nome já usado, mais de 4 GB em FAT32, arquivo ilegível) trava a linha. Falta de espaço não trava:
+  se o primeiro ISO → ZSO couber, dá para começar, e cada jogo é conferido de novo na sua vez.
+- A janela é a pergunta: depois de **Converter** não há outra. Cancelar para no jogo atual, sem mexer no original.
+
 ## Aviso do OPL 1.2
 
 O ZSO só abre no OPL 1.2 (versão "latest"). Na aba **Apps**, instale essa versão no pendrive. Um OPL antigo mostra

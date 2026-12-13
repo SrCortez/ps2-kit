@@ -365,4 +365,49 @@ public sealed class StickConverterTests : IDisposable
 
         Assert.Equal("de outro programa", File.ReadAllText(dest));
     }
+
+    [Fact]
+    public async Task Copying_a_zso_as_zso_asks_for_the_room_of_the_file_and_not_of_the_iso()
+    {
+        var zso = Path.Combine(_tmp, "z", "orig.zso");
+        await GameSourceTests.MakeZso(NewIso(), zso);
+        var disc = DiscInspector.Inspect(zso) with { Media = DiscMedia.DVD, SizeBytes = 4 * Gib };
+        var free = new FileInfo(zso).Length + CopyPlanner.SpareBytes;
+
+        Assert.Null(CopyPlanner.WhyCannotCopy(Target(free: free), disc, CopyMode.Zso, "Jogo"));
+        Assert.Contains("Falta espaço", CopyPlanner.WhyCannotCopy(Target(free: free - 1), disc, CopyMode.Zso, "Jogo"));
+        Assert.Contains("Falta espaço", CopyPlanner.WhyCannotCopy(Target(free: free), disc, CopyMode.WholeIso, "Jogo"));
+    }
+
+    [Fact]
+    public void Fragmented_zso_has_its_own_warning()
+    {
+        Assert.Equal(GameCopier.ZsoFragmentedWarning, GameCopier.FragmentedWarningFor(@"E:\DVD\Jogo.ZSO"));
+        Assert.Equal(GameCopier.FragmentedWarning, GameCopier.FragmentedWarningFor(@"E:\DVD\Jogo.iso"));
+        Assert.DoesNotContain("OPL antigo", GameCopier.ZsoFragmentedWarning);
+    }
+
+    [Fact]
+    public async Task Plan_tells_direction_size_and_lack_of_space_apart_from_a_refusal()
+    {
+        var iso = NewIso();
+        var isoBytes = new FileInfo(iso).Length;
+        var onStick = Path.Combine(Drive, "DVD", $"{Code}.Jogo.zso");
+        await GameSourceTests.MakeZso(iso, onStick);
+        var game = Installed(onStick);
+
+        var plan = StickConverter.Plan(Target(), game);
+        Assert.False(plan.ToZso);
+        Assert.Equal(isoBytes, plan.IsoBytes);
+        Assert.Null(plan.Problem);
+        Assert.Null(plan.NoSpace);
+
+        var full = StickConverter.Plan(Target(free: 10), game);
+        Assert.Null(full.Problem);
+        Assert.Contains("Falta espaço", full.NoSpace);
+        Assert.Equal(full.NoSpace, StickConverter.WhyCannotConvert(Target(free: 10), game));
+
+        File.WriteAllText(Path.ChangeExtension(onStick, ".iso"), "x");
+        Assert.Contains("Já existe", StickConverter.Plan(Target(free: 10), game).Problem);
+    }
 }

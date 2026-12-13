@@ -4,7 +4,8 @@ using PS2Kit.Core.Ps1;
 namespace PS2Kit.Core.Games;
 
 /// <summary>Where the data track of a .bin/.cue lives. <see cref="Length"/> counts bytes of the .bin from <see cref="Offset"/>.</summary>
-public sealed record BinCueImage(string BinPath, long Offset, long Length, bool Raw2352, bool HasAudio);
+/// <param name="Problem">Why the image cannot be used although it opens (cut short, or music tracks without the .cue), in pt-BR; else null.</param>
+public sealed record BinCueImage(string BinPath, long Offset, long Length, bool Raw2352, bool HasAudio, string? Problem = null);
 
 /// <summary>Finds and opens the data track of a PS2 .bin/.cue as a plain 2048-byte-sector ISO stream.</summary>
 public static class BinCueSource
@@ -12,6 +13,12 @@ public static class BinCueSource
     private const int RawSize = 2352;
     private const int UserSize = 2048;
     private const int BufferSize = 4 * 1024 * 1024;
+    public const string CutBinMessage =
+        "O arquivo .bin está incompleto: falta o final dele. Copie o .bin de novo da origem (ou refaça a imagem do disco) e tente outra vez.";
+
+    public const string NeedsCueMessage =
+        "Este .bin tem trilhas de música e precisa do arquivo .cue para ser lido. Deixe o .cue na mesma pasta, com o mesmo nome, e escolha o .cue.";
+
     private static readonly byte[] SyncPattern = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0];
 
     public static BinCueImage Resolve(string path)
@@ -24,7 +31,13 @@ public static class BinCueSource
         if (sibling is not null) return FromCue(sibling);
 
         long length = new FileInfo(path).Length;
-        return new BinCueImage(path, 0, length, LooksRaw(path, 0), false);
+        bool raw = LooksRaw(path, 0);
+        // Music sectors have no sync mark: a raw .bin that does not end in a data sector holds more than the data track.
+        string? problem = !raw ? null
+            : !LooksRaw(path, (length / RawSize - 1) * RawSize) ? NeedsCueMessage
+            : length % RawSize != 0 ? CutBinMessage
+            : null;
+        return new BinCueImage(path, 0, length, raw, false, problem);
     }
 
     public static Stream Open(BinCueImage image)
@@ -67,13 +80,15 @@ public static class BinCueSource
         long length = Math.Max(0, end - offset);
 
         bool raw = !plain2048 && (data.Mode.EndsWith("/2352", StringComparison.OrdinalIgnoreCase) || LooksRaw(bin, offset));
-        return new BinCueImage(bin, offset, length, raw, hasAudio);
+        // The .cue places a track beyond the end of the file, or the last sector is not whole: the .bin was cut short.
+        bool cut = offset >= fileLength || (next is not null && next.Index0Sectors * sector > fileLength) || length % sector != 0;
+        return new BinCueImage(bin, offset, length, raw, hasAudio, cut ? CutBinMessage : null);
     }
 
     private static bool LooksRaw(string binPath, long offset)
     {
         using var f = new FileStream(binPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (f.Length < offset + SyncPattern.Length) return false;
+        if (offset < 0 || f.Length < offset + SyncPattern.Length) return false;
         f.Position = offset;
         Span<byte> head = stackalloc byte[12];
         f.ReadExactly(head);

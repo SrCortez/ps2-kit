@@ -21,6 +21,13 @@ public static class DiscInspector
         // A .zso can also fail while it is read (a damaged block), not only when it is opened.
         try { return InspectCore(isoPath); }
         catch (InvalidZsoException e) { throw new InvalidIsoException(e.Message); }
+        catch (Exception e) when (e is InvalidIsoException or InvalidDataException or EndOfStreamException
+                                  && GameSource.KindOf(isoPath) == SourceKind.BinCue)
+        {
+            // The image could not be read through: when the .bin itself shows why, that is what the user needs to know.
+            if (BinCueSource.Resolve(isoPath).Problem is { } problem) throw new InvalidIsoException(problem);
+            throw;
+        }
     }
 
     private static DiscInfo InspectCore(string isoPath)
@@ -47,9 +54,11 @@ public static class DiscInspector
         }
 
         var kind = GameSource.KindOf(isoPath);
+        var image = kind == SourceKind.BinCue ? BinCueSource.Resolve(isoPath) : null;
+        // Only now: for a PS1 game, "it is PS1" (above) helps more than what is wrong with its .bin.
+        if (image?.Problem is { } unusable) throw new InvalidIsoException(unusable);
         return new DiscInfo(code.Value, size <= CdMaxBytes ? DiscMedia.CD : DiscMedia.DVD, size,
-            reader.FileExistsByPath(path), isoPath, kind,
-            kind == SourceKind.BinCue && BinCueSource.Resolve(isoPath).HasAudio);
+            reader.FileExistsByPath(path), isoPath, kind, image?.HasAudio == true);
     }
 
     private static Stream OpenStream(string path)
