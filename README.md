@@ -35,7 +35,7 @@ O pendrive, cartão ou HD externo USB é escolhido numa caixa no topo da janela.
   - baixa as artes (capa, verso, lombada, ícone, logo, telas e fundo) e deixa trocar por outra ou por uma imagem sua;
   - grava como ZSO (ISO comprimida) e converte entre ISO e ZSO no pendrive;
   - cria ISO ou ZSO a partir do disco de um jogo de PS2, pelo leitor de CD/DVD do computador;
-  - configura cada jogo para o OPL, cria cartões de memória virtuais (VMC) e edita os cheats;
+  - configura cada jogo para o OPL, cria cartões de memória virtuais (VMC), edita os cheats e procura o de tela larga (16:9);
   - põe jogos de PS1 para abrir pelo POPStarter (`.cue` com `.bin`, `.zip` ou `.vcd`).
 - **Apps**: instala e atualiza no pendrive o OPL, o wLaunchELF e o Cheat Device, baixados da fonte de cada um, e mostra
   a versão que está no pendrive e a que está disponível.
@@ -122,7 +122,8 @@ fazer; nada de terceiro embutido (só baixado na hora, da fonte registrada); nen
 - **Licença do PS2 Kit:** [GPL versão 3](LICENSE). É software livre: você pode usar, estudar, modificar e redistribuir;
   quem redistribuir uma versão modificada tem de manter a mesma licença e oferecer o código-fonte. O programa é
   oferecido sem garantia. Copyright (C) 2026 SrCortez.
-- **Baixados na hora, nunca embutidos:** Open PS2 Loader, wLaunchELF, Cheat Device, POPStarter e os arquivos de que ele
+- **Baixados na hora, nunca embutidos:** os cheats de tela larga da comunidade
+  ([OPL-Widescreen-Cheats](https://github.com/PS2-Widescreen/OPL-Widescreen-Cheats)), Open PS2 Loader, wLaunchELF, Cheat Device, POPStarter e os arquivos de que ele
   precisa, as bases de artes e a lista de nomes dos jogos. Cada um é do seu autor; a seção **Sobre** do programa mostra
   o dono e a licença de cada fonte.
 - **Dentro do programa:** .NET e WPF (Microsoft), CommunityToolkit.Mvvm, SharpCompress, System.Management e a

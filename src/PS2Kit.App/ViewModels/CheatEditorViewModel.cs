@@ -2,7 +2,6 @@ using PS2Kit.App.Errors;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PS2Kit.Core.GameConfig;
@@ -11,8 +10,11 @@ using PS2Kit.Core.Games;
 namespace PS2Kit.App.ViewModels;
 
 /// <summary>One cheat of the editor: its name and its codes as text, one code per line.</summary>
-public sealed partial class CheatItem(string name, string codesText) : ObservableObject
+/// <param name="body">The lines of the file with their comments (see <see cref="Cheat.Body"/>), carried along so saving keeps them.</param>
+public sealed partial class CheatItem(string name, string codesText, IReadOnlyList<string>? body = null) : ObservableObject
 {
+    public IReadOnlyList<string>? Body { get; } = body;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Display))]
     public partial string Name { get; set; } = name;
@@ -35,17 +37,27 @@ public sealed partial class CheatEditorViewModel : ObservableObject
     private readonly Func<string?> _pickFile;
     private readonly Func<string, string?> _readFile;
     private readonly Func<string, bool> _confirm;
+    private readonly Func<CancellationToken, Task<WideCheatAnswer>>? _findWide;
+    private readonly string _wideSource;
+    private readonly bool _cheatsStartAlone;
 
     /// <param name="title">The game's name.</param>
     /// <param name="pickFile">The "open file" window; the chosen path or null.</param>
     /// <param name="readFile">Reads the chosen file as text; throws <see cref="InvalidDataException"/> (message ready to show) or an IO error.</param>
     /// <param name="confirm">The Yes/No question "replace the list or add to it?"; Yes replaces.</param>
+    /// <param name="findWide">Looks for the widescreen cheat of this game; null hides the button.</param>
+    /// <param name="wideSource">Where it comes from, shown with the cheat.</param>
+    /// <param name="cheatsStartAlone">The game turns every cheat on by itself, without asking on the PS2.</param>
     public CheatEditorViewModel(string title, GameCode code, CheatParse current, Func<string?> pickFile,
-        Func<string, string?> readFile, Func<string, bool>? confirm = null)
+        Func<string, string?> readFile, Func<string, bool>? confirm = null,
+        Func<CancellationToken, Task<WideCheatAnswer>>? findWide = null, string wideSource = "", bool cheatsStartAlone = false)
     {
         _pickFile = pickFile;
         _readFile = readFile;
         _confirm = confirm ?? (_ => false);
+        _findWide = findWide;
+        _wideSource = wideSource;
+        _cheatsStartAlone = cheatsStartAlone;
         WindowTitle = string.Format(Format.PtBr, Strings.Cheats_Title, title, code.Value);
         foreach (var c in current.Cheats) Items.Add(ToItem(c));
         Items.CollectionChanged += OnItemsChanged;
@@ -89,9 +101,9 @@ public sealed partial class CheatEditorViewModel : ObservableObject
 
     /// <summary>What the window currently says, as cheats to write: names trimmed, valid codes normalized to <c>XXXXXXXX YYYYYYYY</c>.</summary>
     public IReadOnlyList<Cheat> Result =>
-        [.. Items.Select(i => new Cheat(i.Name.Trim(), [.. CodeLines(i.CodesText).Select(NormalizeCode)]))];
+        [.. Items.Select(i => new Cheat(i.Name.Trim(), [.. CodeLines(i.CodesText).Select(NormalizeCode)], i.Body))];
 
-    private static CheatItem ToItem(Cheat c) => new(c.Name, string.Join("\r\n", c.Codes));
+    private static CheatItem ToItem(Cheat c) => new(c.Name, string.Join("\r\n", c.Codes), c.Body);
 
     private static IEnumerable<string> CodeLines(string text) =>
         text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
@@ -175,7 +187,7 @@ public sealed partial class CheatEditorViewModel : ObservableObject
     [RelayCommand]
     private void PasteText(string? text)
     {
-        if (!Apply(CheatFile.Parse(text ?? ""))) return;
+        if (!Apply(ParseAskingToSplit(text ?? ""))) return;
         PasteBox = "";
         IsPasteOpen = false;
     }
@@ -194,7 +206,14 @@ public sealed partial class CheatEditorViewModel : ObservableObject
         catch (InvalidDataException e) { Notice = ErrorReporter.DoText(e); return; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Notice = Strings.Cheats_ReadFailed; return; }
         if (text is null) { Notice = Strings.Cheats_ReadFailed; return; }
-        Apply(CheatFile.Parse(text));
+        Apply(ParseAskingToSplit(text));
+    }
+
+    /// <summary>Widescreen codes kept inside the Mastercode could never be switched off on the PS2: offers to put them apart.</summary>
+    private CheatParse ParseAskingToSplit(string text)
+    {
+        var parsed = CheatFile.Parse(text);
+        return WideCheatFile.HasGluedMaster(text, parsed) && _confirm(Strings.Wide_AskSplit) ? WideCheatFile.SplitMaster(parsed) : parsed;
     }
 
     /// <summary>True when something was added. A non-empty list is asked about: Sim replaces it, Não adds the new cheats at the end.</summary>
@@ -223,14 +242,12 @@ public sealed partial class CheatEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Reads a cheat file as UTF-8 (a BOM is dropped). Throws <see cref="InvalidDataException"/> with a message ready to show
+    /// Reads a cheat file (see <see cref="CheatFile.Decode"/>). Throws <see cref="InvalidDataException"/> with a message ready to show
     /// when it is over <see cref="MaxImportBytes"/>; IO errors are left to the caller.
     /// </summary>
     public static string ReadCheatFile(string path)
     {
         if (new FileInfo(path).Length > MaxImportBytes) throw new InvalidDataException(Strings.Cheats_FileTooBig);
-        var bytes = File.ReadAllBytes(path);
-        var start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        return Encoding.UTF8.GetString(bytes, start, bytes.Length - start);
+        return CheatFile.Decode(File.ReadAllBytes(path));
     }
 }

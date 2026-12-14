@@ -15,10 +15,11 @@ namespace PS2Kit.App.Services;
 /// <summary>Real backend. The title list is the program's one <see cref="SharedTitles"/>, loaded on first use (from the cache, or downloaded).</summary>
 /// <param name="libraryFolder">The library folder of the settings (read at each use, so a change is seen); null without one.</param>
 /// <param name="loadLibrary">Reads the library folder (the index shared with the update screen); needed only to compare copies.</param>
+/// <param name="wide">Downloads widescreen cheats; null or switched off: the cheat window has no such button.</param>
 public sealed class GamesBackend(SharedTitles titles, ArtCatalog catalog, ArtCatalog ps1Catalog, ArtInstaller installer,
     Func<string?>? libraryFolder = null,
     Func<string, CancellationToken, Task<IReadOnlyList<LibraryGame>>>? loadLibrary = null,
-    GameConfigStore? configStore = null, VmcStore? vmcStore = null) : IGamesBackend
+    GameConfigStore? configStore = null, VmcStore? vmcStore = null, WideCheatClient? wide = null) : IGamesBackend
 {
     private readonly VmcStore _vmcs = vmcStore ?? new VmcStore(FragmentationChecker.CountExtents);
     private readonly GameConfigStore _config = configStore ?? new GameConfigStore(vmcStore ?? new VmcStore(FragmentationChecker.CountExtents));
@@ -128,6 +129,14 @@ public sealed class GamesBackend(SharedTitles titles, ArtCatalog catalog, ArtCat
 
     public void SaveCheats(string root, GameCode code, string title, IReadOnlyList<Cheat> cheats) =>
         _config.SaveCheats(root, code, title, cheats);
+
+    public bool HasWideCheats => wide is { Enabled: true };
+
+    public string WideCheatSource => wide?.SourceName ?? "";
+
+    public Task<WideCheatAnswer> FindWideCheatAsync(InstalledGame game, CancellationToken ct) =>
+        wide is null || game.Code is not { } code ? throw new InvalidOperationException("Sem fonte de cheats de tela larga.")
+            : wide.FindAsync(code, () => BootElf.Of(game, ct), ct);
 
     public IReadOnlyList<GameCode> FindOldConfigs(string root) => _config.FindOld(root);
 

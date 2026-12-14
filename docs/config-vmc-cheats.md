@@ -84,10 +84,12 @@ As cheats ficam em `CHT\<CÓDIGO>.cht`. Na janela, à esquerda a lista; à direi
 - **Mastercode:** uma cheat chamada "Mastercode", "Master Code" ou "Enable Code (Must Be On)" é o código que fica sempre
   ligado. O PS2 Kit grava a Mastercode **primeiro** no arquivo, onde o OPL espera.
 - **Colar texto…** abre uma caixa embaixo da lista: cole o texto (o nome da cheat numa linha e os códigos nas linhas de
-  baixo) e clique em **Usar este texto**. **Importar arquivo…** faz o mesmo com um arquivo `.cht` ou `.txt` (até 1 MB).
+  baixo) e clique em **Usar este texto**. **Importar arquivo…** faz o mesmo com um arquivo `.cht`, `.txt` ou `.bak` (até 1 MB).
   Se a lista já tem cheats, o programa pergunta: **Sim** troca a lista pelas novas; **Não** junta as novas ao fim.
   Linhas que não viraram cheat (um nome sem código embaixo, por exemplo) são contadas: "N linhas não viraram cheat."
-- Comentários com `#` ou `//` são cortados, como no OPL.
+- Comentários com `#` ou `//` não aparecem na janela, mas os que vêm num arquivo ficam guardados e são gravados de volta: é
+  neles que está o crédito de quem fez o cheat. Comentário escrito acima do nome acompanha aquela cheat.
+- Ao trocar ou apagar um `.cht`, o anterior fica em `CHT\<CÓDIGO>.cht.bak` (só o último). Para voltar, **Importar arquivo…**.
 - Mais de 255 linhas de código no total **não bloqueia** o Salvar: o limite de 255 do OPL vale para os códigos ligados, e no modo
   "Escolher no PS2" o arquivo pode ter mais. O editor só avisa: "Este arquivo tem mais de 255 linhas de código. No PS2, use
   \"Escolher no PS2\" e ligue só parte das cheats."
@@ -98,6 +100,30 @@ As cheats ficam em `CHT\<CÓDIGO>.cht`. Na janela, à esquerda a lista; à direi
 - Ao salvar uma lista com cheats, se o jogo ainda não está com as cheats ligadas, o programa pergunta **"Ligar as cheats
   deste jogo no OPL?"**. Com Sim, liga no modo "Escolher no PS2" e não mexe no resto da configuração.
 - **Lista vazia** com arquivo já existente: pergunta antes de apagar o `.cht`.
+
+### Procurar cheat de tela larga
+
+Busca o cheat que abre aquele jogo em 16:9 e mostra uma prévia. Nada entra na lista antes de **Juntar à lista**, e nada é
+gravado no pendrive antes de **Salvar**.
+
+- **De onde vem:** da coleção da comunidade [OPL-Widescreen-Cheats](https://github.com/PS2-Widescreen/OPL-Widescreen-Cheats), um arquivo por
+  vez, só quando a pessoa clica. Quem cuida dela autorizou o uso em 14/12/2026
+  (<https://github.com/PS2-Widescreen/OPL-Widescreen-Cheats/issues/91>). Nenhum cheat vai dentro do programa.
+- **Para desligar no PS2:** nos arquivos da coleção a tela larga vem dentro da Mastercode, que o OPL deixa sempre ligada. O PS2 Kit
+  separa em "Mastercode" e "Tela larga (16:9)". Colar ou importar um arquivo assim também oferece separar.
+- **Mastercode:** se a lista já tem um código principal, ele continua sendo usado. Se ele estiver numa cheat com outro nome, a
+  prévia avisa para ligar as duas no PS2.
+- **Edição do jogo:** muitos arquivos dizem para qual programa foram feitos (um número chamado CRC). O PS2 Kit calcula o
+  do jogo no pendrive e diz se é a mesma edição, se é outra, ou que não deu para conferir. Também avisa quando a Mastercode não
+  combina com o programa do jogo.
+- **O que fica de fora:** partes que o autor separou com um título próprio e que mudam outras coisas (vida, dinheiro, 480p); a
+  prévia diz quais. Ajustes que o autor misturou aos códigos de tela larga, sem título, entram junto.
+- **Sem internet:** usa a última cópia baixada, com a data, se houver. O arquivo baixado vale por 24 horas.
+- **Se travar:** desligue as cheats em Configurar… ou apague a "Tela larga (16:9)" da lista.
+
+**Nada disso foi conferido num PS2.** Conferido no computador em 14/12/2026: os 3.611 arquivos da coleção passaram pela leitura
+(um não tem cheat de tela larga utilizável) e a busca foi feita com 5 jogos reais. Há relatos, na própria coleção, de arquivos que travam ou
+dão tela preta.
 
 ## Configurações antigas
 
@@ -111,7 +137,7 @@ o OPL novo não usa são limpos. Ao salvar um jogo pela janela Configurar, a con
 - **Jogos de PS1:** o OPL não tem configuração nem cheats para eles; o formato do POPStarter não foi conferido.
 - **CFG-DEV:** essa pasta não existe no OPL (é coisa do OPL Manager).
 - **Configuração geral** (`conf_game.cfg`): o programa só mexe nas configurações **por jogo**.
-- **Baixar cheats da internet** (não há base com licença conferida) e **decifrar** CodeBreaker ou Action Replay.
+- **Baixar outros cheats da internet** (só os de tela larga) e **decifrar** CodeBreaker ou Action Replay.
 
 ## Testes no PS2 (ainda por fazer)
 

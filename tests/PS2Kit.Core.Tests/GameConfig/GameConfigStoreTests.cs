@@ -128,6 +128,58 @@ public sealed class GameConfigStoreTests : IDisposable
         Assert.False(File.Exists(Cht));
     }
 
+    private static List<Cheat> OneCheat(string code) => [new("Vida", [code])];
+
+    [Fact]
+    public void Saving_or_deleting_keeps_the_previous_file()
+    {
+        _store.SaveCheats(_root, Code, "Game", OneCheat("1234ABCD 00000001"));
+        Assert.False(File.Exists(Cht + ".bak")); // nothing was there before
+        var first = File.ReadAllBytes(Cht);
+
+        _store.SaveCheats(_root, Code, "Game", OneCheat("1234ABCD 00000002"));
+        Assert.Equal(first, File.ReadAllBytes(Cht + ".bak"));
+        var second = File.ReadAllBytes(Cht);
+
+        _store.SaveCheats(_root, Code, "Game", OneCheat("1234ABCD 00000002")); // the same again: the copy stays
+        Assert.Equal(first, File.ReadAllBytes(Cht + ".bak"));
+
+        _store.SaveCheats(_root, Code, "Game", []);
+        Assert.False(File.Exists(Cht));
+        Assert.Equal(second, File.ReadAllBytes(Cht + ".bak"));
+        Assert.Empty(Directory.GetFiles(_tmp, "*.part", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void When_the_copy_fails_nothing_changes()
+    {
+        _store.SaveCheats(_root, Code, "Game", OneCheat("1234ABCD 00000001"));
+        var first = File.ReadAllBytes(Cht);
+        Directory.CreateDirectory(Cht + ".bak");
+        foreach (var list in new[] { OneCheat("1234ABCD 00000002"), [] })
+        {
+            var e = Assert.Throws<StickEditException>(() => _store.SaveCheats(_root, Code, "Game", list));
+            Assert.Equal(GameConfigStore.BackupFailedText, e.Message);
+            Assert.Equal(first, File.ReadAllBytes(Cht));
+        }
+        Assert.Empty(Directory.GetFiles(_tmp, "*.part", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Comments_of_the_user_file_survive_an_edit_and_go_away_with_the_codes()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Cht)!);
+        File.WriteAllText(Cht, "Vida\n// by Fulano\n1234ABCD 00000001 // energia\n");
+        var c = _store.LoadCheats(_root, Code).Cheats.Single();
+
+        _store.SaveCheats(_root, Code, "Game", [c with { Codes = [.. c.Codes, "1234ABCD 00000009"] }]);
+        var text = File.ReadAllText(Cht);
+        Assert.Contains("Vida\r\n// by Fulano\r\n1234ABCD 00000001 // energia\r\n1234ABCD 00000009\r\n", text);
+
+        _store.SaveCheats(_root, Code, "Game", [c with { Codes = ["55555555 00000001"] }]);
+        Assert.DoesNotContain("Fulano", File.ReadAllText(Cht));
+    }
+
     [Fact]
     public void Cheats_problem_is_refused_without_writing()
     {

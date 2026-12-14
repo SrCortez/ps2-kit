@@ -745,7 +745,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Cheats_FileTooBig" xml:space="preserve"><value>Esse arquivo é grande demais para ser de cheats (mais de 1 MB). Escolha um arquivo .cht ou .txt de cheats.</value></data>
   <data name="Cheats_ReadFailed" xml:space="preserve"><value>Não consegui ler esse arquivo. Confira se ele existe e tente de novo.</value></data>
   <data name="Cheats_PickTitle" xml:space="preserve"><value>Escolha o arquivo de cheats</value></data>
-  <data name="Cheats_PickFilter" xml:space="preserve"><value>Cheats (*.cht;*.txt)|*.cht;*.txt</value></data>
+  <data name="Cheats_PickFilter" xml:space="preserve"><value>Cheats (*.cht;*.txt;*.bak)|*.cht;*.txt;*.bak</value></data>
   <data name="Cheats_AskEnable" xml:space="preserve"><value>Ligar as cheats deste jogo no OPL?</value></data>
   <data name="Cheats_AskDelete" xml:space="preserve"><value>A lista está vazia. Apagar o arquivo de cheats deste jogo do pendrive?</value></data>
   <data name="Cheats_Saved" xml:space="preserve"><value>Cheats gravadas.</value></data>
@@ -762,6 +762,42 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="OldCfg_AskEnd" xml:space="preserve"><value>Atualizar agora?</value></data>
   <data name="OldCfg_DoneOne" xml:space="preserve"><value>1 configuração atualizada.</value></data>
   <data name="OldCfg_DoneMany" xml:space="preserve"><value>{0} configurações atualizadas.</value></data>
+  <data name="Wide_Button" xml:space="preserve"><value>Procurar cheat de tela larga</value></data>
+  <data name="Wide_ButtonTip" xml:space="preserve"><value>Procura na internet uma cheat que abre este jogo em 16:9 e mostra antes de juntar à sua lista</value></data>
+  <data name="Wide_Searching" xml:space="preserve"><value>Procurando a cheat de tela larga…</value></data>
+  <data name="Wide_Stop" xml:space="preserve"><value>Parar</value></data>
+  <data name="Wide_Title" xml:space="preserve"><value>Cheat de tela larga encontrada</value></data>
+  <data name="Wide_WillAdd" xml:space="preserve"><value>Vai entrar na lista: {0}.</value></data>
+  <data name="Wide_WillAddMasterToo" xml:space="preserve"><value>Entra também a Mastercode, de que o OPL precisa para usar cheats.</value></data>
+  <data name="Wide_WillAddMasterOnly" xml:space="preserve"><value>Os códigos de tela larga já estão na sua lista. Vai entrar só a Mastercode, de que o OPL precisa para usar cheats.</value></data>
+  <data name="Wide_HookIn" xml:space="preserve"><value>No PS2, ligue também a cheat "{0}": é nela que está o código principal, e sem ele a tela larga não funciona.</value></data>
+  <data name="Wide_KeepsMaster" xml:space="preserve"><value>A sua Mastercode continua sendo usada.</value></data>
+  <data name="Wide_ItemOne" xml:space="preserve"><value>{0}, com 1 código</value></data>
+  <data name="Wide_ItemMany" xml:space="preserve"><value>{0}, com {1} códigos</value></data>
+  <data name="Wide_ListStays" xml:space="preserve"><value>Suas cheats continuam como estão.</value></data>
+  <data name="Wide_SameDisc" xml:space="preserve"><value>Esta cheat foi feita para a mesma edição do jogo que está no pendrive.</value></data>
+  <data name="Wide_OtherDisc" xml:space="preserve"><value>Atenção: esta cheat foi feita para outra edição deste jogo e pode não funcionar ou travar. Se não quiser arriscar, clique em Não usar.</value></data>
+  <data name="Wide_UnknownDisc" xml:space="preserve"><value>Não deu para conferir se esta cheat é da mesma edição do seu jogo. Teste no PS2 e desligue se der problema.</value></data>
+  <data name="Wide_HookMissing" xml:space="preserve"><value>Atenção: a Mastercode desta cheat não combina com o programa do jogo, e a cheat pode não fazer efeito.</value></data>
+  <data name="Wide_Risk" xml:space="preserve"><value>Uma cheat pode travar o jogo ou deixar a tela preta. Se acontecer, desligue as cheats em Configurar… ou apague esta da lista.</value></data>
+  <data name="Wide_LeftOut" xml:space="preserve"><value>Ficou de fora, porque muda outras coisas do jogo: {0}.</value></data>
+  <data name="Wide_StartsAlone" xml:space="preserve"><value>Neste jogo as cheats ligam sozinhas. Para escolher no PS2, mude em Configurar…</value></data>
+  <data name="Wide_Authors" xml:space="preserve"><value>Autoria, como está no arquivo: {0}</value></data>
+  <data name="Wide_Source" xml:space="preserve"><value>Feita pela comunidade. Fonte: {0}</value></data>
+  <data name="Wide_OldCopy" xml:space="preserve"><value>Não consegui falar com o site agora: esta é a cópia baixada em {0}.</value></data>
+  <data name="Wide_Use" xml:space="preserve"><value>Juntar à lista</value></data>
+  <data name="Wide_Drop" xml:space="preserve"><value>Não usar</value></data>
+  <data name="Wide_Added" xml:space="preserve"><value>Cheat de tela larga na lista. Clique em Salvar para gravar no pendrive.</value></data>
+  <data name="Wide_NotInBase" xml:space="preserve"><value>Não há cheat de tela larga para este jogo na base. Nada mudou. Se você tiver um arquivo .cht, use Importar arquivo…</value></data>
+  <data name="Wide_Offline" xml:space="preserve"><value>Não consegui acessar a internet para procurar. Confira a conexão e tente de novo. Nada mudou.</value></data>
+  <data name="Wide_Refused" xml:space="preserve"><value>O site das cheats não respondeu agora. Espere alguns minutos e tente de novo. Nada mudou.</value></data>
+  <data name="Wide_NotACheat" xml:space="preserve"><value>O que veio da internet não é um arquivo de cheats que dê para usar. Abra o navegador para ver se a sua rede pede login e tente de novo. Nada mudou.</value></data>
+  <data name="Wide_AlreadyThere" xml:space="preserve"><value>A sua lista já tem os códigos desta cheat de tela larga. Nada mudou.</value></data>
+  <data name="Wide_AlreadyInMaster" xml:space="preserve"><value>A sua lista já tem estes códigos, mas dentro da Mastercode, que fica sempre ligada. Para poder desligar, apague a Mastercode da lista e procure de novo.</value></data>
+  <data name="Wide_TooMany" xml:space="preserve"><value>Com esta cheat a lista passaria de 250, o máximo do OPL. Apague algumas e tente de novo. Nada mudou.</value></data>
+  <data name="Wide_Stopped" xml:space="preserve"><value>Busca interrompida. Nada mudou.</value></data>
+  <data name="Wide_Failed" xml:space="preserve"><value>A busca da cheat de tela larga não terminou. Tente de novo. Nada mudou.</value></data>
+  <data name="Wide_AskSplit" xml:space="preserve"><value>Neste arquivo os códigos de tela larga estão dentro da Mastercode, que fica sempre ligada. Separar numa cheat própria, que dá para desligar no PS2?</value></data>
   <data name="Cheats_NoCode" xml:space="preserve"><value>Este jogo não tem código; o OPL não guarda cheats para ele.</value></data>
   <data name="OldCfg_None" xml:space="preserve"><value>Nenhuma configuração precisou mudar.</value></data>
   <data name="Progress_AboutSeconds" xml:space="preserve"><value>cerca de {0} s</value></data>

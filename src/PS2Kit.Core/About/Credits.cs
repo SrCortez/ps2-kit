@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using PS2Kit.Core.Apps;
 using PS2Kit.Core.Art;
+using PS2Kit.Core.GameConfig;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Ps1;
 using PS2Kit.Core.Themes;
@@ -53,6 +54,8 @@ public static partial class Credits
             raw.Add(new CreditLine(asset.What ?? asset.Name, asset.Owner ?? "", address, asset.License ?? UnknownLicense));
         }
 
+        if (CheatCredit(CheatSourceConfig.LoadDefault()) is { } cheats) raw.Add(cheats);
+
         raw.Add(new CreditLine("Temas do OPL", "ThemeLab PS; cada tema mostra o autor dele", ThemeCatalog.Address.Host,
             "CC BY 4.0 nos temas do site; não informada nos temas de fãs"));
 
@@ -66,6 +69,11 @@ public static partial class Credits
             })
             .ToList();
     }
+
+    /// <summary>The widescreen cheat collection; null while it is switched off.</summary>
+    internal static CreditLine? CheatCredit(CheatSourceConfig config) => !config.Enabled ? null
+        : new CreditLine(config.What, config.Owner, RepositoryOf(config.WidePattern)
+            ?? throw new InvalidOperationException("cheat-sources.json: crédito sem endereço."), config.License);
 
     /// <summary>Libraries that ship inside the program.</summary>
     public static IReadOnlyList<CreditLine> Bundled() =>

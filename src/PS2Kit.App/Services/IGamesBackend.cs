@@ -97,6 +97,18 @@ public interface IGamesBackend
     /// <summary>See <see cref="GameConfigStore.SaveCheats"/>: no cheats deletes the file.</summary>
     void SaveCheats(string root, GameCode code, string title, IReadOnlyList<Cheat> cheats);
 
+    /// <summary>The collection of widescreen cheats is registered and switched on.</summary>
+    bool HasWideCheats { get; }
+
+    /// <summary>Where they come from ("github.com/owner/repo"); empty without one.</summary>
+    string WideCheatSource { get; }
+
+    /// <summary>
+    /// Looks for the widescreen cheat of one game (see <see cref="WideCheatClient.FindAsync"/>). Reads the game on the drive, to
+    /// compare its edition, and the internet; writes nothing on the drive.
+    /// </summary>
+    Task<WideCheatAnswer> FindWideCheatAsync(InstalledGame game, CancellationToken ct);
+
     /// <summary>Codes of the .cfg files written by an old OPL (see <see cref="GameConfigStore.FindOld"/>).</summary>
     IReadOnlyList<GameCode> FindOldConfigs(string root);
 

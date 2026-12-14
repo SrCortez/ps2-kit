@@ -42,11 +42,12 @@ Nada é enviado a lugar nenhum: quem publica sobe esses arquivos no site, à mã
 4. Confira que não há pasta `dados` dentro do zip e que `LEIA-ME.txt` e `LICENCAS.txt` estão ao lado do `.exe`.
 5. **Licenças ainda não conferidas.** As fontes abaixo aparecem no Sobre como "licença não conferida". Confira cada uma
    no repositório de origem antes de publicar e, se achar a licença, ponha-a no arquivo da lista
-   (`apps-sources.json`, `art-sources.json` ou `ps1-sources.json`, em `src/PS2Kit.Core`):
+   (`apps-sources.json`, `art-sources.json`, `ps1-sources.json` ou `cheat-sources.json`, em `src/PS2Kit.Core`):
    - **POPStarter** (ConzZah, fãs do POPStarter): `github.com/ConzZah/POPSicle`;
    - **usbd.irx e usbhdfsd.irx** (PS2SDK/ps2dev, espelho de IceWeedo): `github.com/IceWeedo/PS2BBL-OpenTuna-Update-Pack`;
    - **Artes de PS2 e de PS1 e base de nomes** (Luden02): `github.com/Luden02/psx-ps2-opl-art-database`;
    - **Capa de reserva de PS2** (xlenore): `github.com/xlenore/ps2-covers`;
+   - **Cheats de tela larga**: sem licença declarada, uso autorizado em 14/12/2026; veja se a coleção passou a ter licença;
    - **wLaunchELF** aparece como "sem licença declarada" (`github.com/ps2homebrew/wLaunchELF`): confirme se continua assim.
 
    A lista exata do que o programa mostra sai de `Credits.Downloaded()`: se mudar uma fonte, esta lista muda sozinha.

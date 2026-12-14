@@ -19,6 +19,8 @@ public sealed class GameConfigStore(VmcStore vmcs)
     private const string ReadFailedText = "Não consegui ler a configuração deste jogo. Clique em Atualizar e tente de novo.";
     private const string WriteFailedText = "Não deu para gravar no pendrive. Confira se ele está conectado e sem proteção contra gravação e tente de novo.";
 
+    internal const string BackupFailedText = "Não consegui guardar a cópia das cheats antigas, então não mudei nada. Confira se o pendrive tem espaço e não está travado para escrita.";
+
     public GameConfigData Load(string root, GameCode code)
     {
         var cfg = LoadFile(root, code);
@@ -66,9 +68,7 @@ public sealed class GameConfigStore(VmcStore vmcs)
         try
         {
             if (!File.Exists(path)) return new CheatParse([], 0);
-            var bytes = File.ReadAllBytes(path);
-            var start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-            return CheatFile.Parse(Encoding.UTF8.GetString(bytes, start, bytes.Length - start));
+            return CheatFile.Parse(CheatFile.Decode(File.ReadAllBytes(path)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -76,6 +76,10 @@ public sealed class GameConfigStore(VmcStore vmcs)
         }
     }
 
+    /// <summary>
+    /// Writes the cheats (none: deletes the file). What was there before stays in <c>CHT/&lt;code&gt;.cht.bak</c>; when that
+    /// copy cannot be written, nothing changes.
+    /// </summary>
     public void SaveCheats(string root, GameCode code, string title, IReadOnlyList<Cheat> cheats)
     {
         var path = ChtPath(root, code);
@@ -84,8 +88,15 @@ public sealed class GameConfigStore(VmcStore vmcs)
         if (problem is not null) throw new StickEditException(problem);
         try
         {
-            if (cheats.Count == 0) DeleteFile(path);
-            else WriteAtomic(path, CheatFile.ToBytes(title, code.Value, cheats));
+            var bytes = cheats.Count == 0 ? null : CheatFile.ToBytes(title, code.Value, cheats);
+            if (File.Exists(path))
+            {
+                var old = File.ReadAllBytes(path);
+                if (bytes is not null && old.AsSpan().SequenceEqual(bytes)) return;
+                KeepCopy(path, old);
+            }
+            if (bytes is null) DeleteFile(path);
+            else WriteAtomic(path, bytes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -161,6 +172,15 @@ public sealed class GameConfigStore(VmcStore vmcs)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
             throw new StickEditException(StickGameEdits.StickMissingText);
+    }
+
+    private static void KeepCopy(string path, byte[] old)
+    {
+        try { WriteAtomic(path + ".bak", old); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new StickEditException(BackupFailedText);
+        }
     }
 
     private static void DeleteFile(string path)

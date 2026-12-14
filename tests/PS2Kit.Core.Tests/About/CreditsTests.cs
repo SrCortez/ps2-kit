@@ -1,6 +1,7 @@
 using PS2Kit.Core.About;
 using PS2Kit.Core.Apps;
 using PS2Kit.Core.Art;
+using PS2Kit.Core.GameConfig;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Ps1;
 
@@ -17,6 +18,7 @@ public class CreditsTests
         urls.Add(art.FullSetPattern);
         urls.Add(art.FrontFallbackPattern);
         urls.Add(art.Ps1FullSetPattern!);
+        if (CheatSourceConfig.LoadDefault() is { Enabled: true } cheats) urls.Add(cheats.WidePattern);
         urls.AddRange(Ps1AssetConfig.LoadDefault().Assets.Select(a => a.Url));
 
         var credited = Credits.Downloaded().Select(l => l.Address).ToHashSet(StringComparer.OrdinalIgnoreCase);

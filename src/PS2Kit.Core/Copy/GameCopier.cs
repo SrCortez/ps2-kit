@@ -221,7 +221,7 @@ public sealed partial class GameCopier
     [GeneratedRegex(@"^.+\.cfg\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CfgPartName();
 
-    [GeneratedRegex(@"^.+\.cht\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^.+\.cht(\.bak)?\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ChtPartName();
 
     [GeneratedRegex(@"^XX\..+\.ELF_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\.(png|jpg)\.part$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

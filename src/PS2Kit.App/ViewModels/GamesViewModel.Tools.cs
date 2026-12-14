@@ -282,10 +282,22 @@ public sealed partial class GamesViewModel
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetStatus(ErrorReporter.Banner(e, Strings.Config_LoadFailed), isError: true); return; }
         if (!SameRoot(Target, t) || !CanCheats()) return; // things changed while it read
 
+        Task<WideCheatAnswer>? search = null;
         var vm = new CheatEditorViewModel(row.Title, code, current,
             () => _dialogs.PickFile(Strings.Cheats_PickTitle, Strings.Cheats_PickFilter),
-            CheatEditorViewModel.ReadCheatFile, _dialogs.Confirm);
-        if (!_dialogs.ShowCheatEditor(vm)) return;
+            CheatEditorViewModel.ReadCheatFile, _dialogs.Confirm,
+            _backend.HasWideCheats ? ct => search = UseDriveAsync(() => _backend.FindWideCheatAsync(row.Model, ct)) : null,
+            _backend.WideCheatSource, data.Settings is { Cheats: Choice3.On, CheatsChoose: false });
+        bool save;
+        try { save = _dialogs.ShowCheatEditor(vm); }
+        finally { vm.Release(); }
+        if (!save) return;
+        if (search is not null)
+        {
+            // Still letting go of the drive: without this wait, Salvar would be refused as "busy". Its result is nobody's anymore.
+            try { await search; }
+            catch (Exception) { }
+        }
         if (!SameRoot(Target, t)) return; // the drive changed while the window was open
         if (!CanCheats()) { SetStatus(BusyMessage, isError: true); return; }
 

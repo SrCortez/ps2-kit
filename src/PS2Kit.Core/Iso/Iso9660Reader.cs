@@ -102,7 +102,9 @@ public sealed class Iso9660Reader : IDisposable
     }
 
     /// <summary>Reads a file by a backslash-separated path from the root, e.g. <c>GAME\SLUS_203.12</c>.</summary>
-    public byte[]? ReadFileByPath(string path) => FindByPath(path) is { } file ? ReadExtent(file) : null;
+    /// <param name="maxBytes">Same ceiling as in <see cref="ReadRootFile"/>.</param>
+    public byte[]? ReadFileByPath(string path, int maxBytes = MaxFileBytes) =>
+        FindByPath(path) is { } file ? ReadExtent(file, maxBytes) : null;
 
     /// <summary>True when the file exists (same path rules as <see cref="ReadFileByPath"/>), without reading its data.</summary>
     public bool FileExistsByPath(string path) => FindByPath(path) is not null;

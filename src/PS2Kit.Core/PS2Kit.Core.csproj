@@ -10,6 +10,7 @@
     <EmbeddedResource Include="Art\art-sources.json" LogicalName="art-sources.json" />
     <EmbeddedResource Include="Apps/apps-sources.json" LogicalName="apps-sources.json" />
     <EmbeddedResource Include="Ps1\ps1-sources.json" LogicalName="ps1-sources.json" />
+    <EmbeddedResource Include="GameConfig\cheat-sources.json" LogicalName="cheat-sources.json" />
   </ItemGroup>
 
   <ItemGroup>

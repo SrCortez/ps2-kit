@@ -9,6 +9,15 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.14.0] — 2026-12-14 (versão de testes)
+
+- **Cheat de tela larga** (janela Cheats): o botão **Procurar cheat de tela larga** busca na internet o cheat que abre aquele
+  jogo em 16:9, mostra o que vai entrar e só junta à lista quando você manda. Avisa quando o cheat é de outra edição do jogo.
+  Os cheats são da comunidade (coleção OPL-Widescreen-Cheats), com os créditos dos autores mantidos. Ainda não conferido num PS2.
+- A tela larga entra separada da Mastercode, para dar para desligar no PS2. Ao importar ou colar um arquivo com as duas coisas
+  juntas, o programa oferece separar.
+- Salvar cheats guarda uma cópia do arquivo anterior (`.cht.bak`) e não apaga mais os comentários do arquivo.
+
 ## [0.13.0] — 2026-12-14 (versão de testes)
 
 - **Temas do OPL** (aba nova): mostra os temas de PS2 do site ThemeLab PS com imagem, autor e licença, baixa o escolhido,

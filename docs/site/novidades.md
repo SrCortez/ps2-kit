@@ -1,5 +1,18 @@
 # Novidades do PS2 Kit
 
+## 0.14.0 — 14/12/2026 (versão de testes)
+
+### Cheat de tela larga
+- Em **Jogos → Cheats…**, o botão **Procurar cheat de tela larga** busca na internet o cheat que abre aquele jogo em 16:9. O
+  programa mostra o que vai entrar, de quem é e se foi feito para a mesma edição do seu jogo. Só entra se você clicar em
+  **Juntar à lista**.
+- Suas cheats continuam lá, e a tela larga fica separada, para você ligar ou desligar no PS2.
+- Os cheats são feitos pela comunidade e nem todo jogo tem. Cheat pode travar o jogo: se acontecer, é só desligar.
+- Ainda não conferido num PS2 de verdade.
+
+### Cheats mais seguros
+- Ao salvar, o arquivo anterior fica guardado ao lado, com o final `.cht.bak`. Para voltar, use **Importar arquivo…**.
+
 ## 0.13.0 — 14/12/2026 (versão de testes)
 
 ### Aba nova: Temas

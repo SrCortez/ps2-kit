@@ -123,7 +123,8 @@ public partial class App : Application
                 // The library comes from the update screen's own backend: one index file, one reading.
                 () => client.LoadSettings().LibraryFolder,
                 (folder, ct) => client.LoadLibraryAsync(folder, new Progress<(int Done, int Total)>(), ct),
-                new GameConfigStore(vmcStore), vmcStore), art, drives, dialogs,
+                new GameConfigStore(vmcStore), vmcStore,
+                new WideCheatClient(http, Path.Combine(AppPaths.CacheDir, "cheats"), () => DateTimeOffset.UtcNow)), art, drives, dialogs,
                 new ArtService(ps1Catalog, installer), new OpticalDriveService(), taskbar)
             {
                 DriveCheckFix = (root, fix) =>

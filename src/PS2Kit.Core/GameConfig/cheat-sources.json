@@ -1,0 +1,8 @@
+{
+  "Enabled": true,
+  "WidePattern": "https://raw.githubusercontent.com/PS2-Widescreen/OPL-Widescreen-Cheats/main/CHT/{code}.cht",
+  "MaxBytes": 65536,
+  "What": "cheats de tela larga dos jogos de PS2",
+  "Owner": "PS2-Widescreen e colaboradores",
+  "License": "licença não declarada; uso autorizado por quem mantém a coleção"
+}

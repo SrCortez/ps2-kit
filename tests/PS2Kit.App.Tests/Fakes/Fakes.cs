@@ -589,6 +589,12 @@ public sealed class FakeGamesBackend : IGamesBackend
         return Task.FromResult(entry);
     }
 
+    public bool HasWideCheats { get; set; }
+    public string WideCheatSource => "github.com/teste/cheats";
+    public Func<CancellationToken, Task<WideCheatAnswer>> OnFindWide { get; set; } =
+        _ => Task.FromResult(new WideCheatAnswer(WideCheatStatus.NotInBase));
+    public Task<WideCheatAnswer> FindWideCheatAsync(InstalledGame game, CancellationToken ct) => OnFindWide(ct);
+
     public CheatParse CheatsOnStick { get; set; } = new([], 0);
     public List<(GameCode Code, string Title, IReadOnlyList<Cheat> Cheats)> CheatSaves { get; } = new();
     public List<GameCode> OldConfigs { get; } = new();

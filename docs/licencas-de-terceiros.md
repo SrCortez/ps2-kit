@@ -25,6 +25,13 @@ Copiado por comando em 02/12/2026, nunca escrito de memória. **Ao mudar a vers�
 - licença própria de `D3DCompiler_47_cor3.dll` e `vcruntime140_cor3.dll`, que vêm com o WPF;
 - avisos de terceiros dentro do pacote do Windows Desktop (por isso foram usados os do SDK).
 
+## Cheats de tela larga
+
+Baixados na hora, um arquivo por clique, da coleção <https://github.com/PS2-Widescreen/OPL-Widescreen-Cheats> (endereço em
+`src/PS2Kit.Core/GameConfig/cheat-sources.json`). A coleção **não tem licença declarada**; quem responde por ela autorizou o uso
+em 14/12/2026, na issue #91. Condições que prometemos e que o código cumpre: um arquivo por vez, só a pedido; link para a
+coleção; comentários dos autores mantidos no arquivo gravado; nada embutido nem republicado. `Enabled: false` desliga a função.
+
 ## Arquivos do POPStarter (jogos de PS1)
 
 Quatro arquivos que o PS2 Kit **baixa na hora, guarda em `dados` e confere pela soma SHA-256**. **Nenhum vai dentro do
