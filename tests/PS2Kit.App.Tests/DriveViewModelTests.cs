@@ -16,7 +16,7 @@ public sealed class DriveViewModelTests
 
     private MainViewModel Main() =>
         new(new DriveViewModel(_drives, _dialogs), new GamesViewModel(_backend, new FakeArtService(), _drives, _dialogs),
-            FakeFormat.Screen(_dialogs), new ClientViewModel(_client, new FakeArtService(), _dialogs), new SettingsViewModel(_client, _dialogs), Ui.Apps());
+            FakeFormat.Screen(_dialogs), new ClientViewModel(_client, new FakeArtService(), _dialogs), new SettingsViewModel(_client, _dialogs), Ui.Apps(), Ui.Themes());
 
     [Fact]
     public void Describes_drives_in_brazilian_format()

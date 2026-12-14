@@ -25,6 +25,7 @@ public sealed class MainViewModelTests
     private readonly FakeClientBackend _client = new();
     private readonly FakeGamesBackend _games = new();
     private readonly FakeAppsBackend _apps = new();
+    private readonly FakeThemesBackend _themes = new();
 
     private static PS2Kit.Core.Library.LibraryGame Game(string path, string name) =>
         new(path, name, Gib, DateTime.UtcNow, new PS2Kit.Core.Games.GameCode("SLUS_203.12"), PS2Kit.Core.Games.DiscMedia.DVD, null);
@@ -41,7 +42,7 @@ public sealed class MainViewModelTests
         return new MainViewModel(new DriveViewModel(_drives, _dialogs),
             new GamesViewModel(_games, new FakeArtService(), _drives, _dialogs), FakeFormat.Screen(_dialogs),
             new ClientViewModel(_client, new FakeArtService(), _dialogs), new SettingsViewModel(_client, _dialogs, shell, offScreen: work => { work(); return Task.CompletedTask; }),
-            new AppsViewModel(_apps, _dialogs, () => false));
+            new AppsViewModel(_apps, _dialogs, () => false), new ThemesViewModel(_themes, _dialogs));
     }
 
     [Fact]
@@ -260,6 +261,54 @@ public sealed class MainViewModelTests
         _apps.InstallGate.SetResult();
         await running;
         Assert.True(main.AllowsClosing(_ => throw new InvalidOperationException("não devia perguntar"), _ => { }));
+    }
+
+    [Fact]
+    public async Task Putting_a_theme_holds_the_stick_and_closing_asks()
+    {
+        var theme = new PS2Kit.Core.Themes.CatalogTheme("PS5", null, null, "", "", true, null, null, "ps5.zip", 1, new string('a', 64),
+            new Uri("https://themelabps.pages.dev/a.zip"), null, null);
+        _themes.List = [theme];
+        _themes.DownloadGate = new TaskCompletionSource();
+        var main = Main();
+        await main.Drive.RefreshAsync();
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+        Assert.Equal(0, _themes.ListCalls);
+        main.IsThemesPage = true;
+        Assert.Single(main.Themes.FanThemes);
+
+        var running = main.Themes.InstallCommand.ExecuteAsync(main.Themes.FanThemes[0]);
+
+        Assert.True(main.Apps.IsLocked && main.Games.IsLocked && main.Client.IsLocked && main.FormatPage.IsLocked && main.Drive.IsLocked);
+        Assert.False(main.Themes.IsLocked);
+        Assert.Equal(Strings.Games_WaitForPanel, main.Apps.LockNotice);
+        Assert.Null(main.BusyNotice);
+        main.IsGamesPage = true;
+        Assert.Equal(Strings.Main_ThemesNotice, main.BusyNotice);
+        List<string> asked = [];
+        Assert.False(main.AllowsClosing(q => { asked.Add(q); return false; }, _ => { }));
+        Assert.Equal([Strings.Main_CloseWhileThemesWork], asked);
+
+        _themes.DownloadGate.SetResult();
+        await running;
+        Assert.False(main.Apps.IsLocked || main.Games.IsLocked || main.Drive.IsLocked);
+        Assert.Null(main.BusyNotice);
+        Assert.Equal(["PS5 1080i"], _themes.Installs.Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task Apps_working_locks_the_themes_tab()
+    {
+        var main = Main();
+        await main.Drive.RefreshAsync();
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+        _apps.ReadGate = new TaskCompletionSource();
+        main.IsAppsPage = true;
+        Assert.True(main.Themes.IsLocked);
+        Assert.Equal(Strings.Games_WaitForPanel, main.Themes.LockNotice);
+        _apps.ReadGate.SetResult();
+        await main.AppsOpening;
+        Assert.False(main.Themes.IsLocked);
     }
 
     // E-14: what the window starts and does not wait for reports its failure at once.

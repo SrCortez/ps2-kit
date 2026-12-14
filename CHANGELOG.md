@@ -9,6 +9,12 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.13.0] — 2026-12-14 (versão de testes)
+
+- **Temas do OPL** (aba nova): mostra os temas de PS2 do site ThemeLab PS com imagem, autor e licença, baixa o escolhido,
+  confere o arquivo e põe no pendrive. Também instala um zip ou uma pasta que você já tem e remove temas. O tema que sai é
+  guardado na pasta `TEMAS-GUARDADOS` do pendrive. Ainda não conferido num PS2.
+
 ## [0.12.2] — 2026-12-13 (versão de testes)
 
 - **Capas que não apareciam**: o OPL novo (o que a aba Apps instala) só abre imagem PNG, e o programa ainda gravava em JPG

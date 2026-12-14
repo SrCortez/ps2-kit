@@ -120,7 +120,7 @@ public sealed class ClientViewTests
         var drives = new FakeDriveService();
         var games = new GamesViewModel(new FakeGamesBackend(), new FakeArtService(), drives, _dialogs);
         var format = FakeFormat.Screen(_dialogs, new FakeDiskCatalog(), new FakeFormatClient());
-        var main = new MainViewModel(new DriveViewModel(drives, _dialogs), games, format, client, settings ?? new SettingsViewModel(_backend, _dialogs), Ui.Apps());
+        var main = new MainViewModel(new DriveViewModel(drives, _dialogs), games, format, client, settings ?? new SettingsViewModel(_backend, _dialogs), Ui.Apps(), Ui.Themes());
         var window = new MainWindow { DataContext = main }; // never shown: only its content is used
         var content = (FrameworkElement)window.Content;
         window.Content = null;
@@ -265,7 +265,7 @@ public sealed class ClientViewTests
         var (main, content) = await MainAsync(client);
 
         var entries = Ui.All<RadioButton>(content).Where(r => r.GroupName == "Nav").Select(r => r.Content as string).OfType<string>().ToList();
-        Assert.Equal(["Atualizar pendrive", "Jogos", "Apps", "Formatar", "Configurações"], entries);
+        Assert.Equal(["Atualizar pendrive", "Jogos", "Apps", "Temas", "Formatar", "Configurações"], entries);
 
         Ui.All<RadioButton>(content).Single(r => Equals(r.Content, "Jogos")).IsChecked = true;
         await Ui.Settle();

@@ -273,6 +273,17 @@ public sealed class StickExamTests : IDisposable
     }
 
     [Fact]
+    public void Themes_kept_aside_are_not_a_stray()
+    {
+        Put(Path.Combine("TEMAS-GUARDADOS", "thm_Azul 2026-12-14", "conf_theme.cfg"), new byte[70]);
+
+        var exam = Exam();
+
+        Assert.Equal(new OplFolder("TEMAS-GUARDADOS", 70, 1), Assert.Single(exam.OplFolders));
+        Assert.Empty(exam.Strays);
+    }
+
+    [Fact]
     public void The_original_art_kept_by_the_check_is_not_a_stray_and_can_be_kept_when_formatting()
     {
         Put(Path.Combine("ARTES-ORIGINAIS", "2026-12-13", "SLUS_203.12_COV.jpg"), new byte[70]);

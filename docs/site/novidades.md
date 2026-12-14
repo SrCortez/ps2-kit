@@ -1,5 +1,14 @@
 # Novidades do PS2 Kit
 
+## 0.13.0 — 14/12/2026 (versão de testes)
+
+### Aba nova: Temas
+- Muda a aparência do OPL. A aba mostra os temas de PS2 do site ThemeLab PS, com imagem, autor e licença. Clique em **Pôr no
+  pendrive**: o programa baixa, confere o arquivo e grava. Tema novo no site aparece sozinho na lista.
+- Já tem um tema no computador? Use **Instalar de um zip…** ou **Instalar de uma pasta…**.
+- Trocar ou remover não apaga nada: o tema que sai fica na pasta `TEMAS-GUARDADOS`, no próprio pendrive.
+- Os temas ainda não foram conferidos num PS2 de verdade.
+
 ## 0.12.2 — 13/12/2026 (versão de testes)
 
 ### Capas que não apareciam no OPL

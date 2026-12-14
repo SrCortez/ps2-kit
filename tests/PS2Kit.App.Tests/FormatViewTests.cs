@@ -121,7 +121,7 @@ public sealed class FormatViewTests
         var client = new FakeClientBackend();
         var main = new MainViewModel(new DriveViewModel(drives, _dialogs),
             new GamesViewModel(new FakeGamesBackend(), new FakeArtService(), drives, _dialogs), format,
-            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps());
+            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps(), Ui.Themes());
         await format.RefreshAsync();
         format.Selected = format.Disks[0];
         format.Objective = format.Objectives[0];

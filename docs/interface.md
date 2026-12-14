@@ -140,7 +140,7 @@ Arquivos: `Progress/` (`ProgressEta`, `OperationProgress`, `ITaskbarProgress`, `
   capa encolhe para caber. As duas tabelas usam `PassWheelToParent`, que agora só repassa a roda quando a lista não tem
   mais o que rolar naquele sentido (lista que ainda rola fica com a roda). Teste: `GamesLayoutTests`.
 - **Uma orientação por tela:** com nenhum pendrive escolhido, quem diz "Escolha o pendrive…" é a lista vazia da própria
-  tela (Jogos, Apps); a `DriveBarView` dessas telas vem com `ShowPickHint="False"` e a linha de mensagem fica vazia. Em
+  tela (Jogos, Apps, Temas); a `DriveBarView` dessas telas vem com `ShowPickHint="False"` e a linha de mensagem fica vazia. Em
   Atualizar pendrive, que não tem lista, a frase da barra continua.
 - **Larguras:** coluna de tabela é `Auto` com `MinWidth`; cabeçalho de seção que pode ficar largo vai num `WrapPanel`.
   Mensagem livre num diálogo vai num `ScrollViewer` com `MaxHeight`.

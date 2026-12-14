@@ -39,6 +39,8 @@ O pendrive, cartão ou HD externo USB é escolhido numa caixa no topo da janela.
   - põe jogos de PS1 para abrir pelo POPStarter (`.cue` com `.bin`, `.zip` ou `.vcd`).
 - **Apps**: instala e atualiza no pendrive o OPL, o wLaunchELF e o Cheat Device, baixados da fonte de cada um, e mostra
   a versão que está no pendrive e a que está disponível.
+- **Temas**: muda a aparência do OPL. Mostra os temas de PS2 do site [ThemeLab PS](https://themelabps.pages.dev/), com
+  imagem e autor, e põe no pendrive o que você escolher. Também instala um zip ou uma pasta que você já tem.
 - **Formatar** (**apaga tudo** o que está no disco escolhido): PS2 com exFAT, PS2 com FAT32 ou PS3 com FAT32. Mostra o
   que será apagado e só segue depois que você digita a letra do disco. Depois dá para testar se o pendrive é
   falsificado (que diz ter mais espaço do que tem).
@@ -47,7 +49,7 @@ O pendrive, cartão ou HD externo USB é escolhido numa caixa no topo da janela.
 
 ## O que ele nunca faz
 
-- Não traz jogo, BIOS, artes nem programa de PS2 de terceiro (OPL, wLaunchELF, Cheat Device) dentro dele. O que precisa
+- Não traz jogo, BIOS, artes, temas nem programa de PS2 de terceiro (OPL, wLaunchELF, Cheat Device) dentro dele. O que precisa
   é baixado da fonte registrada, na hora em que você pede.
 - Nunca formata disco interno nem o disco do Windows: só pendrive, cartão e HD externo USB, e sempre depois de você
   confirmar.

@@ -28,6 +28,9 @@
         <DataTemplate DataType="{x:Type vm:AppsViewModel}">
             <views:AppsView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ThemesViewModel}">
+            <views:ThemesView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ClientViewModel}">
             <views:ClientView />
         </DataTemplate>
@@ -56,6 +59,8 @@
                                  IsChecked="{Binding IsGamesPage}" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Apps}"
                                  IsChecked="{Binding IsAppsPage}" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Themes}"
+                                 IsChecked="{Binding IsThemesPage}" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Main_Formatar}"
                                  IsChecked="{Binding IsFormatPage}" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Content="{x:Static app:Strings.Nav_Settings}"

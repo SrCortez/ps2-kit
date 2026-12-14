@@ -29,7 +29,7 @@ public sealed class DriveRefreshTests
         var client = new FakeClientBackend();
         return new MainViewModel(new DriveViewModel(_drives, _dialogs),
             new GamesViewModel(_backend, new FakeArtService(), _drives, _dialogs), FakeFormat.Screen(_dialogs),
-            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps());
+            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps(), Ui.Themes());
     }
 
     private async Task PrepareAsync(MainViewModel main)

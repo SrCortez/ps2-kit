@@ -1034,4 +1034,63 @@ Nenhuma arte se perde: cada original é copiada antes de ser trocada. Com muitas
   <data name="Update_Later" xml:space="preserve"><value>Agora não</value></data>
   <data name="Settings_CheckProgramUpdates" xml:space="preserve"><value>Avisar quando houver versão nova do PS2 Kit</value></data>
   <data name="Settings_CheckProgramUpdatesHint" xml:space="preserve"><value>Ao abrir, o programa consulta o GitHub no máximo uma vez por dia. Nada é baixado nem instalado sozinho.</value></data>
+  <data name="Nav_Themes" xml:space="preserve"><value>Temas</value></data>
+  <data name="Main_ThemesNotice" xml:space="preserve"><value>Um tema está sendo gravado no pendrive: não desconecte. Esta tela volta a funcionar quando terminar. Acompanhe na aba Temas.</value></data>
+  <data name="Main_CloseWhileThemesWork" xml:space="preserve"><value>Um tema está sendo gravado no pendrive. Se fechar agora, ele não entra, e o que já estava no pendrive continua lá. Fechar mesmo assim?</value></data>
+  <data name="Reason_ChooseTheme" xml:space="preserve"><value>Escolha um tema na lista.</value></data>
+  <data name="Themes_Title" xml:space="preserve"><value>Temas do OPL</value></data>
+  <data name="Themes_Intro" xml:space="preserve"><value>Mude a aparência do OPL: escolha um tema do ThemeLab PS ou use um que você já baixou.</value></data>
+  <data name="Themes_InstallZip" xml:space="preserve"><value>Instalar de um zip…</value></data>
+  <data name="Themes_InstallZipTip" xml:space="preserve"><value>Escolhe no computador o zip de um tema do OPL e põe no pendrive</value></data>
+  <data name="Themes_InstallFolder" xml:space="preserve"><value>Instalar de uma pasta…</value></data>
+  <data name="Themes_InstallFolderTip" xml:space="preserve"><value>Escolhe no computador a pasta de um tema do OPL já extraído e põe no pendrive</value></data>
+  <data name="Themes_Refresh" xml:space="preserve"><value>_Atualizar</value></data>
+  <data name="Themes_RefreshTip" xml:space="preserve"><value>Lê de novo o pendrive e a lista do ThemeLab PS (F5)</value></data>
+  <data name="Themes_RemoveTip" xml:space="preserve"><value>Tira do pendrive o tema escolhido na lista e guarda a pasta em TEMAS-GUARDADOS (pede confirmação antes)</value></data>
+  <data name="Themes_StickList" xml:space="preserve"><value>Temas no pendrive</value></data>
+  <data name="Themes_ColTheme" xml:space="preserve"><value>Tema</value></data>
+  <data name="Themes_Ready" xml:space="preserve"><value>Pronto para usar</value></data>
+  <data name="Themes_NoConfig" xml:space="preserve"><value>Sem conf_theme.cfg: o OPL abre com a aparência padrão. Remova e instale o tema de novo.</value></data>
+  <data name="Themes_NotListed" xml:space="preserve"><value>O OPL não mostra: o nome da pasta precisa começar com thm_. Instale o tema de novo por aqui.</value></data>
+  <data name="Themes_StickEmpty" xml:space="preserve"><value>Nenhum tema no pendrive. Escolha um abaixo ou use Instalar de um zip.</value></data>
+  <data name="Themes_StickEmptyNoDrive" xml:space="preserve"><value>Escolha o pendrive na caixa acima para ver os temas dele.</value></data>
+  <data name="Themes_Limit" xml:space="preserve"><value>O OPL mostra no máximo 64 temas, e este pendrive tem {0}. Remova os que não usa.</value></data>
+  <data name="Themes_HowTo" xml:space="preserve"><value>Para usar: no PS2, abra o OPL e entre em Configurações de Tela (Display Settings). Em Temas (Theme), escolha o tema, confirme em OK e depois em Salvar Mudanças (Save Changes).</value></data>
+  <data name="Themes_OwnTitle" xml:space="preserve"><value>Do ThemeLab PS</value></data>
+  <data name="Themes_OwnHint" xml:space="preserve"><value>A lista vem do site themelabps.pages.dev. Só aparecem os temas feitos para PS2, e os novos entram sozinhos.</value></data>
+  <data name="Themes_FanTitle" xml:space="preserve"><value>Feitos por fãs</value></data>
+  <data name="Themes_FanHint" xml:space="preserve"><value>O ThemeLab PS reúne estes temas, mas não é o autor deles, e a licença não foi informada. O crédito é de quem fez.</value></data>
+  <data name="Themes_CatalogLoading" xml:space="preserve"><value>Buscando os temas no ThemeLab PS…</value></data>
+  <data name="Themes_CatalogEmpty" xml:space="preserve"><value>O ThemeLab PS não tem temas de PS2 na lista agora. Tente de novo mais tarde.</value></data>
+  <data name="Themes_Credit" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Themes_By" xml:space="preserve"><value>Por {0}</value></data>
+  <data name="Themes_NoAuthor" xml:space="preserve"><value>Autor não informado</value></data>
+  <data name="Themes_NoLicense" xml:space="preserve"><value>licença não informada</value></data>
+  <data name="Themes_NotChecked" xml:space="preserve"><value>Ainda não testado num PS2 de verdade.</value></data>
+  <data name="Themes_NoPreview" xml:space="preserve"><value>Sem prévia</value></data>
+  <data name="Themes_Size" xml:space="preserve"><value>{0:0.0} MB</value></data>
+  <data name="Themes_OnStick" xml:space="preserve"><value>Já está no pendrive</value></data>
+  <data name="Themes_PutButton" xml:space="preserve"><value>Pôr no pendrive</value></data>
+  <data name="Themes_PutName" xml:space="preserve"><value>Pôr o tema {0} no pendrive</value></data>
+  <data name="Themes_PageButton" xml:space="preserve"><value>Ver no site</value></data>
+  <data name="Themes_PageName" xml:space="preserve"><value>Ver o tema {0} no site</value></data>
+  <data name="Themes_PickZipTitle" xml:space="preserve"><value>Escolha o zip do tema</value></data>
+  <data name="Themes_ZipFilter" xml:space="preserve"><value>Tema do OPL (zip)|*.zip</value></data>
+  <data name="Themes_PickFolderTitle" xml:space="preserve"><value>Escolha a pasta do tema</value></data>
+  <data name="Themes_Putting" xml:space="preserve"><value>Pondo o tema no pendrive</value></data>
+  <data name="Themes_Downloading" xml:space="preserve"><value>Baixando e conferindo o tema…</value></data>
+  <data name="Themes_Copying" xml:space="preserve"><value>Copiando para o pendrive…</value></data>
+  <data name="Themes_Removing" xml:space="preserve"><value>Removendo o tema do pendrive</value></data>
+  <data name="Themes_AllQuestion" xml:space="preserve"><value>Achei {0} temas: {1}. Instalar todos?</value></data>
+  <data name="Themes_AndMore" xml:space="preserve"><value>{0}… e mais {1}</value></data>
+  <data name="Themes_ReplaceQuestion" xml:space="preserve"><value>O tema {0} já está no pendrive. Trocar pelo que você escolheu? O atual vai para a pasta TEMAS-GUARDADOS.</value></data>
+  <data name="Themes_Nothing" xml:space="preserve"><value>Não mudei nada.</value></data>
+  <data name="Themes_Done" xml:space="preserve"><value>Pus o tema {0} no pendrive. Para usar, veja no alto da tela como escolher no OPL.</value></data>
+  <data name="Themes_DoneMany" xml:space="preserve"><value>Pus {0} temas no pendrive: {1}. Para usar, veja no alto da tela como escolher no OPL.</value></data>
+  <data name="Themes_PutBefore" xml:space="preserve"><value>{0} Antes disso, pus no pendrive: {1}.</value></data>
+  <data name="Themes_SkippedOne" xml:space="preserve"><value>Deixei de fora 1 arquivo que não é de tema: {0}.</value></data>
+  <data name="Themes_SkippedMany" xml:space="preserve"><value>Deixei de fora {0} arquivos que não são de tema: {1}.</value></data>
+  <data name="Themes_Jpeg" xml:space="preserve"><value>Este tema traz imagens JPG, que o OPL atual não abre; partes dele podem não aparecer.</value></data>
+  <data name="Themes_RemoveQuestion" xml:space="preserve"><value>Remover o tema {0} do pendrive? A pasta vai para TEMAS-GUARDADOS, no próprio pendrive. Se for o tema em uso, o OPL volta ao padrão.</value></data>
+  <data name="Themes_Removed" xml:space="preserve"><value>Removi o tema {0}. A pasta está em {1}; pode apagar quando quiser.</value></data>
 </root>

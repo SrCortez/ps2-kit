@@ -326,7 +326,7 @@ public sealed class EmptyStatesTests
         var client = new FakeClientBackend { Reading = Reading([Iso("SLUS_203.12", "Final Fantasy X")]), Settings = new AppSettings(@"C:\acervo-de-teste"), Library = [], BackupDrives = [] };
         return new MainViewModel(new DriveViewModel(_drives, _dialogs), new GamesViewModel(_backend, new FakeArtService(), _drives, _dialogs),
             FakeFormat.Screen(_dialogs), new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs),
-            new AppsViewModel(new FakeAppsBackend(), _dialogs, () => false));
+            new AppsViewModel(new FakeAppsBackend(), _dialogs, () => false), Ui.Themes());
     }
 
     [Fact]

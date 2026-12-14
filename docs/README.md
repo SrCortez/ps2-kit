@@ -8,6 +8,7 @@ entender ou mexer no código.
 - [atualizar-pendrive.md](atualizar-pendrive.md): a aba Atualizar pendrive (backup, formatar, devolver, jogos novos, jogos de PS1 e o painel de jogos).
 - [formatacao.md](formatacao.md): como o programa formata, o que prova que é o disco certo e o que nunca é formatado.
 - [apps.md](apps.md): a aba Apps (OPL, wLaunchELF, Cheat Device, versões e Kit do OPL).
+- [temas-do-opl.md](temas-do-opl.md): a aba Temas (lista do ThemeLab PS, zip ou pasta do computador, troca e remoção).
 - [config-vmc-cheats.md](config-vmc-cheats.md): configuração por jogo, memory card virtual e cheats.
 - [iso-zso.md](iso-zso.md): ISO, ZSO, leitura de disco e BIN/CUE no pendrive.
 - [acervo-zso.md](acervo-zso.md): criar a ISO dos jogos que estão só em ZSO na pasta de jogos do computador.

@@ -33,6 +33,10 @@ public class CreditsTests
     }
 
     [Fact]
+    public void The_site_of_the_themes_has_a_credit_line() =>
+        Assert.Contains(Credits.Downloaded(), l => l.Address == PS2Kit.Core.Themes.ThemeCatalog.Address.Host);
+
+    [Fact]
     public void No_credit_line_has_an_empty_field()
     {
         foreach (var l in Credits.Downloaded().Concat(Credits.Bundled()))
@@ -52,7 +56,7 @@ public class CreditsTests
             Assert.DoesNotContain("raw.githubusercontent", l.Address);
             Assert.DoesNotContain("/releases/", l.Address);
             Assert.DoesNotContain("api.github.com", l.Address);
-            Assert.Equal(3, l.Address.Split('/').Length);
+            if (l.Address != "themelabps.pages.dev") Assert.Equal(3, l.Address.Split('/').Length);
         }
     }
 

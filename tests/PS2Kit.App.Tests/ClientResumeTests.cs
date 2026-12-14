@@ -310,7 +310,7 @@ public sealed class ClientResumeTests
         var drives = new FakeDriveService();
         var games = new FakeGamesBackend();
         var main = new MainViewModel(new DriveViewModel(drives, _dialogs), new GamesViewModel(games, _art, drives, _dialogs),
-            format ?? FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps());
+            format ?? FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps(), Ui.Themes());
         return (main, games);
     }
 
@@ -408,7 +408,7 @@ public sealed class ClientResumeTests
         drives.Targets[Root] = Target();
         _backend.Reading = Reading([Ffx]);
         var main = new MainViewModel(new DriveViewModel(drives, _dialogs), new GamesViewModel(new FakeGamesBackend(), _art, drives, _dialogs),
-            FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps());
+            FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps(), Ui.Themes());
         await main.Drive.Refresh.ExecuteAsync(null);
 
         await main.Drive.SelectAsync(main.Drive.Drives[0]);
@@ -536,7 +536,7 @@ public sealed class ClientResumeTests
         _backend.Settings = new AppSettings(@"C:\acervo");
         _backend.Library = [new LibraryGame(@"C:\acervo\God Hand.iso", "God Hand", Gib, DateTime.UtcNow, new GameCode("SLUS_212.60"), DiscMedia.DVD, null)];
         var main = new MainViewModel(new DriveViewModel(drives, _dialogs), new GamesViewModel(games, _art, drives, _dialogs),
-            FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps());
+            FakeFormat.Screen(_dialogs), Screen(), new SettingsViewModel(_backend, _dialogs), Ui.Apps(), Ui.Themes());
         await main.Drive.Refresh.ExecuteAsync(null);
         await main.Drive.SelectAsync(main.Drive.Drives[0]);
         Assert.Equal(TargetFileSystem.ExFat, main.Games.Target?.FileSystem);

@@ -6,13 +6,13 @@ using PS2Kit.Core;
 namespace PS2Kit.App.ViewModels;
 
 /// <summary>
-/// Main window: left navigation ("Atualizar pendrive", "Jogos", "Apps", "Formatar", "Configurações"), the chosen
+/// Main window: left navigation ("Atualizar pendrive", "Jogos", "Apps", "Temas", "Formatar", "Configurações"), the chosen
 /// drive on top, and the rule that only one of the screens uses a drive at a time.
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     public MainViewModel(DriveViewModel drive, GamesViewModel games, FormatViewModel format, ClientViewModel client, SettingsViewModel settings,
-        AppsViewModel apps)
+        AppsViewModel apps, ThemesViewModel themes)
     {
         Drive = drive;
         Games = games;
@@ -20,17 +20,19 @@ public sealed partial class MainViewModel : ObservableObject
         Client = client;
         Settings = settings;
         Apps = apps;
+        Themes = themes;
         CurrentPage = client;
         Games.DriveBar = drive;
         Client.DriveBar = drive;
         Apps.DriveBar = drive;
+        Themes.DriveBar = drive;
         ShowClient = new RelayCommand(() => CurrentPage = Client);
         ShowGames = new RelayCommand(() => CurrentPage = Games);
         RefreshCurrent = new RelayCommand(() => RefreshCommandOfPage()?.Execute(null), () => RefreshCommandOfPage()?.CanExecute(null) == true);
         AddFilesCurrent = new RelayCommand(() => Games.AddFilesCommand.Execute(null), () => IsGamesPage && Games.AddFilesCommand.CanExecute(null));
         Drive.TargetChanged = async target =>
         {
-            await Task.WhenAll(Games.SetDriveAsync(target), Client.SetDriveAsync(target), Apps.SetDriveAsync(target));
+            await Task.WhenAll(Games.SetDriveAsync(target), Client.SetDriveAsync(target), Apps.SetDriveAsync(target), Themes.SetDriveAsync(target));
             OnPropertyChanged(nameof(CurrentDriveText));
         };
         Games.PropertyChanged += OnGamesChanged;
@@ -39,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
         Client.PropertyChanged += OnClientChanged;
         Settings.PropertyChanged += OnSettingsChanged;
         Apps.PropertyChanged += OnAppsChanged;
+        Themes.PropertyChanged += OnThemesChanged;
         Client.OpenSettings = () => CurrentPage = Settings;
         Settings.ClientBusy = () => Client.HoldsStick || Client.IsRunning;
         Settings.LibraryChanged += () => Forget(Client.LibraryChangedAsync());
@@ -76,9 +79,10 @@ public sealed partial class MainViewModel : ObservableObject
     public ClientViewModel Client { get; }
     public SettingsViewModel Settings { get; }
     public AppsViewModel Apps { get; }
+    public ThemesViewModel Themes { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGamesPage), nameof(IsFormatPage), nameof(IsClientPage), nameof(IsAppsPage), nameof(IsSettingsPage), nameof(BusyNotice))]
+    [NotifyPropertyChangedFor(nameof(IsGamesPage), nameof(IsFormatPage), nameof(IsClientPage), nameof(IsAppsPage), nameof(IsThemesPage), nameof(IsSettingsPage), nameof(BusyNotice))]
     public partial object CurrentPage { get; set; }
 
     // Files of the library may have come or gone while another page was shown: Configurações counts them again.
@@ -110,6 +114,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The last reading made by opening the Apps tab (tests wait for it).</summary>
     internal Task AppsOpening => _appsOpening;
+
+    /// <summary>Opening the tab reads the stick and, the first time, the list of ThemeLab PS.</summary>
+    public bool IsThemesPage
+    {
+        get => ReferenceEquals(CurrentPage, Themes);
+        set
+        {
+            if (!value || IsThemesPage) return;
+            CurrentPage = Themes;
+            Forget(Themes.OpenedAsync());
+        }
+    }
 
     public bool IsClientPage
     {
@@ -152,6 +168,7 @@ public sealed partial class MainViewModel : ObservableObject
         // The update job copying: it is saved as it goes and picks up where it stopped at the next opening.
         if (CloseRefusal is null)
             return (!Client.IsRunning || ask(Strings.Main_CloseWhileClientWork)) && (!Apps.IsWriting || ask(Strings.Main_CloseWhileAppsWork))
+                && (!Themes.IsWriting || ask(Strings.Main_CloseWhileThemesWork))
                 // What has no cancelling of its own (covers, rename, delete, leftovers, memory card; names of the library): ask.
                 // A conversion is not here: it is cancelled and waited for (CloseStopQuestion).
                 && (!Games.IsPanelBusy || Games.IsConverting || ask(Strings.Main_CloseWhileGamesWork))
@@ -188,6 +205,7 @@ public sealed partial class MainViewModel : ObservableObject
         FormatPage.IsBusy ? (IsFormatPage ? null : FormatPage.IsFormatting ? Strings.Main_FormattingNotice : Strings.Main_TestingNotice)
         : Client.IsRunning && !IsClientPage ? Strings.Main_ClientNotice
         : Apps.IsWriting && !IsAppsPage ? Strings.Main_AppsNotice
+        : Themes.IsWriting && !IsThemesPage ? Strings.Main_ThemesNotice
         : Settings.IsOrganizing && !IsSettingsPage ? Strings.Main_LibraryNotice
         : null;
 
@@ -199,7 +217,7 @@ public sealed partial class MainViewModel : ObservableObject
         Games.IsUsingDrive ? Strings.Format_LockedNotice
         : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
         : Client.IsRunning ? Strings.Games_WaitForClient
-        : Apps.IsBusy ? Strings.Games_WaitForPanel
+        : Apps.IsBusy || Themes.IsBusy ? Strings.Games_WaitForPanel
         : Strings.Format_LockedNotice;
 
     /// <summary>
@@ -254,14 +272,14 @@ public sealed partial class MainViewModel : ObservableObject
     public IRelayCommand ShowClient { get; }
     public IRelayCommand ShowGames { get; }
 
-    /// <summary>F5: "Atualizar" of the screen in front (Jogos reads the stick again, Apps rereads the stick from the cache (never GitHub), Atualizar pendrive rereads the drive list); nothing on the other screens.</summary>
+    /// <summary>F5: "Atualizar" of the screen in front (Jogos reads the stick again, Apps rereads the stick from the cache (never GitHub), Temas rereads the stick and the site, Atualizar pendrive rereads the drive list); nothing on the other screens.</summary>
     public IRelayCommand RefreshCurrent { get; }
 
     /// <summary>Ctrl+O: "Escolher ISOs…" of Jogos; nothing on the other screens.</summary>
     public IRelayCommand AddFilesCurrent { get; }
 
     private System.Windows.Input.ICommand? RefreshCommandOfPage() =>
-        IsGamesPage ? Games.RefreshCommand : IsAppsPage ? Apps.RereadCommand : IsClientPage ? Drive.Refresh : null;
+        IsGamesPage ? Games.RefreshCommand : IsAppsPage ? Apps.RereadCommand : IsThemesPage ? Themes.RefreshCommand : IsClientPage ? Drive.Refresh : null;
 
     public string CurrentDriveText => Games.Target is not { } t || Drive.Selected is not { } d
         ? Strings.Main_NoDrive
@@ -307,6 +325,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (e.PropertyName == nameof(AppsViewModel.IsWriting)) OnPropertyChanged(nameof(BusyNotice));
     }
 
+    private void OnThemesChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ThemesViewModel.IsBusy)) UpdateLocks();
+        if (e.PropertyName == nameof(ThemesViewModel.IsWriting)) OnPropertyChanged(nameof(BusyNotice));
+    }
+
     private Task _gamesRefresh = Task.CompletedTask;
 
     /// <summary>The last re-reading of the Jogos screen after a update job (tests wait for it).</summary>
@@ -334,28 +358,33 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpdateLocks()
     {
-        FormatPage.IsLocked = Games.IsUsingDrive || Client.IsRunning || Settings.IsOrganizing || Apps.IsBusy;
+        var tabBusy = Apps.IsBusy || Themes.IsBusy;
+        FormatPage.IsLocked = Games.IsUsingDrive || Client.IsRunning || Settings.IsOrganizing || tabBusy;
         Games.LockedText = FormatPage.IsBusy ? null
             : Client.IsRunning ? Strings.Games_WaitForClient
             : Client.HoldsStick ? Strings.Drive_InUseByClient
             : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
-            : Apps.IsBusy ? Strings.Games_WaitForPanel
+            : tabBusy ? Strings.Games_WaitForPanel
             : null;
-        Games.IsLocked = FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing || Apps.IsBusy;
-        Client.IsLocked = Games.IsUsingDrive || FormatPage.IsBusy || Settings.IsOrganizing || Apps.IsBusy;
+        Games.IsLocked = FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing || tabBusy;
+        Client.IsLocked = Games.IsUsingDrive || FormatPage.IsBusy || Settings.IsOrganizing || tabBusy;
         // The same phrases as the Jogos tab, plus the wait for a copy or a panel action there.
-        Apps.LockedText = FormatPage.IsBusy ? null
+        var why = FormatPage.IsBusy ? null
             : Client.IsRunning ? Strings.Games_WaitForClient
             : Client.HoldsStick ? Strings.Drive_InUseByClient
             : Settings.IsOrganizing ? Strings.Games_WaitForLibrary
             : Games.IsUsingDrive ? Strings.Games_WaitForPanel
             : null;
-        Apps.IsLocked = Games.IsUsingDrive || FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing;
+        var locked = Games.IsUsingDrive || FormatPage.IsBusy || Client.IsRunning || Client.HoldsStick || Settings.IsOrganizing;
+        Apps.LockedText = why ?? (Themes.IsBusy ? Strings.Games_WaitForPanel : null);
+        Apps.IsLocked = locked || Themes.IsBusy;
+        Themes.LockedText = why ?? (Apps.IsBusy ? Strings.Games_WaitForPanel : null);
+        Themes.IsLocked = locked || Apps.IsBusy;
         // The drive cannot change while games are copied or ISOs are read (Prepare reads the chosen drive), nor while a
         // panel action writes on it (a reread would clean the .part art being downloaded), nor while the update job
         // works on the stick or holds it (step 2 on: the reading of step 1 would go stale).
         Drive.IsLocked = Games.IsAdding || Games.IsPreparing || Games.IsPanelBusy || FormatPage.IsBusy || Client.IsRunning
-            || Client.HoldsStick || Apps.IsBusy;
+            || Client.HoldsStick || tabBusy;
         Drive.LockedText = Client.HoldsStick ? Strings.Drive_InUseByClient : null;
         OnPropertyChanged(nameof(FormatLockNotice));
     }

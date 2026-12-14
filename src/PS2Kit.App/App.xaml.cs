@@ -20,6 +20,7 @@ using PS2Kit.Core.Games;
 using PS2Kit.Core.Net;
 using PS2Kit.Core.Ps1;
 using PS2Kit.Core.Updates;
+using PS2Kit.Core.Themes;
 
 namespace PS2Kit.App;
 
@@ -139,7 +140,8 @@ public partial class App : Application
             // The choice between the tested versions (the default) and the newest ones is read from the settings at each action.
             new AppsViewModel(new AppsBackend(new AppCenter(http, Path.Combine(AppPaths.CacheDir, "apps"), () => DateTimeOffset.UtcNow,
                     newest: () => client.LoadSettings().NewestApps)),
-                dialogs, () => client.LoadSettings().ChecksAppsOnOpen(), taskbar));
+                dialogs, () => client.LoadSettings().ChecksAppsOnOpen(), taskbar),
+            new ThemesViewModel(new ThemesBackend(new ThemeLab(http)), dialogs, taskbar, new ShellService()));
 
         // What a screen starts and does not wait for reports its failure at once, on the screen thread.
         main.ReportUnexpected = ShowUnexpected;

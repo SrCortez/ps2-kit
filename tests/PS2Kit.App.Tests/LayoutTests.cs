@@ -273,6 +273,8 @@ public sealed class LayoutTests
     [Theory]
     [InlineData("GamesView.xaml", "StatusMessage")]
     [InlineData("AppsView.xaml", "Status")]
+    [InlineData("ThemesView.xaml", "Status")]
+    [InlineData("ThemesView.xaml", "CatalogText")]
     [InlineData("SettingsView.xaml", "OrganizeMessage")]
     [InlineData("ArtPickerView.xaml", "Message")]
     [InlineData("HashDialog.xaml", "ResultText")]

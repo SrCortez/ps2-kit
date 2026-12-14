@@ -24,7 +24,7 @@ public sealed class DriveBarViewTests
         var main = new MainViewModel(new DriveViewModel(_drives, _dialogs),
             new GamesViewModel(new FakeGamesBackend(), new FakeArtService(), _drives, _dialogs),
             FakeFormat.Screen(_dialogs, new FakeDiskCatalog(), new FakeFormatClient()),
-            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps());
+            new ClientViewModel(client, new FakeArtService(), _dialogs), new SettingsViewModel(client, _dialogs), Ui.Apps(), Ui.Themes());
         var window = new MainWindow { DataContext = main }; // never shown: only its content is used
         var content = (FrameworkElement)window.Content;
         window.Content = null;
@@ -49,7 +49,7 @@ public sealed class DriveBarViewTests
         Assert.Single(Ui.All<DriveBarView>(content));
 
         var nav = Ui.All<RadioButton>(content).Select(r => r.Content).ToList();
-        Assert.Equal(["Atualizar pendrive", "Jogos", "Apps", "Formatar", "Configurações"], nav);
+        Assert.Equal(["Atualizar pendrive", "Jogos", "Apps", "Temas", "Formatar", "Configurações"], nav);
     });
 
     // A screen whose own list says "Escolha o pendrive…" turns the bar's hint off; the others keep it.
@@ -66,7 +66,7 @@ public sealed class DriveBarViewTests
         await Ui.Settle();
         Assert.Contains(Ui.All<TextBlock>(bar), t => t.IsVisible && t.Text == Strings.Drive_PickHint);
 
-        foreach (var view in new[] { "GamesView.xaml", "AppsView.xaml" })
+        foreach (var view in new[] { "GamesView.xaml", "AppsView.xaml", "ThemesView.xaml" })
             Assert.Contains("ShowPickHint=\"False\"", File.ReadAllText(Path.Combine(ViewsFolder(), view)));
         Assert.DoesNotContain("ShowPickHint", File.ReadAllText(Path.Combine(ViewsFolder(), "ClientView.xaml")));
         Assert.Equal("Abrir pasta", Strings.Drive_OpenInExplorer);

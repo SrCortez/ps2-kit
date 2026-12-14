@@ -71,6 +71,9 @@ internal static class Ui
     /// <summary>The Apps tab over a fake backend, for tests that only need the window to be built.</summary>
     public static PS2Kit.App.ViewModels.AppsViewModel Apps() => new(new FakeAppsBackend(), new FakeDialogs(), () => false);
 
+    /// <summary>The Temas tab over a fake backend: no internet.</summary>
+    public static PS2Kit.App.ViewModels.ThemesViewModel Themes() => new(new FakeThemesBackend(), new FakeDialogs());
+
     /// <summary>Lets bindings, layout and everything already queued happen.</summary>
     public static Task Settle() => Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task;
 

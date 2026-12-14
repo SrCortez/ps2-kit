@@ -31,7 +31,7 @@ public sealed class FormatViewModelTests
 
     private MainViewModel Main(FormatViewModel format) =>
         new(new DriveViewModel(_drives, _dialogs), new GamesViewModel(_games, new FakeArtService(), _drives, _dialogs), format,
-            new ClientViewModel(_clientBackend, new FakeArtService(), _dialogs), new SettingsViewModel(_clientBackend, _dialogs), Ui.Apps());
+            new ClientViewModel(_clientBackend, new FakeArtService(), _dialogs), new SettingsViewModel(_clientBackend, _dialogs), Ui.Apps(), Ui.Themes());
 
     /// <summary>List read, the stick and exFAT chosen, nothing typed.</summary>
     private async Task<FormatViewModel> ChosenAsync(FormatViewModel? screen = null)

@@ -3,6 +3,7 @@ using PS2Kit.Core.Apps;
 using PS2Kit.Core.Art;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Themes;
 
 namespace PS2Kit.Core.About;
 
@@ -51,6 +52,9 @@ public static partial class Credits
                 ?? throw new InvalidOperationException($"ps1-sources.json: crédito sem endereço ({asset.Name}).");
             raw.Add(new CreditLine(asset.What ?? asset.Name, asset.Owner ?? "", address, asset.License ?? UnknownLicense));
         }
+
+        raw.Add(new CreditLine("Temas do OPL", "ThemeLab PS; cada tema mostra o autor dele", ThemeCatalog.Address.Host,
+            "CC BY 4.0 nos temas do site; não informada nos temas de fãs"));
 
         return raw
             .GroupBy(l => l.Address, StringComparer.OrdinalIgnoreCase)
