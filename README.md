@@ -129,3 +129,6 @@ fazer; nada de terceiro embutido (só baixado na hora, da fonte registrada); nen
 - **Dentro do programa:** .NET e WPF (Microsoft), CommunityToolkit.Mvvm, SharpCompress, System.Management e a
   formatação FAT32, que é uma tradução para C# da FatFs (ChaN). Os avisos de licença estão em
   [docs/portatil/LICENCAS.txt](docs/portatil/LICENCAS.txt), que acompanha o programa.
+- **Como é feito:** o PS2 Kit é um projeto do SrCortez, que usa IA para criar ferramentas que facilitam a vida de quem
+  joga. As ideias, as decisões e os testes de uso são do autor; a maior parte do código e da documentação foi escrita
+  com o Claude Code. O código é aberto para quem quiser conferir.
