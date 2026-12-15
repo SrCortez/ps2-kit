@@ -182,11 +182,10 @@ public static partial class DriveChecker
 
     private static void CheckGames(string root, CheckOptions o, List<CheckIssue> issues, List<GameSeen> seen)
     {
-        var exFat = o.Volume is { } v && v.FileSystem.Equals("exFAT", StringComparison.OrdinalIgnoreCase);
         var fat32OrFolder = o.Volume is null || o.Volume.FileSystem.Equals("FAT32", StringComparison.OrdinalIgnoreCase);
 
         foreach (var file in SafeFiles(root).Where(IsGameImage))
-            CheckOneGame(root, file, "", o, exFat, fat32OrFolder, issues, seen);
+            CheckOneGame(root, file, "", o, fat32OrFolder, issues, seen);
 
         foreach (var folder in new[] { "DVD", "CD" })
         {
@@ -195,7 +194,7 @@ public static partial class DriveChecker
             foreach (var file in SafeFiles(dir))
             {
                 var ext = Path.GetExtension(file).ToLowerInvariant();
-                if (IsGameImage(file)) { CheckOneGame(root, file, folder, o, exFat, fat32OrFolder, issues, seen); continue; }
+                if (IsGameImage(file)) { CheckOneGame(root, file, folder, o, fat32OrFolder, issues, seen); continue; }
                 if (DiscImageLike.Contains(ext))
                     issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"\"{Path.GetFileName(file)}\" não é ISO.",
                         "O OPL só lê .iso (e .zso nas versões novas). Para .bin/.cue use \"Adicionar jogos\" do PS2 Kit, que converte; " +
@@ -206,7 +205,7 @@ public static partial class DriveChecker
             }
             foreach (var sub in SafeDirs(dir))
                 foreach (var file in SafeFiles(sub, recursive: true).Where(IsGameImage))
-                    CheckOneGame(root, file, folder + "\\sub", o, exFat, fat32OrFolder, issues, seen);
+                    CheckOneGame(root, file, folder + "\\sub", o, fat32OrFolder, issues, seen);
         }
     }
 
@@ -217,7 +216,7 @@ public static partial class DriveChecker
     }
 
     /// <param name="place">"" for the root, "DVD", "CD", or "DVD\sub" / "CD\sub" for a subfolder.</param>
-    private static void CheckOneGame(string root, string file, string place, CheckOptions o, bool exFat, bool fat32OrFolder,
+    private static void CheckOneGame(string root, string file, string place, CheckOptions o, bool fat32OrFolder,
         List<CheckIssue> issues, List<GameSeen> seen)
     {
         var fileName = Path.GetFileName(file);
@@ -246,7 +245,7 @@ public static partial class DriveChecker
 
         // Where it is.
         var currentName = fileName;
-        var nameFix = NameFix(file, info, ext, exFat, out var nameProblem);
+        var nameFix = NameFix(file, info, ext, out var nameProblem);
         if (place != "DVD" && place != "CD")
         {
             var target = Path.Combine(root, rightFolder, nameFix?.NewName ?? currentName);
@@ -274,7 +273,7 @@ public static partial class DriveChecker
     private sealed record NewNameOnly(string NewName);
 
     /// <summary>The better name for a game file, or null when the name is fine (or cannot be judged).</summary>
-    private static NewNameOnly? NameFix(string file, DiscInfo? info, string ext, bool exFat,
+    private static NewNameOnly? NameFix(string file, DiscInfo? info, string ext,
         out (CheckSeverity Severity, string Title, string Explanation)? problem)
     {
         problem = null;
@@ -286,18 +285,15 @@ public static partial class DriveChecker
 
         if (info is null)
         {
-            if (!m.Success && !exFat)
+            if (!m.Success)
                 problem = (CheckSeverity.Warning, $"\"{fileName}\" não tem o código do jogo no nome.",
-                    "Em FAT32 o OPL precisa do nome como SLUS_203.12.Nome.iso. Não consegui ler o código de dentro do arquivo para corrigir.");
+                    "O OPL precisa do nome como SLUS_203.12.Nome.iso para mostrar o jogo em todas as versões. Não consegui ler o código de dentro do arquivo para corrigir.");
             return null;
         }
 
         var code = info.Code;
-        // Plain-named .iso (no CODE. prefix) does not show up in recent OPL betas (OPL issues #1749, #1805, #1812),
-        // so an .iso always gets the old CODE.Name.iso form; only a .zso on exFAT keeps the new naming.
-        var isIso = ext.Equals(".iso", StringComparison.OrdinalIgnoreCase);
-        var naming = m.Success || !exFat || isIso ? IsoNaming.Old : IsoNaming.New;
-        var proposed = GameFileName.ForIso(code, title.Length == 0 ? code.Value : title, naming, ext);
+        // A plain-named .iso or .zso (no CODE. prefix) does not show up in recent OPL betas (OPL issues #1749, #1805, #1812).
+        var proposed = GameFileName.ForIso(code, title.Length == 0 ? code.Value : title, GameNaming.Default, ext);
 
         if (nameCode is not null && nameCode != code.Value)
         {
@@ -306,18 +302,11 @@ public static partial class DriveChecker
                 "com o código errado o jogo pode não abrir ou pegar a capa e o save de outro.");
             return new NewNameOnly(proposed);
         }
-        if (nameCode is null && exFat && isIso)
+        if (nameCode is null)
         {
             problem = (CheckSeverity.Warning, $"\"{fileName}\" não tem o código do jogo no nome.",
-                $"ISO com nome simples não aparece nas betas recentes do OPL (1.2 em diante). Com o nome {code.Value}.Nome.iso " +
-                "ela aparece em todas as versões. O código vem de dentro do próprio disco.");
-            return new NewNameOnly(proposed);
-        }
-        if (nameCode is null && !exFat)
-        {
-            problem = (CheckSeverity.Warning, $"\"{fileName}\" não tem o código do jogo no nome.",
-                $"Em FAT32 o OPL antes da 1.2 só lista o jogo com o nome no formato {code.Value}.Nome.iso, " +
-                    "e as betas recentes do OPL também não mostram ISO com nome simples.");
+                $"Sem o código no nome, o jogo não aparece no OPL mais novo (1.2.0 Beta 2271) nem nos anteriores ao 0.9.3. Com o nome {code.Value}.Nome{ext} " +
+                "ele aparece em todas as versões que leem esse tipo de arquivo. O código vem de dentro do próprio disco.");
             return new NewNameOnly(proposed);
         }
         if (!string.Equals(proposed, fileName, StringComparison.Ordinal) && !string.Equals(proposed, fileName, StringComparison.OrdinalIgnoreCase))

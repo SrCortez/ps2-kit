@@ -17,14 +17,14 @@ propostos usam a mesma regra de "Corrigir nomes" (`GameFileName.ForIso`).
   `DVD`/`CD` dentro de uma subpasta (`PS2\DVD`) é **Problema**: o OPL só olha a raiz.
 - **CD ou DVD pelo tamanho:** até 700 MiB é CD, a mesma regra de `DiscInspector` (para `.zso`, o tamanho do disco
   descompactado).
-- **Nome:** fora do exFAT, o OPL antes da 1.2 só lista `CÓDIGO.Nome.iso`; o nome tem até 64 bytes (OPL 0.9 a 1.1,
+- **Nome:** o OPL antes da 0.9.3 só lista `CÓDIGO.Nome.iso`; o nome tem até 64 bytes (OPL 0.9 a 1.1,
   `GameFileName.IsoTitleMaxBytes`). O nome proposto vem de `GameFileName.ForIso`, o mesmo do resto do kit. O código
   do nome é comparado com o `BOOT2` do `SYSTEM.CNF` (leitura ISO9660, nunca UDF).
-- **ISO com nome simples também em exFAT (0.10.1):** nas betas recentes do OPL (ex.: 1.2.0 beta 2271) um `.iso` sem
+- **Jogo com nome simples (0.10.1; `.zso` desde a 0.14.1):** nas betas recentes do OPL (ex.: 1.2.0 beta 2271) um `.iso` ou `.zso` sem
   o prefixo `CÓDIGO.` não aparece na lista (issues #1749, #1805 e #1812 do Open-PS2-Loader; o isofs não implementa
-  `lseek64` depois de uma mudança no ps2sdk; correção no PR #1808, sem merge em 10/12/2026). Por isso todo `.iso`
-  sem código no nome vira aviso, e o nome proposto é sempre `CÓDIGO.Nome.iso`. Sem leitura do `SYSTEM.CNF` ou com o
-  destino já existente, não há botão Corrigir. `.zso` em exFAT continua aceito com nome simples.
+  `lseek64` depois de uma mudança no ps2sdk; correção no PR #1808, sem merge em 10/12/2026). Por isso todo jogo
+  sem código no nome vira aviso, e o nome proposto é sempre `CÓDIGO.Nome`, com a mesma extensão. Sem leitura do `SYSTEM.CNF` ou com o
+  destino já existente, não há botão Corrigir.
 - **Repetidos:** mesmo código em ISO e/ou `ul.cfg`.
 - **4 GB:** avisado quando a unidade é FAT32 ou quando é pasta (sem sistema de arquivos para julgar).
 - **Artes:** só `CÓDIGO_TIPO.jpg|png` com tipo `COV COV2 ICO LAB LGO SCR SCR2 BG`. Nome quase certo

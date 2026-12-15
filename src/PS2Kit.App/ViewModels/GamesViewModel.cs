@@ -331,18 +331,6 @@ public sealed partial class GamesViewModel : ObservableObject
     private DriveTarget? WithNaming(DriveTarget? target) =>
         target is null ? null : target with { Naming = NewNames ? IsoNaming.New : IsoNaming.Old };
 
-    /// <summary>
-    /// Follows what is already on the drive; on an empty one, FAT32 gets the old naming (it may meet an OPL before 0.9.3)
-    /// and the others the new naming (exFAT already needs OPL 1.2).
-    /// </summary>
-    private bool SuggestNewNames(DriveTarget target)
-    {
-        var isos = Installed.Where(g => g.Model.Storage is not (GameStorage.Ul or GameStorage.Ps1)).Select(g => Path.GetFileName(g.Model.Path)).ToList();
-        if (isos.Count == 0) return target.FileSystem != TargetFileSystem.Fat32;
-        var old = isos.Count(n => n.Length >= 17 && n[4] == '_' && n[8] == '.' && n[11] == '.'); // the same test OPL does
-        return old * 2 < isos.Count;
-    }
-
     /// <summary>Same drive root (the free space in a <see cref="DriveTarget"/> changes with every refresh).</summary>
     private static bool SameRoot(DriveTarget? a, DriveTarget? b) =>
         a is not null && b is not null && string.Equals(a.Root, b.Root, StringComparison.OrdinalIgnoreCase);
@@ -400,10 +388,9 @@ public sealed partial class GamesViewModel : ObservableObject
         SetStatus(null);
         Zso = false;
         OldOpl = target.FileSystem == TargetFileSystem.Fat32 || _drives.HasUlCfg(target.Root);
-        NewNames = target.FileSystem != TargetFileSystem.Fat32;
+        NewNames = false; // always the code in the name, whatever is on the drive (see GameNaming)
         Target = WithNaming(target);
         await RescanAsync();
-        if (SameRoot(Target, target)) NewNames = SuggestNewNames(target);
     }
 
     private void SetStatus(string? message, bool isError = false)
@@ -853,7 +840,7 @@ public sealed partial class GamesViewModel : ObservableObject
         if (!SameRoot(Target, t) || !CanRename()) return; // things changed while the base loaded
 
         var suggested = GameFileName.SanitizeTitle(string.IsNullOrWhiteSpace(fromBase) ? game.Title : fromBase);
-        var vm = new RenameViewModel(game, GameNaming.For(t.FileSystem), suggested);
+        var vm = new RenameViewModel(game, GameNaming.Default, suggested);
         if (!_dialogs.AskRename(vm) || !vm.CanAccept) return;
         if (!SameRoot(Target, t)) return; // the drive changed while the window was open
         if (!CanRename()) { SetStatus(BusyMessage, isError: true); return; }
@@ -901,7 +888,7 @@ public sealed partial class GamesViewModel : ObservableObject
         }
         if (!SameRoot(Target, t) || !CanUseDrive()) return; // things changed while the base loaded
 
-        var fixes = StickExam.Examine(t.Root, ps2, [], titles, GameNaming.For(t.FileSystem)).Names;
+        var fixes = StickExam.Examine(t.Root, ps2, [], titles).Names;
         if (fixes.Count == 0) { SetStatus(Strings.Names_NothingToFix); return; }
 
         var vm = new NameFixesViewModel(fixes);

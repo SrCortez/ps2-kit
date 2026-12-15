@@ -558,7 +558,7 @@ public sealed partial class ClientViewModel : ObservableObject
 
     private void Load(DriveTarget target, StickReading reading, PS2Kit.App.Services.StickDisk diskResult)
     {
-        foreach (var fix in reading.Exam.Names) NameFixes.Add(new FixRow(fix, PS2Kit.Core.Games.GameNaming.For(reading.Stick.FileSystem)));
+        foreach (var fix in reading.Exam.Names) NameFixes.Add(new FixRow(fix, PS2Kit.Core.Games.GameNaming.Default));
         foreach (var gap in reading.Exam.Art) ArtRows.Add(new ArtRow(gap));
         foreach (var group in reading.Exam.Duplicates) DuplicateRows.Add(new DuplicateRow(group));
         foreach (var stray in reading.Exam.Strays) StrayRows.Add(new StrayRow(stray));

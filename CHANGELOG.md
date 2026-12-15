@@ -9,6 +9,15 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 - Nada ainda.
 
+## [0.14.1] — 2026-12-14 (versão de testes)
+
+- **Jogos que sumiam da lista do OPL em pendrive exFAT**: o programa gravava só o nome (`Tekken 5.iso`), e o OPL mais novo não
+  mostra esses jogos. Agora o código vai sempre na frente (`SLUS_210.59.Tekken 5.iso`), em exFAT e em FAT32. Conferido no OPL
+  dentro de um emulador, não num PS2.
+- **Pendrive já montado:** use **Padronizar nomes** na aba Jogos, ou **Verificar pendrive**, para pôr o código nos jogos que
+  estão sem. O Verificar pendrive agora avisa também dos jogos compactados (`.zso`) sem código.
+- A opção de gravar sem o código continua na aba Jogos, desmarcada e com aviso.
+
 ## [0.14.0] — 2026-12-14 (versão de testes)
 
 - **Cheat de tela larga** (janela Cheats): o botão **Procurar cheat de tela larga** busca na internet o cheat que abre aquele

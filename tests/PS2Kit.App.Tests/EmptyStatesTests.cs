@@ -204,11 +204,11 @@ public sealed class EmptyStatesTests
     }
 
     [Theory]
-    [InlineData(false, false, true, "Opções de gravação: OPL novo · ISO inteira · nomes novos")]
+    [InlineData(false, false, true, "Opções de gravação: OPL novo · ISO inteira · nomes sem código")]
     [InlineData(false, false, false, "Opções de gravação: OPL novo · ISO inteira · nomes com código")]
     [InlineData(true, false, false, "Opções de gravação: OPL antigo · partes de 1 GB · nomes com código")]
-    [InlineData(true, false, true, "Opções de gravação: OPL antigo · partes de 1 GB · nomes novos")]
-    [InlineData(false, true, true, "Opções de gravação: OPL novo · ZSO · nomes novos")]
+    [InlineData(true, false, true, "Opções de gravação: OPL antigo · partes de 1 GB · nomes sem código")]
+    [InlineData(false, true, true, "Opções de gravação: OPL novo · ZSO · nomes sem código")]
     public void The_options_header_shows_what_will_be_written(bool oldOpl, bool zso, bool newNames, string expected)
     {
         var vm = NewGames();

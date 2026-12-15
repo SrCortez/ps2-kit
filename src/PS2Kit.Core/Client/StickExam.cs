@@ -68,7 +68,7 @@ public static partial class StickExam
         return iso[..^".iso".Length] + Path.GetExtension(g.Path);
     }
 
-    public static ExamResult Examine(string root, IReadOnlyList<InstalledGame> games, IReadOnlyList<string> orphanUlParts, ITitleLookup titles, IsoNaming naming)
+    public static ExamResult Examine(string root, IReadOnlyList<InstalledGame> games, IReadOnlyList<string> orphanUlParts, ITitleLookup titles)
     {
         var noCode = games.Where(g => g.Code is null).ToList();
         var coded = games.Where(g => g.Code is not null).ToList();
@@ -87,9 +87,9 @@ public static partial class StickExam
             var db = fromName is null && (!isUl || g.Title == g.Code!.Value.Value) ? titles.Find(g.Code!.Value) : null;
             if (fromName is null && db is null && (!isUl || g.Title == g.Code!.Value.Value)) continue; // nothing better to propose
             var proposedTitle = GameFileName.SanitizeTitle(fromName ?? db ?? g.Title);
-            var proposed = FinalName(g, proposedTitle, naming);
+            var proposed = FinalName(g, proposedTitle, GameNaming.Default);
             if (proposed == current) continue;
-            names.Add(new NameFix(key, g, current, proposedTitle, proposed, ReasonFor(g, naming)));
+            names.Add(new NameFix(key, g, current, proposedTitle, proposed, ReasonFor(g)));
         }
 
         var all = Enum.GetValues<ArtType>();
@@ -116,7 +116,7 @@ public static partial class StickExam
         return new ExamResult(names, art, duplicates, FindStrays(root, orphanUlParts), FindOplFolders(root), noCode) { RootFiles = FindRootFiles(root) };
     }
 
-    private static string ReasonFor(InstalledGame g, IsoNaming naming)
+    private static string ReasonFor(InstalledGame g)
     {
         if (g.Storage == GameStorage.Ul)
         {
@@ -128,13 +128,9 @@ public static partial class StickExam
         var hasCode = StartsWithCode().IsMatch(stem);
         if (g.Title != GameFileName.SanitizeTitle(g.Title)) return "O nome tem caracteres que o OPL não aceita.";
         if (Encoding.UTF8.GetByteCount(g.Title) > GameFileName.IsoTitleMaxBytes) return "O nome é longo demais para o OPL (mais de 64 letras).";
-        if (naming == IsoNaming.New)
-            return hasCode
-                ? "O nome está no formato antigo (com o código na frente). Neste pendrive exFAT o padrão é só o nome."
-                : "O nome do arquivo está fora do padrão (só o nome do jogo).";
         return hasCode
             ? "O nome do arquivo está fora do padrão CÓDIGO.Nome.iso."
-            : "O nome não tem o código do jogo na frente. Neste pendrive FAT32 o padrão é CÓDIGO.Nome.iso.";
+            : "O nome não tem o código do jogo na frente. Sem ele, o jogo pode não aparecer na lista do OPL.";
     }
 
     private static List<StrayEntry> FindStrays(string root, IReadOnlyList<string> orphanUlParts)

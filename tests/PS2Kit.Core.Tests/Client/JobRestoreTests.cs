@@ -99,7 +99,7 @@ public sealed class JobRestoreTests : IDisposable
     private static PendingGame Pending(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path);
-        var code = name switch { "Jogo Novo" => CodeNew, "Outro Novo" => "SLUS_299.99", "GT4 Pirata" => "SCUS_973.28", _ => "SLUS_200.00" };
+        var code = name switch { "Jogo Novo" or "God of War II (BR)" => CodeNew, "Outro Novo" => "SLUS_299.99", "GT4 Pirata" => "SCUS_973.28", _ => "SLUS_200.00" };
         var disc = new DiscInfo(new GameCode(code), DiscMedia.DVD, new FileInfo(path).Length, true, path);
         var mode = code == "SCUS_973.28" ? CopyMode.Ul : CopyMode.WholeIso;
         return new PendingGame(path, disc, name, DiscMedia.DVD, mode, null, null);
@@ -1064,7 +1064,7 @@ public sealed class JobRestoreTests : IDisposable
         Assert.Contains("Gran Turismo 4", report.ArtMissing);
     }
 
-    // ---- names of the plan (exFAT stick: Nome.iso) ----
+    // ---- names of the plan (CÓDIGO.Nome.iso, also on exFAT) ----
 
     /// <summary>The adder names a game as the job asked (the title it was given, else the file name).</summary>
     private void PrepareWithGivenTitles() =>
@@ -1075,21 +1075,21 @@ public sealed class JobRestoreTests : IDisposable
         }).ToList();
 
     [Fact]
-    public async Task AddNew_WritesPlannedName_ExFat()
+    public async Task AddNew_WritesPlannedName_ExFat_WithTheCode()
     {
         _volumes.FileSystem = TargetFileSystem.ExFat;
         MakeStick();
         PrepareWithGivenTitles();
         var game = NewGame(CodeNew, "God of War II (BR)", 50_000, 10);
         var plan = KeepPlan(game);
-        Assert.Equal(IsoNaming.New, plan.Naming);
+        Assert.Equal(IsoNaming.Old, plan.Naming);
 
         var report = Assert.IsType<JobOutcome.Finished>(await Runner().StartAsync(plan, Drive, _format, null, default)).Report;
 
         Assert.Empty(report.Failures);
-        Assert.Equal(@"God of War II (BR).iso", plan.EnteringNames[0].FinalName);
+        Assert.Equal("SLUS_212.34.God of War II (BR).iso", plan.EnteringNames[0].FinalName);
         Assert.Equal(File.ReadAllBytes(game.Path), Read(@"DVD\" + plan.EnteringNames[0].FinalName));
-        Assert.False(File.Exists(Path.Combine(Stick, @"DVD\SLUS_200.00.God of War II (BR).iso")));
+        Assert.False(File.Exists(Path.Combine(Stick, @"DVD\God of War II (BR).iso")));
     }
 
     [Fact]
@@ -1111,7 +1111,7 @@ public sealed class JobRestoreTests : IDisposable
         var report = Assert.IsType<JobOutcome.Finished>(await Runner().StartAsync(plan, Drive, _format, null, default)).Report;
 
         Assert.Empty(report.Failures);
-        Assert.Equal(File.ReadAllBytes(game.Path), Read(@"DVD\Tekken 5 (EUA).iso"));
+        Assert.Equal(File.ReadAllBytes(game.Path), Read(@"DVD\SLUS_212.34.Tekken 5 (EUA).iso"));
     }
 
     [Fact]
@@ -1137,7 +1137,7 @@ public sealed class JobRestoreTests : IDisposable
         var report = Assert.IsType<JobOutcome.Finished>(await Runner().ResumeAsync(Stick, null, null, default)).Report;
 
         Assert.Empty(report.Failures);
-        Assert.Equal(File.ReadAllBytes(game.Path), Read(@"DVD\Tekken 5 (EUA).iso"));
+        Assert.Equal(File.ReadAllBytes(game.Path), Read(@"DVD\SLUS_212.34.Tekken 5 (EUA).iso"));
     }
 
     [Fact]
@@ -1161,7 +1161,7 @@ public sealed class JobRestoreTests : IDisposable
 
         Assert.Empty(report.Failures);
         Assert.Single(_adder.Added);   // not copied twice
-        Assert.True(File.Exists(Path.Combine(Stick, @"DVD\God of War II (BR).iso")));
+        Assert.True(File.Exists(Path.Combine(Stick, @"DVD\SLUS_212.34.God of War II (BR).iso")));
     }
 
     [Fact]
@@ -1191,7 +1191,7 @@ public sealed class JobRestoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, @"DVD\Tekken 5.iso")]
+    [InlineData(true, @"DVD\SLUS_209.99.Tekken 5.iso")]
     [InlineData(false, @"DVD\SLUS_209.99.iso")]
     public async Task Restore_UsesPlannedFinalName(bool accepted, string expected)
     {

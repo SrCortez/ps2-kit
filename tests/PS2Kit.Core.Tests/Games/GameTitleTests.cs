@@ -41,11 +41,6 @@ public sealed class GameTitleTests
         Assert.Equal("God of War II (BR)",
             GameTitle.For("SLUS_203.12.God of War II (BR).iso", Ffx, new Db(new() { ["SLUS_203.12"] = "Outra coisa" })));
 
-    [Theory]
-    [InlineData(TargetFileSystem.ExFat, IsoNaming.New)]
-    [InlineData(TargetFileSystem.Fat32, IsoNaming.Old)]
-    [InlineData(TargetFileSystem.Ntfs, IsoNaming.Old)]
-    [InlineData(TargetFileSystem.Other, IsoNaming.Old)]
-    public void GameNaming_follows_file_system(TargetFileSystem fs, IsoNaming expected) =>
-        Assert.Equal(expected, GameNaming.For(fs));
+    [Fact]
+    public void GameNaming_writes_the_code_by_default() => Assert.Equal(IsoNaming.Old, GameNaming.Default);
 }

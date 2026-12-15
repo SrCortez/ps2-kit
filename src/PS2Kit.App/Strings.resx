@@ -481,15 +481,9 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Client_ReviewUlOne" xml:space="preserve"><value>1 jogo continua partido (formato antigo)</value></data>
   <data name="Client_ReviewUlMany" xml:space="preserve"><value>{0} jogos continuam partidos (formato antigo)</value></data>
   <data name="Client_ReviewFolder" xml:space="preserve"><value>Pasta {0}</value></data>
-  <data name="Client_ReviewNamingNew" xml:space="preserve"><value>{0} → só o nome</value></data>
   <data name="Client_ReviewNamingOld" xml:space="preserve"><value>{0} → CÓDIGO.Nome.iso</value></data>
   <data name="Client_ReviewNamingExample" xml:space="preserve"><value>Exemplo: "{0}".</value></data>
-  <data name="Client_ReviewNamingNeedsNew" xml:space="preserve"><value>Precisa do OPL 1.2 ou mais novo no videogame.</value></data>
   <data name="Client_ReviewNamingAnyOpl" xml:space="preserve"><value>Todo OPL lê esse formato, de qualquer versão.</value></data>
-  <data name="Client_ReviewNameOld" xml:space="preserve"><value>CÓDIGO.Nome.iso</value></data>
-  <data name="Client_ReviewNameNew" xml:space="preserve"><value>Nome.iso</value></data>
-  <data name="Client_ReviewChangeOne" xml:space="preserve"><value>1 jogo passa de "{0}" para "{1}".</value></data>
-  <data name="Client_ReviewChangeMany" xml:space="preserve"><value>{0} jogos passam de "{1}" para "{2}".</value></data>
   <data name="Client_ReviewDoBackupOne" xml:space="preserve"><value>Cópia de segurança do 1 jogo que fica no PC ({0})</value></data>
   <data name="Client_ReviewDoBackupMany" xml:space="preserve"><value>Cópia de segurança dos {0} jogos que ficam no PC ({1})</value></data>
   <data name="Client_ReviewDoBackupOther" xml:space="preserve"><value>Cópia de segurança das pastas e arquivos que ficam no PC ({0})</value></data>
@@ -821,7 +815,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Games_OptWhole" xml:space="preserve"><value>ISO inteira</value></data>
   <data name="Games_OptParts" xml:space="preserve"><value>partes de 1 GB</value></data>
   <data name="Games_OptZso" xml:space="preserve"><value>ZSO</value></data>
-  <data name="Games_OptNamesNew" xml:space="preserve"><value>nomes novos</value></data>
+  <data name="Games_OptNamesNew" xml:space="preserve"><value>nomes sem código</value></data>
   <data name="Games_OptNamesOld" xml:space="preserve"><value>nomes com código</value></data>
   <data name="Games_FixNamesButton" xml:space="preserve"><value>Padronizar _nomes</value></data>
   <data name="Games_RefreshButton" xml:space="preserve"><value>_Atualizar</value></data>
@@ -898,19 +892,19 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Games_OplAntigoPartirJogos" xml:space="preserve"><value>OPL antigo (partir jogos)</value></data>
   <data name="Games_GravaCadaJogoEm" xml:space="preserve"><value> · grava cada jogo em partes de 1 GB (ul.cfg). Use para OPL antigo ou pendrive FAT32; jogo acima de 4 GB em FAT32 sempre vai em partes.</value></data>
   <data name="Games_ComprimeOJogoCabe" xml:space="preserve"><value> · comprime o jogo; cabe mais no pendrive. O OPL 1.1 e mais antigos não abrem.</value></data>
-  <data name="Games_NomesNovosSemO" xml:space="preserve"><value>Nomes novos (sem o código do jogo)</value></data>
-  <data name="Games_GravaTekken5Iso" xml:space="preserve"><value> · grava Tekken 5.iso. Desmarcado, grava SLUS_210.59.Tekken 5.iso. Não vale para jogo em partes.</value></data>
+  <data name="Games_NomesNovosSemO" xml:space="preserve"><value>Nomes sem o código do jogo</value></data>
+  <data name="Games_GravaTekken5Iso" xml:space="preserve"><value> · grava Tekken 5.iso. Não recomendado: o OPL mais novo pode não mostrar o jogo. Desmarcado, grava SLUS_210.59.Tekken 5.iso. Não vale para jogo em partes.</value></data>
   <data name="Games_QualNomeEuUso" xml:space="preserve"><value>Qual nome eu uso?</value></data>
-  <data name="Games_NomeAntigoSlus210" xml:space="preserve"><value>Nome antigo: SLUS_210.59.Tekken 5.iso</value></data>
-  <data name="Games_OOplLeO" xml:space="preserve"><value>O OPL lê o código no nome do arquivo. Serve no OPL 0.8 e em todos os seguintes. Na dúvida, use este.</value></data>
-  <data name="Games_NomeNovoTekken5" xml:space="preserve"><value>Nome novo: Tekken 5.iso</value></data>
-  <data name="Games_OOplAbreA" xml:space="preserve"><value>O OPL abre a ISO para ler o código. Só funciona do OPL 0.9.3 em diante; nos anteriores o jogo não aparece na lista. A primeira abertura da lista pode demorar mais.</value></data>
+  <data name="Games_NomeAntigoSlus210" xml:space="preserve"><value>Com o código: SLUS_210.59.Tekken 5.iso</value></data>
+  <data name="Games_OOplLeO" xml:space="preserve"><value>O OPL lê o código no nome do arquivo. Aparece em todas as versões do OPL. Use este.</value></data>
+  <data name="Games_NomeNovoTekken5" xml:space="preserve"><value>Sem o código: Tekken 5.iso</value></data>
+  <data name="Games_OOplAbreA" xml:space="preserve"><value>O OPL precisa abrir a ISO para ler o código. Nos OPLs anteriores ao 0.9.3 e no mais novo (1.2.0 Beta 2271) o jogo não aparece na lista.</value></data>
   <data name="Games_TamanhoDoNomeDo" xml:space="preserve"><value>Tamanho do nome do jogo (sem contar o código e o .iso)</value></data>
   <data name="Games_Opl08Ate" xml:space="preserve"><value>OPL 0.8: até 32 letras. OPL 0.9 a 1.1: até 64. OPL 1.2: até 160. Passou do limite, o jogo não aparece. O PS2 Kit corta em 64 (letra com acento conta por duas). Para OPL 0.8, deixe o nome com até 32.</value></data>
   <data name="Games_CapasEImagens" xml:space="preserve"><value>Capas e imagens</value></data>
   <data name="Games_NaoMudamNaPasta" xml:space="preserve"><value>Não mudam: na pasta ART o arquivo sempre leva o código do jogo, nos dois formatos.</value></data>
   <data name="Games_ComoOPs2Kit" xml:space="preserve"><value>Como o PS2 Kit escolhe sozinho</value></data>
-  <data name="Games_SegueOFormatoQue" xml:space="preserve"><value>Segue o formato que a maioria dos jogos do pendrive já usa. Pendrive sem jogos: FAT32 usa nome antigo; exFAT usa nome novo. Você pode trocar aqui; a troca vale só para os jogos que você adicionar depois.</value></data>
+  <data name="Games_SegueOFormatoQue" xml:space="preserve"><value>Grava sempre com o código, em FAT32 e em exFAT. Você pode trocar aqui; a troca vale só para os jogos que você adicionar depois. Para arrumar os que já estão no pendrive, use "Padronizar nomes".</value></data>
   <data name="Games_ExportarLista" xml:space="preserve"><value>Exportar lista…</value></data>
   <data name="Games_SalvaAListaDeTip" xml:space="preserve"><value>Salva a lista de todos os jogos do pendrive numa planilha (CSV), que abre no Excel.</value></data>
   <data name="Games_BaixaAsArtesQueTip" xml:space="preserve"><value>Baixa as artes que faltam de todos os jogos do pendrive. Não troca as que já estão lá.</value></data>

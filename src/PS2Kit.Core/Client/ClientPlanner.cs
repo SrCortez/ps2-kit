@@ -31,14 +31,6 @@ public static class ClientPlanner
 
     private static bool IsFat32(ProfileId p) => p != ProfileId.Ps2ExFat;
 
-    /// <summary>
-    /// Name format of the games after the job: in "Manter alguns" the file system of the chosen profile (the stick is
-    /// formatted), in "Somente adicionar" the stick's own file system.
-    /// </summary>
-    public static IsoNaming NamingOf(ClientChoices c) => c.Mode == ClientMode.KeepSome
-        ? (c.Profile ?? DefaultProfile(c.Reading.Stick.FileSystem)) == ProfileId.Ps2ExFat ? IsoNaming.New : IsoNaming.Old
-        : GameNaming.For(c.Reading.Stick.FileSystem);
-
     public static GameStorage TargetStorage(GameStorage now, long sizeBytes, ProfileId profile)
     {
         if (now == GameStorage.Ul) return GameStorage.Ul;
@@ -135,11 +127,10 @@ public static class ClientPlanner
 
     /// <summary>
     /// Title, final name and whether a staying game is renamed. Only a fix accepted in step 2 renames on its own; a
-    /// declined fix keeps today's exact name. In "Manter alguns" with a change of name format, a game step 2 found
-    /// standard (no fix) comes back in the new format. A big ISO that has to become ul gets the ul name.
+    /// declined fix keeps today's exact name. A big ISO that has to become ul gets the ul name.
     /// </summary>
     private static (string Title, string Final, bool Renamed) NameStaying(
-        InstalledGame g, string key, GameStorage target, bool accepted, bool adoptFormat, ClientChoices c,
+        InstalledGame g, string key, GameStorage target, bool accepted, ClientChoices c,
         IReadOnlyDictionary<string, string> proposedTitles, IsoNaming naming)
     {
         var current = NameOf(g);
@@ -154,7 +145,7 @@ public static class ClientPlanner
         else
         {
             title = CurrentTitle(g);
-            final = target != g.Storage || adoptFormat ? FinalNameFor(g, title, target, naming) : current;
+            final = target != g.Storage ? FinalNameFor(g, title, target, naming) : current;
         }
         bool renamed = target == g.Storage && g.Code is not null && !string.Equals(final, current, StringComparison.Ordinal);
         return (title, final, renamed);
@@ -170,48 +161,6 @@ public static class ClientPlanner
         var final = g.Code is not { } code ? Path.GetFileName(g.Path)
             : target == GameStorage.Ul ? GameFileName.ForUl(title, code) : IsoNameFor(code, title, g.Path, naming);
         return (title, target, final);
-    }
-
-    /// <summary>
-    /// A staying game that would take the new format only adopts it when the new name is free: not the name of
-    /// another staying game (adopting or not), of an entering game or of a kept stray. Otherwise it keeps today's
-    /// exact name, which needs no fixing (the technician could not fix it in step 2 anyway). Repeated until stable,
-    /// because a game giving up the new name keeps a name that can block another one.
-    /// </summary>
-    private static void KeepNamesThatWouldClash(
-        ClientChoices c, List<(InstalledGame Game, string Key, GameStorage Target, bool Accepted, bool Adopt)> staying,
-        bool[] adopts, IReadOnlyDictionary<string, string> proposedTitles, IsoNaming naming, ProfileId profile)
-    {
-        var fixedPaths = new List<string>();
-        foreach (var g in c.NewGames)
-        {
-            var (_, target, final) = NameEntering(c, g, profile, naming);
-            if (target != GameStorage.Ul) fixedPaths.Add(Path.Combine(FolderOf(target), final));
-        }
-        fixedPaths.AddRange(c.Reading.Exam.Strays.Where(s => c.KeptStrays.Contains(s.RelativePath)).Select(s => s.RelativePath));
-
-        bool changed = true;
-        while (changed)
-        {
-            changed = false;
-            var taken = new HashSet<string>(fixedPaths, StringComparer.OrdinalIgnoreCase);
-            var wanted = new List<(int Index, string Path)>();
-            for (int i = 0; i < staying.Count; i++)
-            {
-                var (g, key, target, accepted, _) = staying[i];
-                if (target == GameStorage.Ul) continue; // ul names live in ul.cfg, not in a folder
-                var (_, final, _) = NameStaying(g, key, target, accepted, adopts[i], c, proposedTitles, naming);
-                var path = Path.Combine(FolderOf(target), final);
-                if (adopts[i]) wanted.Add((i, path)); else taken.Add(path);
-            }
-            var count = wanted.GroupBy(w => w.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(x => x.Key, x => x.Count(), StringComparer.OrdinalIgnoreCase);
-            foreach (var (i, path) in wanted)
-            {
-                if (!taken.Contains(path) && count[path] == 1) continue;
-                adopts[i] = false;
-                changed = true;
-            }
-        }
     }
 
     /// <summary>The title with the code at the end, the title cut (never the code) to fit the OPL title limit.</summary>
@@ -238,9 +187,7 @@ public static class ClientPlanner
         // Without a format the file system stays as it is: the chosen profile only matters in "Manter alguns".
         var profile = keep ? c.Profile ?? DefaultProfile(r.Stick.FileSystem) : DefaultProfile(r.Stick.FileSystem);
 
-        var naming = NamingOf(c);
-        // The format changes only when "Manter alguns" formats the stick to a file system with another name format.
-        bool formatChanges = keep && naming != GameNaming.For(r.Stick.FileSystem);
+        const IsoNaming naming = GameNaming.Default;
         var accepted = c.AcceptedRenames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var proposedTitles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var f in r.Exam.Names) proposedTitles.TryAdd(f.Key, f.ProposedTitle);
@@ -250,7 +197,6 @@ public static class ClientPlanner
         var planned = new List<PlannedGame>();
         var leaving = new List<InstalledGame>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var stays = new List<(InstalledGame Game, string Key, GameStorage Target, bool Accepted, bool Adopt)>();
         foreach (var g in r.Games)
         {
             var key = StickExam.KeyOf(g);
@@ -265,17 +211,7 @@ public static class ClientPlanner
             // A .zso is never split: it would break the compressed data.
             var target = IsZso(g.Path) && g.Storage != GameStorage.Ul ? g.Storage : TargetStorage(g.Storage, g.SizeBytes, profile);
             bool isAccepted = g.Code is not null && accepted.Contains(key);
-            // A game step 2 found standard (no fix) follows the new format; a declined fix keeps its name. ul stays ul.
-            bool adopt = formatChanges && g.Code is not null && g.Storage != GameStorage.Ul && !proposedTitles.ContainsKey(key);
-            stays.Add((g, key, target, isAccepted, adopt));
-        }
-
-        var adopts = stays.Select(s => s.Adopt).ToArray();
-        if (formatChanges) KeepNamesThatWouldClash(c, stays, adopts, proposedTitles, naming, profile);
-        for (int i = 0; i < stays.Count; i++)
-        {
-            var (g, key, target, isAccepted, _) = stays[i];
-            var (title, final, renamed) = NameStaying(g, key, target, isAccepted, adopts[i], c, proposedTitles, naming);
+            var (title, final, renamed) = NameStaying(g, key, target, isAccepted, c, proposedTitles, naming);
             planned.Add(new PlannedGame(key, g, title, target, final, renamed));
         }
 
@@ -355,7 +291,7 @@ public static class ClientPlanner
             if (p.Target != GameStorage.Ul) uses.Add(new NameUse(FolderOf(p.Target), p.FinalName, false, p.Game.Code));
         }
 
-        var naming = NamingOf(c);
+        const IsoNaming naming = GameNaming.Default;
         var names = new List<EnteringName>();
         var targets = new List<GameStorage>();
         var enteringTitles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

@@ -416,15 +416,15 @@ public sealed class ClientPlannerTests
         new([new NameFix(StickExam.KeyOf(g), g, Path.GetFileName(g.Path), title, proposed, "motivo")], [], [], [], [], []);
 
     [Fact]
-    public void AddOnly_ExFat_EnteringUsesNewNaming()
+    public void AddOnly_ExFat_entering_game_gets_the_code_in_the_name()
     {
         var c = Choices(ClientMode.AddOnly, Reading([], TargetFileSystem.ExFat)) with
         {
             NewGames = [Lib("SLUS_203.12", "SLUS_203.12.God of War II (BR)", 1_000_000_000)],
         };
         var plan = ClientPlanner.Build(c);
-        Assert.Equal(IsoNaming.New, plan.Naming);
-        Assert.Equal("God of War II (BR).iso", plan.EnteringNames[0].FinalName);
+        Assert.Equal(IsoNaming.Old, plan.Naming);
+        Assert.Equal("SLUS_203.12.God of War II (BR).iso", plan.EnteringNames[0].FinalName);
         Assert.Equal("God of War II (BR)", plan.EnteringNames[0].Title);
         Assert.Equal("God of War II (BR)", plan.EnteringTitles[c.NewGames[0].Path]);
         Assert.Null(plan.EnteringNames[0].SuggestedTitle);
@@ -450,7 +450,7 @@ public sealed class ClientPlannerTests
             NewGames = [Lib("SLUS_203.12", "SLUS_203.12", 1_000_000_000)],
             TitleDb = new FakeTitles(new() { ["SLUS_203.12"] = "God of War II" }),
         };
-        Assert.Equal("God of War II.iso", ClientPlanner.Build(c).EnteringNames[0].FinalName);
+        Assert.Equal("SLUS_203.12.God of War II.iso", ClientPlanner.Build(c).EnteringNames[0].FinalName);
     }
 
     [Fact]
@@ -465,29 +465,29 @@ public sealed class ClientPlannerTests
         var plan = ClientPlanner.Build(c);
         var clean = GameFileName.SanitizeTitle("God: of War?");
         Assert.Equal(clean, plan.EnteringNames[0].Title);
-        Assert.Equal(clean + ".iso", plan.EnteringNames[0].FinalName);
+        Assert.Equal("SLUS_203.12." + clean + ".iso", plan.EnteringNames[0].FinalName);
         Assert.Equal(clean, plan.EnteringTitles[lib.Path.ToUpperInvariant()]);
     }
 
     [Fact]
     public void DeclinedFix_KeepsCurrentName()
     {
-        var g = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var r = Reading([g], TargetFileSystem.ExFat, exam: ExamWithFix(g, "Tekken 5", "Tekken 5.iso"));
+        var g = At("SLUS_209.99", "Tekken 5", "Tekken 5.iso");
+        var r = Reading([g], TargetFileSystem.ExFat, exam: ExamWithFix(g, "Tekken 5", "SLUS_209.99.Tekken 5.iso"));
         var plan = ClientPlanner.Build(Choices(ClientMode.AddOnly, r));
         Assert.False(plan.Staying[0].Renamed);
-        Assert.Equal("SLUS_209.99.Tekken 5.iso", plan.Staying[0].FinalName);
+        Assert.Equal("Tekken 5.iso", plan.Staying[0].FinalName);
         Assert.Equal(0, plan.Renames);
     }
 
     [Fact]
     public void AcceptedFix_Renames()
     {
-        var g = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var r = Reading([g], TargetFileSystem.ExFat, exam: ExamWithFix(g, "Tekken 5", "Tekken 5.iso"));
+        var g = At("SLUS_209.99", "Tekken 5", "Tekken 5.iso");
+        var r = Reading([g], TargetFileSystem.ExFat, exam: ExamWithFix(g, "Tekken 5", "SLUS_209.99.Tekken 5.iso"));
         var plan = ClientPlanner.Build(Choices(ClientMode.AddOnly, r) with { AcceptedRenames = Keys(g) });
         Assert.True(plan.Staying[0].Renamed);
-        Assert.Equal("Tekken 5.iso", plan.Staying[0].FinalName);
+        Assert.Equal("SLUS_209.99.Tekken 5.iso", plan.Staying[0].FinalName);
         Assert.Equal(1, plan.Renames);
     }
 
@@ -504,60 +504,32 @@ public sealed class ClientPlannerTests
         Assert.False(plan.Staying[0].Renamed);
     }
 
-    [Fact]
-    public void KeepSome_Fat32ToExFat_DeclinedKeepsExactName()
+    [Theory]
+    [InlineData(TargetFileSystem.Fat32, ProfileId.Ps2ExFat)]
+    [InlineData(TargetFileSystem.ExFat, ProfileId.Ps2Fat32)]
+    [InlineData(TargetFileSystem.ExFat, ProfileId.Ps2ExFat)]
+    public void KeepSome_game_with_the_code_keeps_its_name_whatever_the_file_system(TargetFileSystem fs, ProfileId profile)
     {
         var g = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var r = Reading([g], TargetFileSystem.Fat32, exam: ExamWithFix(g, "Tekken 5", "SLUS_209.99.Tekken 5.iso"));
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, r) with { Kept = Keys(g), Profile = ProfileId.Ps2ExFat });
-        Assert.Equal(IsoNaming.New, plan.Naming);
+        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, Reading([g], fs)) with { Kept = Keys(g), Profile = profile });
+        Assert.Equal(IsoNaming.Old, plan.Naming);
         Assert.Equal("SLUS_209.99.Tekken 5.iso", plan.Staying[0].FinalName);
         Assert.False(plan.Staying[0].Renamed);
     }
 
-    [Fact]
-    public void KeepSome_Fat32ToExFat_AcceptedGetsNewFormat()
-    {
-        var g = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var r = Reading([g], TargetFileSystem.Fat32, exam: ExamWithFix(g, "Tekken 5", "SLUS_209.99.Tekken 5.iso"));
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, r) with
-        {
-            Kept = Keys(g),
-            Profile = ProfileId.Ps2ExFat,
-            AcceptedRenames = Keys(g),
-            Titles = new Dictionary<string, string> { [StickExam.KeyOf(g)] = "Tekken 5" },
-        });
-        Assert.Equal("Tekken 5.iso", plan.Staying[0].FinalName);
-        Assert.True(plan.Staying[0].Renamed);
-    }
-
-    [Fact]
-    public void KeepSome_Fat32ToExFat_StandardGameGetsNewFormat()
-    {
-        var g = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, Reading([g], TargetFileSystem.Fat32)) with
-        {
-            Kept = Keys(g),
-            Profile = ProfileId.Ps2ExFat,
-        });
-        Assert.Equal("Tekken 5.iso", plan.Staying[0].FinalName);
-        Assert.Equal("Tekken 5", plan.Staying[0].Title);
-        Assert.True(plan.Staying[0].Renamed);
-        Assert.Equal(1, plan.Renames);
-    }
-
-    [Fact]
-    public void KeepSome_ExFatToFat32_StandardGameGetsOldFormat_and_same_system_keeps_name()
+    [Theory]
+    [InlineData(true, "SLUS_209.99.Tekken 5.iso")]
+    [InlineData(false, "Tekken 5.iso")]
+    public void KeepSome_ExFat_game_without_the_code_gets_it_only_when_accepted(bool accepted, string expected)
     {
         var g = At("SLUS_209.99", "Tekken 5", "Tekken 5.iso");
-        var r = Reading([g], TargetFileSystem.ExFat);
-        var toFat = ClientPlanner.Build(Choices(ClientMode.KeepSome, r) with { Kept = Keys(g), Profile = ProfileId.Ps2Fat32 });
-        Assert.Equal("SLUS_209.99.Tekken 5.iso", toFat.Staying[0].FinalName);
-        Assert.True(toFat.Staying[0].Renamed);
-
-        var same = ClientPlanner.Build(Choices(ClientMode.KeepSome, r) with { Kept = Keys(g), Profile = ProfileId.Ps2ExFat });
-        Assert.Equal("Tekken 5.iso", same.Staying[0].FinalName);
-        Assert.False(same.Staying[0].Renamed);
+        var r = Reading([g], TargetFileSystem.ExFat, exam: ExamWithFix(g, "Tekken 5", "SLUS_209.99.Tekken 5.iso"));
+        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, r) with
+        {
+            Kept = Keys(g), Profile = ProfileId.Ps2ExFat, AcceptedRenames = accepted ? Keys(g) : Keys(),
+        });
+        Assert.Equal(expected, plan.Staying[0].FinalName);
+        Assert.Equal(accepted, plan.Staying[0].Renamed);
     }
 
     [Fact]
@@ -592,21 +564,21 @@ public sealed class ClientPlannerTests
     [Fact]
     public void EnteringSameNameAsStaying_SuggestsCodeSuffix()
     {
-        var g = At("SLUS_209.99", "Tekken 5", "Tekken 5.iso");
+        var g = At("SLUS_209.99", "Tekken 5", "SLES_531.99.Tekken 5.iso"); // named with the code of another game
         var c = Choices(ClientMode.AddOnly, Reading([g], TargetFileSystem.ExFat)) with
         {
             NewGames = [Lib("SLES_531.99", "SLES_531.99.Tekken 5", 1_000_000_000)],
         };
         var plan = ClientPlanner.Build(c);
         Assert.Equal("Tekken 5 (SLES_531.99)", plan.EnteringNames[0].SuggestedTitle);
-        Assert.Contains(plan.Problems, p => p.Contains("Já existe Tekken 5.iso neste pendrive. Mude o nome de um dos dois."));
+        Assert.Contains(plan.Problems, p => p.Contains("Já existe SLES_531.99.Tekken 5.iso neste pendrive. Mude o nome de um dos dois."));
         Assert.DoesNotContain(plan.Problems, p => p.Contains("Arrumar"));
     }
 
     [Fact]
     public void EnteringSameName_WithEditedTitle_NoProblem()
     {
-        var g = At("SLUS_209.99", "Tekken 5", "Tekken 5.iso");
+        var g = At("SLUS_209.99", "Tekken 5", "SLES_531.99.Tekken 5.iso");
         var lib = Lib("SLES_531.99", "SLES_531.99.Tekken 5", 1_000_000_000);
         var c = Choices(ClientMode.AddOnly, Reading([g], TargetFileSystem.ExFat)) with
         {
@@ -615,7 +587,7 @@ public sealed class ClientPlannerTests
         };
         var plan = ClientPlanner.Build(c);
         Assert.Empty(plan.Problems);
-        Assert.Equal("Tekken 5 (SLES_531.99).iso", plan.EnteringNames[0].FinalName);
+        Assert.Equal("SLES_531.99.Tekken 5 (SLES_531.99).iso", plan.EnteringNames[0].FinalName);
         Assert.Null(plan.EnteringNames[0].SuggestedTitle);
     }
 
@@ -658,65 +630,10 @@ public sealed class ClientPlannerTests
     }
 
     [Fact]
-    public void KeepSome_FormatChange_colliding_adopters_keep_their_names()
-    {
-        var us = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var eu = At("SLES_531.99", "Tekken 5", "SLES_531.99.Tekken 5.iso");
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, Reading([us, eu], TargetFileSystem.Fat32)) with
-        {
-            Kept = Keys(us, eu),
-            Profile = ProfileId.Ps2ExFat,
-        });
-        Assert.Empty(plan.Problems);
-        Assert.Equal("SLUS_209.99.Tekken 5.iso", plan.Staying.Single(p => p.Game == us).FinalName);
-        Assert.Equal("SLES_531.99.Tekken 5.iso", plan.Staying.Single(p => p.Game == eu).FinalName);
-        Assert.All(plan.Staying, p => Assert.False(p.Renamed));
-    }
-
-    [Fact]
-    public void KeepSome_FormatChange_only_the_non_colliding_game_adopts()
-    {
-        var us = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var eu = At("SLES_531.99", "Tekken 5", "SLES_531.99.Tekken 5.iso");
-        var gow = At("SLUS_203.12", "God of War II", "SLUS_203.12.God of War II.iso");
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, Reading([us, eu, gow], TargetFileSystem.Fat32)) with
-        {
-            Kept = Keys(us, eu, gow),
-            Profile = ProfileId.Ps2ExFat,
-        });
-        Assert.Empty(plan.Problems);
-        var g = plan.Staying.Single(p => p.Game == gow);
-        Assert.Equal("God of War II.iso", g.FinalName);
-        Assert.True(g.Renamed);
-        Assert.Equal(1, plan.Renames);
-    }
-
-    [Fact]
-    public void KeepSome_FormatChange_adopter_colliding_with_entering_or_stray_keeps_its_name()
-    {
-        var us = At("SLUS_209.99", "Tekken 5", "SLUS_209.99.Tekken 5.iso");
-        var gow = At("SLUS_203.12", "God of War II", "SLUS_203.12.God of War II.iso");
-        var stray = new StrayEntry(Path.Combine("DVD", "God of War II.iso"), 10, false, "x");
-        var exam = new ExamResult([], [], [], [stray], [], []);
-        var plan = ClientPlanner.Build(Choices(ClientMode.KeepSome, Reading([us, gow], TargetFileSystem.Fat32, exam: exam)) with
-        {
-            Kept = Keys(us, gow),
-            KeptStrays = new HashSet<string> { stray.RelativePath },
-            Profile = ProfileId.Ps2ExFat,
-            NewGames = [Lib("SLES_531.99", "SLES_531.99.Tekken 5", 1_000_000_000)],
-        });
-        Assert.Empty(plan.Problems);
-        Assert.Equal("SLUS_209.99.Tekken 5.iso", plan.Staying.Single(p => p.Game == us).FinalName);
-        Assert.Equal("SLUS_203.12.God of War II.iso", plan.Staying.Single(p => p.Game == gow).FinalName);
-        Assert.Equal("Tekken 5.iso", plan.EnteringNames[0].FinalName);
-        Assert.Equal(0, plan.Renames);
-    }
-
-    [Fact]
     public void Suggested_title_keeps_the_code_within_64_bytes()
     {
         var t = new string('A', 64);
-        var g = At("SLUS_209.99", t, t + ".iso");
+        var g = At("SLUS_209.99", t, "SLES_531.99." + t + ".iso");
         var c = Choices(ClientMode.AddOnly, Reading([g], TargetFileSystem.ExFat)) with
         {
             NewGames = [Lib("SLES_531.99", "SLES_531.99." + t, 1_000_000_000)],
@@ -735,20 +652,10 @@ public sealed class ClientPlannerTests
         };
         var plan = ClientPlanner.Build(c);
         var back = System.Text.Json.JsonSerializer.Deserialize<ClientPlan>(System.Text.Json.JsonSerializer.Serialize(plan))!;
-        Assert.Equal(IsoNaming.New, back.Naming);
-        Assert.Equal("God of War II (BR).iso", back.EnteringNames[0].FinalName);
+        Assert.Equal(IsoNaming.Old, back.Naming);
+        Assert.Equal("SLUS_203.12.God of War II (BR).iso", back.EnteringNames[0].FinalName);
         Assert.Equal("God of War II (BR)", back.EnteringTitles[c.NewGames[0].Path]);
     }
-
-    [Theory]
-    [InlineData(ClientMode.KeepSome, TargetFileSystem.Fat32, ProfileId.Ps2ExFat, IsoNaming.New)]
-    [InlineData(ClientMode.KeepSome, TargetFileSystem.ExFat, ProfileId.Ps2Fat32, IsoNaming.Old)]
-    [InlineData(ClientMode.KeepSome, TargetFileSystem.Fat32, null, IsoNaming.Old)]
-    [InlineData(ClientMode.AddOnly, TargetFileSystem.ExFat, ProfileId.Ps2Fat32, IsoNaming.New)]
-    [InlineData(ClientMode.AddOnly, TargetFileSystem.Fat32, ProfileId.Ps2ExFat, IsoNaming.Old)]
-    [InlineData(ClientMode.AddOnly, TargetFileSystem.Ntfs, null, IsoNaming.Old)]
-    public void Naming_follows_the_profile_or_the_stick(ClientMode mode, TargetFileSystem fs, ProfileId? profile, IsoNaming expected)
-        => Assert.Equal(expected, ClientPlanner.NamingOf(Choices(mode, Reading([], fs)) with { Profile = profile }));
 
     private static Ps1Game Ps1(string name, params long[] discBytes) =>
         new(@"L:\PS1\" + name + ".cue", name, Ps1Names.OplTitle(name),

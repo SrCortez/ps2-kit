@@ -322,11 +322,10 @@ public sealed class GamesPanelTests
     }
 
     [Fact]
-    public void Final_name_follows_the_file_system()
+    public void Final_name_has_the_code()
     {
         var iso = Ps2("old", "SLUS_215.03");
-        Assert.Equal("GOD HAND.iso", new RenameViewModel(iso, GameNaming.For(TargetFileSystem.ExFat), "GOD HAND").FinalName);
-        Assert.Equal("SLUS_215.03.GOD HAND.iso", new RenameViewModel(iso, GameNaming.For(TargetFileSystem.Fat32), "GOD HAND").FinalName);
+        Assert.Equal("SLUS_215.03.GOD HAND.iso", new RenameViewModel(iso, GameNaming.Default, "GOD HAND").FinalName);
         Assert.Equal("GOD HAND", new RenameViewModel(Ul("old"), IsoNaming.Old, "GOD HAND").FinalName);
     }
 
@@ -372,8 +371,8 @@ public sealed class GamesPanelTests
 
         await vm.RenameCommand.ExecuteAsync(null);
 
-        Assert.Equal((game, "GOD HAND.iso"), _backend.Renames.Single());
-        Assert.EndsWith("GOD HAND.iso", vm.Selected?.Model.Path);
+        Assert.Equal((game, "SLUS_215.03.GOD HAND.iso"), _backend.Renames.Single());
+        Assert.EndsWith("SLUS_215.03.GOD HAND.iso", vm.Selected?.Model.Path);
         Assert.False(vm.StatusIsError);
         Assert.Equal(Strings.Games_Renamed, vm.StatusMessage);
     }
@@ -1012,13 +1011,13 @@ public sealed class GamesPanelTests
         Assert.True(vm.IsIdle);
     }
 
-    private static InstalledGame OldStyle(string code, string title) =>
-        new(new GameCode(code), title, GameStorage.IsoDvd, Path.Combine(Root, "DVD", code + "." + title + ".iso"), 1_000, []);
+    private static InstalledGame NoCodeInName(string code, string title) =>
+        new(new GameCode(code), title, GameStorage.IsoDvd, Path.Combine(Root, "DVD", title + ".iso"), 1_000, []);
 
     [Fact]
     public async Task Fix_names_shows_the_preview_with_every_box_checked()
     {
-        _backend.OnDrive.Add(OldStyle("SLUS_215.03", "GOD HAND"));
+        _backend.OnDrive.Add(NoCodeInName("SLUS_215.03", "GOD HAND"));
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
         var vm = await WithDrive();
 
@@ -1026,7 +1025,7 @@ public sealed class GamesPanelTests
 
         var window = _dialogs.NameFixWindows.Single();
         var row = window.Rows.Single();
-        Assert.Equal("GOD HAND.iso", row.ProposedName);
+        Assert.Equal("SLUS_215.03.GOD HAND.iso", row.ProposedName);
         Assert.True(row.Checked);
         Assert.Single(window.Chosen);
     }
@@ -1034,7 +1033,7 @@ public sealed class GamesPanelTests
     [Fact]
     public async Task Fix_names_renames_the_chosen_and_reports_the_count()
     {
-        var game = OldStyle("SLUS_215.03", "GOD HAND");
+        var game = NoCodeInName("SLUS_215.03", "GOD HAND");
         _backend.OnDrive.Add(game);
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
         var vm = await WithDrive();
@@ -1042,7 +1041,7 @@ public sealed class GamesPanelTests
 
         await vm.FixNamesCommand.ExecuteAsync(null);
 
-        Assert.Equal((game, "GOD HAND.iso"), _backend.Renames.Single());
+        Assert.Equal((game, "SLUS_215.03.GOD HAND.iso"), _backend.Renames.Single());
         Assert.False(vm.StatusIsError);
         Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
         Assert.False(vm.IsPanelBusy);
@@ -1051,27 +1050,27 @@ public sealed class GamesPanelTests
     [Fact]
     public async Task Unchecked_rows_are_not_renamed()
     {
-        _backend.OnDrive.Add(OldStyle("SLUS_215.03", "GOD HAND"));
-        _backend.OnDrive.Add(OldStyle("SLUS_210.59", "TEKKEN 5"));
+        _backend.OnDrive.Add(NoCodeInName("SLUS_215.03", "GOD HAND"));
+        _backend.OnDrive.Add(NoCodeInName("SLUS_210.59", "TEKKEN 5"));
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
         _backend.Titles["SLUS_210.59"] = "TEKKEN 5";
         var vm = await WithDrive();
         _dialogs.OnNameFixes = w =>
         {
-            w.Rows.Single(r => r.ProposedName == "TEKKEN 5.iso").Checked = false;
+            w.Rows.Single(r => r.ProposedName == "SLUS_210.59.TEKKEN 5.iso").Checked = false;
             return true;
         };
 
         await vm.FixNamesCommand.ExecuteAsync(null);
 
-        Assert.Equal("GOD HAND.iso", _backend.Renames.Single().FinalName);
+        Assert.Equal("SLUS_215.03.GOD HAND.iso", _backend.Renames.Single().FinalName);
         Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
     }
 
     [Fact]
     public async Task Fix_names_cancelled_changes_nothing()
     {
-        _backend.OnDrive.Add(OldStyle("SLUS_215.03", "GOD HAND"));
+        _backend.OnDrive.Add(NoCodeInName("SLUS_215.03", "GOD HAND"));
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
         var vm = await WithDrive();
 
@@ -1083,7 +1082,7 @@ public sealed class GamesPanelTests
     [Fact]
     public async Task Fix_names_offline_changes_nothing()
     {
-        _backend.OnDrive.Add(OldStyle("SLUS_215.03", "GOD HAND"));
+        _backend.OnDrive.Add(NoCodeInName("SLUS_215.03", "GOD HAND"));
         _backend.TitlesError = new HttpRequestException();
         var vm = await WithDrive();
 
@@ -1098,7 +1097,7 @@ public sealed class GamesPanelTests
     [Fact]
     public async Task Fix_names_with_nothing_to_fix_shows_no_dialog()
     {
-        _backend.OnDrive.Add(Ps2("GOD HAND", "SLUS_215.03"));
+        _backend.OnDrive.Add(new InstalledGame(new GameCode("SLUS_215.03"), "GOD HAND", GameStorage.IsoDvd, Path.Combine(Root, "DVD", "SLUS_215.03.GOD HAND.iso"), 1_000, []));
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
         var vm = await WithDrive();
 
@@ -1111,8 +1110,8 @@ public sealed class GamesPanelTests
     [Fact]
     public async Task Fix_names_goes_on_after_a_failure_and_reports_it()
     {
-        var bad = OldStyle("SLUS_215.03", "GOD HAND");
-        var good = OldStyle("SLUS_210.59", "TEKKEN 5");
+        var bad = NoCodeInName("SLUS_215.03", "GOD HAND");
+        var good = NoCodeInName("SLUS_210.59", "TEKKEN 5");
         _backend.OnDrive.Add(bad);
         _backend.OnDrive.Add(good);
         _backend.Titles["SLUS_215.03"] = "GOD HAND";
@@ -1123,12 +1122,12 @@ public sealed class GamesPanelTests
 
         await vm.FixNamesCommand.ExecuteAsync(null);
 
-        Assert.Equal("TEKKEN 5.iso", _backend.Renames.Single().FinalName);
+        Assert.Equal("SLUS_210.59.TEKKEN 5.iso", _backend.Renames.Single().FinalName);
         Assert.True(vm.StatusIsError);
         Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
         var error = _dialogs.Errors.Single();
         Assert.Equal(Strings.Names_SomeFailed, error.What);
-        Assert.Equal("SLUS_215.03.GOD HAND.iso: Já existe um arquivo com esse nome.", error.Details);
+        Assert.Equal("GOD HAND.iso: Já existe um arquivo com esse nome.", error.Details);
         Assert.False(vm.IsPanelBusy);
     }
 

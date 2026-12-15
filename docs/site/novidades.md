@@ -1,5 +1,15 @@
 # Novidades do PS2 Kit
 
+## 0.14.1 — 14/12/2026 (versão de testes)
+
+### Jogos que sumiam da lista do OPL
+- Em pendrive exFAT, o programa gravava só o nome do jogo, e o OPL mais novo não mostra esses jogos. Agora o código vai sempre
+  na frente do nome, como em `SLUS_210.59.Tekken 5.iso`.
+- **Já tem um pendrive em exFAT feito com o programa?** Na aba **Jogos**, clique em **Padronizar nomes** para arrumar os jogos
+  que já estão nele. Não precisa copiar nada de novo.
+- **Verificar pendrive** agora avisa também dos jogos compactados (`.zso`) sem o código no nome.
+- Conferido no OPL dentro de um emulador. Ainda não conferido num PS2 de verdade.
+
 ## 0.14.0 — 14/12/2026 (versão de testes)
 
 ### Cheat de tela larga

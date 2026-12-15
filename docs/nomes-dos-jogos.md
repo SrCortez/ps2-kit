@@ -21,7 +21,7 @@ O título é o nome sem o código e sem `.iso`. Passou do limite, o OPL **não l
 | 0.8 | sim | não | 32 |
 | 0.9 a 0.9.2 | sim | não | 64 |
 | 0.9.3, 1.0, 1.1 | sim | sim | 64 |
-| 1.2.0 beta (`master`) | sim | sim | 160 |
+| 1.2.0 beta (`master`) | sim | no código sim; **na prática a Beta 2271 não lista** (ver abaixo) | 160 |
 
 `.zso` só aparece no código da 1.2. Jogo em partes (`ul.cfg`) tem regra própria (título de 32 bytes) e não usa nada disto.
 As artes (`ART\<CÓDIGO>_COV.png` etc.) levam o código nos dois formatos.
@@ -39,39 +39,35 @@ As artes (`ART\<CÓDIGO>_COV.png` etc.) levam o código nos dois formatos.
 
 ## O que o PS2 Kit faz
 
-- Lê os dois. Na aba Jogos, grava o que estiver marcado em "Nomes novos".
-- Sugestão automática (aba Jogos): segue a maioria das ISOs do pendrive; sem ISOs, FAT32 = antigo, os outros = novo.
+- Lê os dois. **Grava sempre com o código, em FAT32 e em exFAT (desde 14/12/2026, 0.14.1).** O lugar único da regra é
+  `GameNaming.Default`. Antes, o exFAT recebia `Nome.iso`.
+- Motivo: no OPL mais novo, `.iso` e `.zso` sem o código não aparecem na lista. Visto no emulador com 2 ISOs e 1 ZSO; com o
+  código, aparecem. Causa em `docs/verificar-pendrive.md`, teste em `docs/testes/2026-12-14-testes-no-emulador.md`. Nada
+  conferido num PS2.
+- Na aba Jogos, "Nomes sem o código do jogo" continua como escolha, sempre desmarcada ao trocar de pendrive.
 - **O título vem do nome do arquivo do acervo (desde 04/12/2026).** O programa tira o código do começo do nome do
   arquivo e mantém o resto, inclusive "(BR)", "[Tradução]" e "Disc 1". Formas de código aceitas, com ou sem espaço
   depois: `SLUS_203.12.Nome`, `SLUS_203.12 Nome`, `SLUS-20312 Nome`, `SLUS20312 - Nome`, `[SLUS-20312] Nome` e
   `(SLUS-20312) Nome`. O banco de títulos só entra quando o nome fica vazio ou vira só o código; se o banco também não
   tem o jogo, usa o código. Antes, o banco passava na frente e trocava o nome do acervo (o "(BR)" se perdia). Vale para
   as abas Jogos e Atualizar pendrive. Os arquivos do acervo só são renomeados quando você pede, em "Organizar nomes do acervo" (abaixo).
-- **O formato segue o sistema de arquivos do pendrive, na aba Atualizar pendrive (desde 04/12/2026):**
-
-  | Pendrive | Jogo inteiro | Jogo partido (`ul.cfg`) |
-  |---|---|---|
-  | exFAT | `Nome.iso` (formato novo; pede OPL 1.2 ou mais novo, ver a tabela acima) | só se já estava em `ul` |
-  | FAT32 e os outros | `CÓDIGO.Nome.iso` (formato antigo; serve em todo OPL) | nome do `ul.cfg`, até 32 letras sem acento |
-
-  - Em "Manter alguns", vale o sistema escolhido em "Formatar como"; em "Somente adicionar", o sistema de agora.
-  - Unidade sem sistema conhecido (pasta de teste): formato antigo.
+- **Aba Atualizar pendrive:** o jogo inteiro fica `CÓDIGO.Nome.iso` em qualquer sistema; o partido (`ul.cfg`) usa o nome de até 32
+  letras sem acento.
   - **Um jogo que já está em `ul` continua em `ul`**, em qualquer sistema e nos dois modos. Juntar `ul` numa ISO
     inteira fica para uma fase futura.
   - **Correção recusada mantém o nome:** só troca de nome o jogo cuja correção foi aceita no passo 2. Quem recusou
-    volta com o nome exato que tinha. Em "Manter alguns" com troca de sistema, o jogo que fica sem correção proposta
-    adota o formato do sistema novo, a não ser que dois nomes novos ficariam iguais: aí os dois mantêm o nome de hoje.
+    volta com o nome exato que tinha.
   - As artes continuam `ART\CÓDIGO_TIPO.png` nos dois formatos.
   - O `.zso` segue o mesmo formato e mantém a extensão.
-- **Nome repetido no formato novo:** sem o código no nome, dois jogos de códigos diferentes podem ter o mesmo título. O
-  programa sugere um nome com o código no fim (`Tekken 5 (SLUS_209.99)`), que dá para editar; enquanto os dois
-  nomes forem iguais, não deixa continuar. Se o **código** é o mesmo, só avisa que o espaço é gasto em dobro e as artes
-  são as mesmas (bloqueia apenas se o nome final também for igual, ou se as duas cópias iriam para o `ul`).
-- **No passo 2 ("Corrigir")**, o exame usa o mesmo formato: no exFAT, o nome com código na frente está fora do padrão e
-  a proposta é `Nome.iso`; no FAT32 é o contrário. O motivo mostrado cita o sistema.
+- **Nome repetido:** com o código na frente, dois jogos diferentes não ficam com o mesmo nome. Se acontecer (arquivo do pendrive
+  com o código de outro jogo), o programa sugere um nome com o código no fim, que dá para editar, e não deixa continuar
+  enquanto os nomes forem iguais. Se o **código** é o mesmo, só avisa que o espaço é gasto em dobro e as artes são as mesmas
+  (bloqueia se o nome final também for igual, ou se as duas cópias iriam para o `ul`).
+- **No passo 2 ("Corrigir")** e em "Padronizar nomes", o nome sem código está fora do padrão e a proposta é `CÓDIGO.Nome.iso`.
+- Um trabalho interrompido numa versão anterior termina com os nomes que já estavam planejados; o Verificar pendrive acusa depois.
 - Corta o título em 64 **bytes** UTF-8 (letra com acento conta 2). Antes de 02/12/2026 cortava em 160 letras no nome
   inteiro: um título entre 65 e 144 letras sumia até o OPL 1.1. Na base, 372 de 11.507 títulos passam de 64.
-- No nome só com o título (exFAT), um título igual a um nome reservado do Windows (`CON`, `PRN`, `AUX`, `NUL`,
+- No nome só com o título, um título igual a um nome reservado do Windows (`CON`, `PRN`, `AUX`, `NUL`,
   `COM1`–`COM9`, `LPT1`–`LPT9`) ganha um `_` logo depois dessa palavra (`Aux_.iso`): sem isso o Windows abriria um
   dispositivo em vez de criar o arquivo. Com o código na frente o nome nunca é reservado.
 - **Banco de títulos sem internet:** se o banco não pôde ser baixado (e não há cópia guardada), o programa segue sem
@@ -80,7 +76,6 @@ As artes (`ART\<CÓDIGO>_COV.png` etc.) levam o código nos dois formatos.
 - A escolha vale enquanto a unidade está selecionada; não fica gravada.
 - **Ainda não faz:** avisar título acima de 32 para OPL 0.8; converter os nomes de todos os jogos de uma vez na aba
   Jogos (na aba Atualizar pendrive o passo 2 já converte, jogo a jogo, o que você aceitar).
-- Não conferido num PS2, nem o formato novo do exFAT (`Nome.iso`) num OPL de verdade.
 
 ## Organizar nomes do acervo (desde 05/12/2026)
 

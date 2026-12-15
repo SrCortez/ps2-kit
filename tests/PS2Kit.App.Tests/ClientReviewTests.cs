@@ -686,9 +686,9 @@ public sealed class ClientReviewBlocksTests
 
         var naming = Block(blocks, "FORMATO DO NOME");
         Assert.Contains("exFAT", naming.Summary);
-        Assert.Contains("só o nome", naming.Summary);
-        Assert.Contains(naming.Lines, l => l.Text.Contains("God of War II (BR).iso"));
-        Assert.Contains(naming.Lines, l => l.Text.Contains("OPL 1.2 ou mais novo"));
+        Assert.Contains("CÓDIGO.Nome.iso", naming.Summary);
+        Assert.Contains(naming.Lines, l => l.Text.Contains(".God of War II (BR).iso"));
+        Assert.Contains(naming.Lines, l => l.Text.Contains("todo OPL", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -700,18 +700,6 @@ public sealed class ClientReviewBlocksTests
         Assert.Contains("CÓDIGO.Nome.iso", naming.Summary);
         Assert.Contains(naming.Lines, l => l.Text.Contains("todo OPL", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(naming.Lines, l => l.Text.Contains("OPL 1.2"));
-    }
-
-    [Fact]
-    public void NamingBlock_KeepSomeFormatChange()
-    {
-        var exam = ClientSample.Exam(names: [ClientSample.Fix(Ffx, "Final Fantasy X Internacional"), ClientSample.Fix(Gow, "God of War")]);
-        var plan = Plan(ClientMode.KeepSome, ClientSample.Reading([Ffx, Gow], exam, TargetFileSystem.Fat32), profile: ProfileId.Ps2ExFat,
-            accepted: [StickExam.KeyOf(Ffx), StickExam.KeyOf(Gow)]);
-
-        var naming = Block(Blocks(plan), "FORMATO DO NOME");
-
-        Assert.Contains(naming.Lines, l => l.Text == "2 jogos passam de \"CÓDIGO.Nome.iso\" para \"Nome.iso\".");
     }
 
     [Theory]

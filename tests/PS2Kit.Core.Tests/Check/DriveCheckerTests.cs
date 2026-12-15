@@ -174,13 +174,29 @@ public sealed class DriveCheckerTests : IDisposable
 
         var i = Assert.Single(DriveChecker.Check(_root, Opts(fs, cdMax: 100_000)).Issues, x => x.Area == CheckArea.Games);
         Assert.Contains("código", i.Title);
-        if (fs == "exFAT") Assert.Contains("betas recentes", i.Explanation);
+        Assert.Contains("não aparece no OPL mais novo", i.Explanation);
         Assert.Equal("SLUS_205.52.Tekken 5.iso", Path.GetFileName(i.Fix!.Target));
 
         DriveCheckFixer.Apply(_root, i.Fix);
         Assert.False(File.Exists(file));
         Assert.True(File.Exists(Path.Combine(_root, "DVD", "SLUS_205.52.Tekken 5.iso")));
         Assert.DoesNotContain(DriveChecker.Check(_root, Opts(fs, cdMax: 100_000)).Issues, x => x.Area == CheckArea.Games);
+    }
+
+    [Fact]
+    public async Task Plain_zso_name_on_exfat_is_flagged_and_gets_the_code()
+    {
+        AllFolders();
+        var iso = PutIso("CD", "Alpha.iso", "SLUS_203.12");
+        using (var input = File.OpenRead(iso))
+        using (var output = File.Create(Path.ChangeExtension(iso, ".zso")))
+            await PS2Kit.Core.Zso.ZsoWriter.WriteAsync(input, output, 4_294_967_295L, null, CancellationToken.None);
+        File.Delete(iso);
+        Cover("SLUS_203.12");
+
+        var i = Assert.Single(DriveChecker.Check(_root, Opts("exFAT")).Issues, x => x.Area == CheckArea.Games);
+        Assert.Contains("não tem o código", i.Title);
+        Assert.Equal("SLUS_203.12.Alpha.zso", Path.GetFileName(i.Fix!.Target));
     }
 
     [Fact]

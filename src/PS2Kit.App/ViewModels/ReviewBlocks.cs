@@ -113,25 +113,13 @@ public static class ReviewBlocks
 
     private static ReviewBlock NameFormat(ClientPlan plan)
     {
-        bool isNew = plan.Naming == IsoNaming.New;
         var fs = FileSystemOf(plan);
-        var summary = string.Format(Format.PtBr, isNew ? Strings.Client_ReviewNamingNew : Strings.Client_ReviewNamingOld, fs);
+        var summary = string.Format(Format.PtBr, Strings.Client_ReviewNamingOld, fs);
         var lines = new List<ReviewLine>();
         var example = plan.EnteringNames.FirstOrDefault()?.FinalName
             ?? plan.Staying.Where(p => p.Target != GameStorage.Ul && p.Game.Code is not null).Select(p => p.FinalName).FirstOrDefault();
         if (example is not null) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewNamingExample, example), null, null));
-        lines.Add(new ReviewLine(isNew ? Strings.Client_ReviewNamingNeedsNew : Strings.Client_ReviewNamingAnyOpl, null, null));
-
-        // "Manter alguns" that changes the format: the staying games that change name.
-        var today = GameNaming.For(plan.Stick.FileSystem);
-        int renames = plan.Renames;
-        if (plan.Formats && plan.Naming != today && renames > 0)
-        {
-            var (from, to) = isNew ? (Strings.Client_ReviewNameOld, Strings.Client_ReviewNameNew) : (Strings.Client_ReviewNameNew, Strings.Client_ReviewNameOld);
-            lines.Add(new ReviewLine(renames == 1
-                ? string.Format(Format.PtBr, Strings.Client_ReviewChangeOne, from, to)
-                : string.Format(Format.PtBr, Strings.Client_ReviewChangeMany, renames, from, to), null, null));
-        }
+        lines.Add(new ReviewLine(Strings.Client_ReviewNamingAnyOpl, null, null));
         return new ReviewBlock(Strings.Client_ReviewBlockNaming, summary, lines, false);
     }
 

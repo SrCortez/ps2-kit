@@ -57,10 +57,10 @@ public sealed class StickExamTests : IDisposable
         return (scan.Games, scan);
     }
 
-    private ExamResult Exam(ITitleLookup? titles = null, IsoNaming naming = IsoNaming.Old)
+    private ExamResult Exam(ITitleLookup? titles = null)
     {
         var (games, scan) = Scan();
-        return StickExam.Examine(Stick, games, scan.OrphanUlParts, titles ?? Db, naming);
+        return StickExam.Examine(Stick, games, scan.OrphanUlParts, titles ?? Db);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class StickExamTests : IDisposable
         Directory.CreateDirectory(Stick);
         File.WriteAllBytes(Path.Combine(Stick, name), [1]);
         File.WriteAllBytes(Path.Combine(Stick, "lixo.txt"), [1]);
-        var strays = StickExam.Examine(Stick, [], [Path.Combine(Stick, name)], Db, IsoNaming.Old).Strays;
+        var strays = StickExam.Examine(Stick, [], [Path.Combine(Stick, name)], Db).Strays;
         var part = Assert.Single(strays, s => s.RelativePath == name);
         Assert.True(part.MaybeGame);
         Assert.Contains("jogo completo", part.Why);
@@ -423,43 +423,32 @@ public sealed class StickExamTests : IDisposable
     }
 
     [Fact]
-    public void Examine_ExFat_OldFormatIsOutOfStandard()
+    public void Examine_name_with_the_code_is_fine()
     {
         PutRealIso(Path.Combine("DVD", "SLUS_209.99.Tekken 5.iso"), "SLUS_209.99");
 
-        var fix = Assert.Single(Exam(new FakeTitles(), IsoNaming.New).Names);
-
-        Assert.Equal("Tekken 5.iso", fix.ProposedName);
-        Assert.Contains("exFAT", fix.Reason);
+        Assert.Empty(Exam(new FakeTitles()).Names);
     }
 
     [Fact]
-    public void Examine_Fat32_NewFormatIsOutOfStandard()
+    public void Examine_name_without_the_code_gets_it()
     {
         PutRealIso(Path.Combine("DVD", "Tekken 5.iso"), "SLUS_209.99");
 
-        var fix = Assert.Single(Exam(new FakeTitles(), IsoNaming.Old).Names);
+        var fix = Assert.Single(Exam(new FakeTitles()).Names);
 
         Assert.Equal("SLUS_209.99.Tekken 5.iso", fix.ProposedName);
-        Assert.Contains("FAT32", fix.Reason);
-    }
-
-    [Fact]
-    public void Examine_ExFat_NewFormatIsFine()
-    {
-        PutRealIso(Path.Combine("DVD", "God of War II (BR).iso"), "SLUS_212.33");
-
-        Assert.Empty(Exam(new FakeTitles(), IsoNaming.New).Names);
+        Assert.Contains("não aparecer na lista do OPL", fix.Reason);
     }
 
     [Fact]
     public void Examine_KeepsStickTitle_NotDatabase()
     {
-        Put(Path.Combine("DVD", "SLUS_203.12.God of War II (BR).iso"));
+        Put(Path.Combine("DVD", "SLUS_203.12.God of War II (BR)..iso"));
 
-        var fix = Assert.Single(Exam(new FakeTitles(("SLUS_203.12", "God of War II")), IsoNaming.New).Names);
+        var fix = Assert.Single(Exam(new FakeTitles(("SLUS_203.12", "God of War II"))).Names);
 
-        Assert.Equal("God of War II (BR).iso", fix.ProposedName);
+        Assert.Equal("SLUS_203.12.God of War II (BR).iso", fix.ProposedName);
     }
 
     [Fact]
@@ -467,7 +456,7 @@ public sealed class StickExamTests : IDisposable
     {
         WriteUlCfg(UlRecord("Final Fantasy 10", "SLUS_203.12"));
 
-        Assert.Empty(Exam(Db, IsoNaming.Old).Names);
+        Assert.Empty(Exam(Db).Names);
     }
 
     [Fact]
@@ -475,7 +464,7 @@ public sealed class StickExamTests : IDisposable
     {
         Put(Path.Combine("DVD", "SLUS_203.12.iso"));
 
-        var fix = Assert.Single(Exam(Db, IsoNaming.Old).Names);
+        var fix = Assert.Single(Exam(Db).Names);
 
         Assert.Equal("SLUS_203.12.Final Fantasy X.iso", fix.ProposedName);
     }

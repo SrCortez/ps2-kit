@@ -181,7 +181,7 @@ public sealed class ClientStepsTests
     }
 
     [Fact]
-    public async Task Edited_title_on_exfat_shows_the_new_format_name()
+    public async Task Edited_title_on_exfat_shows_the_name_with_the_code()
     {
         var gow = Iso("SCUS_973.99", "gow", file: "gow.iso");
         var vm = await Open(Reading([gow], Exam(names: [Fix(gow, "God Of War")]), fs: TargetFileSystem.ExFat));
@@ -189,7 +189,7 @@ public sealed class ClientStepsTests
 
         row.EditableTitle = "God of War";
 
-        Assert.Equal("God of War.iso", row.FinalName);
+        Assert.Equal("SCUS_973.99.God of War.iso", row.FinalName);
     }
 
     [Fact]
@@ -680,7 +680,7 @@ public sealed class ClientStepsTests
 
     private async Task<(ClientViewModel Vm, InstalledGame Stick, LibraryGame Lib)> ClashInKeepSome()
     {
-        var stick = Iso("SLUS_209.99", "Tekken 5", file: "Tekken 5.iso");
+        var stick = Iso("SLUS_209.99", "Tekken 5", file: "SLES_531.99.Tekken 5.iso"); // named with the code of another game
         var lib = LibGame("SLES_531.99.Tekken 5", "SLES_531.99");
         var vm = await AtChoose(Reading([stick, Iso("SCUS_973.99", "God of War")]), lib);
         vm.Mode = ClientMode.KeepSome;
@@ -719,7 +719,7 @@ public sealed class ClientStepsTests
     [Fact]
     public async Task NameClash_PrefilledSuggestion()
     {
-        var stick = Iso("SLUS_209.99", "Tekken 5", file: "Tekken 5.iso");
+        var stick = Iso("SLUS_209.99", "Tekken 5", file: "SLES_531.99.Tekken 5.iso"); // named with the code of another game
         var lib = LibGame("SLES_531.99.Tekken 5", "SLES_531.99");
         var vm = await AtChoose(Reading([stick]), lib);
         vm.Mode = ClientMode.AddOnly;
@@ -737,7 +737,7 @@ public sealed class ClientStepsTests
 
         row.Title = "Tekken 5";   // the suggestion is wiped: the names clash again
         Assert.False(vm.NextCommand.CanExecute(null));
-        Assert.Contains(vm.ChooseProblems, p => p.Contains("Já existe Tekken 5.iso neste pendrive. Mude o nome de um dos dois."));
+        Assert.Contains(vm.ChooseProblems, p => p.Contains("Já existe SLES_531.99.Tekken 5.iso neste pendrive. Mude o nome de um dos dois."));
         Assert.Equal("Tekken 5", Assert.Single(vm.NameClashes).Title);   // a new suggestion never overwrites an edit
 
         row.Title = "Tekken 5 Europa";

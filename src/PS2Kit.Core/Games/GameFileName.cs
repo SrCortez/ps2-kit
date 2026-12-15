@@ -4,10 +4,13 @@ using PS2Kit.Core.Copy;
 
 namespace PS2Kit.Core.Games;
 
-/// <summary>Which ISO naming a file system gets: exFAT lists titles only (OPL 0.9.3 or later); the others keep the code.</summary>
+/// <summary>
+/// The ISO naming the kit writes on its own, on every file system: with the game code. The current OPL beta does not
+/// list an ISO named by title only (OPL issues #1749, #1805, #1812), and every OPL lists the one with the code.
+/// </summary>
 public static class GameNaming
 {
-    public static IsoNaming For(TargetFileSystem fs) => fs == TargetFileSystem.ExFat ? IsoNaming.New : IsoNaming.Old;
+    public const IsoNaming Default = IsoNaming.Old;
 }
 
 /// <summary>

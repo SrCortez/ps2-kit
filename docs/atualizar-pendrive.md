@@ -111,23 +111,17 @@ você confere em "Entra" é o que vai para o pendrive. Detalhe e motivos: `docs/
 - **O título vem do nome do arquivo do acervo:** o programa tira o código do começo e mantém o resto, com marcas como
   "(BR)", "[Tradução]" e "Disc 1". O banco de títulos só entra quando, depois de tirar o código, o nome fica vazio ou
   vira o próprio código.
-- **O formato do nome segue o sistema de arquivos do pendrive:** em **exFAT**, `Nome.iso` (o OPL lê o código de dentro
-  da ISO; pede OPL 1.2 ou mais novo); em **FAT32** e nos outros, `CÓDIGO.Nome.iso` (serve em todo OPL). Em "Manter
-  alguns" vale o formato escolhido em "Formatar como"; em "Somente adicionar", o sistema que o pendrive tem agora.
-  Unidade sem sistema conhecido (pasta de teste) usa o formato antigo.
+- **O nome do arquivo leva sempre o código:** `CÓDIGO.Nome.iso`, em exFAT e em FAT32 (desde a 0.14.1; antes o exFAT recebia
+  `Nome.iso`, que o OPL mais novo não mostra).
 - **Jogo `ul` continua `ul`** (nome do `ul.cfg`, até 32 letras sem acento), em qualquer sistema e nos dois modos. As
   artes seguem `ART\CÓDIGO_TIPO.png` nos dois formatos.
-- **Correção recusada mantém o nome:** só muda de nome o jogo cuja correção foi aceita no passo 2. Em "Manter alguns"
-  com troca de sistema, o jogo que fica e **não** tem correção proposta (já estava no padrão do sistema de antes) passa
-  para o formato do sistema novo; o jogo cuja correção foi recusada volta com o nome exato que tinha. Se dois jogos que
-  ficam passariam a ter o mesmo nome no formato novo, os dois mantêm o nome de hoje (funciona no OPL; nada é bloqueado).
-- **Passo 2:** o exame usa o formato do sistema de arquivos atual do pendrive. No exFAT, um nome com código na frente
-  está fora do padrão e a proposta é o formato novo; no FAT32, um nome sem o código está fora do padrão. O motivo
-  mostrado cita o sistema.
+- **Correção recusada mantém o nome:** só muda de nome o jogo cuja correção foi aceita no passo 2. O jogo cuja correção foi
+  recusada volta com o nome exato que tinha.
+- **Passo 2:** um nome sem o código está fora do padrão, e a proposta é pôr o código na frente.
 
 ### Nome repetido
 
-- **Mesmo nome de arquivo, código diferente** (por exemplo duas regiões de "Tekken 5" no formato novo): o jogo que
+- **Mesmo nome de arquivo, código diferente** (por exemplo um arquivo do pendrive com o código de outro jogo): o jogo que
   entra recebe um nome **sugerido e editável**, com o código entre parênteses no fim (`Tekken 5 (SLUS_209.99)`), numa
   seção da tela Escolher. Enquanto os dois nomes forem iguais, **Continuar fica desligado** com o texto "Já existe
   {nome} neste pendrive. Mude o nome de um dos dois." A sugestão some sozinha quando o conflito acaba (se você
@@ -515,7 +509,7 @@ Decisões tomadas durante a construção, registradas para quem for mexer nesta 
   reais; só foram testados com dublês. É o `WindowsDiskOfPath` que faz o backup recusar o próprio pendrive.
 - **Os ajustes de 04/12/2026 não foram testados num pendrive real** (nem o formato novo do nome, nem a caixa do pendrive
   com unidade de verdade, nem o ícone na barra de tarefas) e **nada foi conferido num PS2**: nem jogo inteiro devolvido,
-  nem jogo em `ul`, nem arte, nem o nome `Nome.iso` do exFAT (pede OPL 1.2 ou mais novo).
+  nem jogo em `ul`, nem arte.
 - Texto de motivo do passo 2 para NTFS: o programa só examina pendrive FAT32 ou exFAT, então o texto "FAT32" aparecer
   para NTFS não deveria acontecer na prática.
 - A janela real de limpeza (`BackupCleanupDialog.ShowDialog`) e a abertura do Explorer ("Ver o backup") nunca rodaram;

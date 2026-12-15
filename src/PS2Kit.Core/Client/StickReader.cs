@@ -29,7 +29,7 @@ public static class StickReader
         ct.ThrowIfCancellationRequested();
         var scan = DriveScanner.ScanWithCleanup(root);
         ct.ThrowIfCancellationRequested();
-        var exam = StickExam.Examine(root, scan.Games, scan.OrphanUlParts, titles, GameNaming.For(facts.FileSystem));
+        var exam = StickExam.Examine(root, scan.Games, scan.OrphanUlParts, titles);
 
         var extents = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         if (facts.FileSystem is TargetFileSystem.Fat32 or TargetFileSystem.ExFat)

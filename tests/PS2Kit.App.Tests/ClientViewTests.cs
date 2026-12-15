@@ -460,7 +460,7 @@ public sealed class ClientViewTests
     [Fact]
     public void Choose_step_shows_the_name_clashes_with_the_suggestion() => Ui.Run(async () =>
     {
-        var tekken = Iso("SLUS_209.99", "Tekken 5", Gib, "Tekken 5.iso");
+        var tekken = Iso("SLUS_209.99", "Tekken 5", Gib, "SLES_531.99.Tekken 5.iso"); // named with the code of another game
         var lib = new LibraryGame(Path.Combine(LibraryFolder, "SLES_531.99.Tekken 5.iso"), "SLES_531.99.Tekken 5", Gib, DateTime.UtcNow,
             new GameCode("SLES_531.99"), DiscMedia.DVD, null);
         var vm = await OpenAsync(null, tekken);
@@ -477,7 +477,7 @@ public sealed class ClientViewTests
         box.Text = "Tekken 5";
         await Ui.Settle();
         Assert.False(vm.NextCommand.CanExecute(null));
-        Assert.Contains(Texts(view), t => t.Text.Contains("Já existe Tekken 5.iso neste pendrive."));
+        Assert.Contains(Texts(view), t => t.Text.Contains("Já existe SLES_531.99.Tekken 5.iso neste pendrive."));
     });
 
     [Fact]

@@ -220,7 +220,7 @@ public sealed class GamesViewModelTests
     {
         _backend.ToPrepare.Add(Sample.Pending("Jogo A", "SLUS_200.01"));
         _backend.ToPrepare.Add(Sample.Pending("Jogo B", "SLUS_200.02"));
-        var copied = Path.Combine(Root, "DVD", "Jogo A.iso"); // exFAT: new naming by default
+        var copied = Path.Combine(Root, "DVD", "SLUS_200.01.Jogo A.iso");
         _backend.FailWith = g =>
         {
             if (g.Title != "Jogo A") return null;
@@ -480,35 +480,33 @@ public sealed class GamesViewModelTests
         new(Sample.Code, "x", GameStorage.IsoDvd, Path.Combine(Root, "DVD", file), 1, []);
 
     [Fact]
-    public async Task Empty_drive_suggests_old_names_on_fat32_and_new_names_on_exfat()
+    public async Task Empty_drive_gets_the_code_in_the_names_on_fat32_and_exfat()
     {
         var fat = await WithDrive(TargetFileSystem.Fat32);
         Assert.False(fat.NewNames);
         Assert.Equal(IsoNaming.Old, fat.Target!.Naming);
         var ex = await WithDrive(TargetFileSystem.ExFat);
-        Assert.True(ex.NewNames);
-        Assert.Equal(IsoNaming.New, ex.Target!.Naming);
+        Assert.False(ex.NewNames);
+        Assert.Equal(IsoNaming.Old, ex.Target!.Naming);
     }
 
     [Fact]
-    public async Task Naming_follows_the_games_already_on_the_drive()
+    public async Task Games_without_the_code_on_the_drive_do_not_change_the_naming()
     {
-        _backend.OnDrive.AddRange([Iso("SLUS_203.12.A.iso"), Iso("SLUS_203.13.B.iso"), Iso("C.iso")]);
-        Assert.False((await WithDrive(TargetFileSystem.ExFat)).NewNames);
-        _backend.OnDrive.Clear();
         _backend.OnDrive.AddRange([Iso("A.iso"), Iso("B.iso"), Iso("SLUS_203.12.C.iso")]);
-        Assert.True((await WithDrive(TargetFileSystem.Fat32)).NewNames);
+        Assert.False((await WithDrive(TargetFileSystem.ExFat)).NewNames);
+        Assert.False((await WithDrive(TargetFileSystem.Fat32)).NewNames);
     }
 
     [Fact]
     public async Task Users_naming_choice_survives_a_refresh_of_the_same_drive()
     {
         var vm = await WithDrive(TargetFileSystem.ExFat);
-        vm.NewNames = false;
-        Assert.Equal(IsoNaming.Old, vm.Target!.Naming);
+        vm.NewNames = true;
+        Assert.Equal(IsoNaming.New, vm.Target!.Naming);
         await vm.SetDriveAsync(new DriveTarget(Root, TargetFileSystem.ExFat, Free - 1));
-        Assert.False(vm.NewNames);
-        Assert.Equal(IsoNaming.Old, vm.Target!.Naming);
+        Assert.True(vm.NewNames);
+        Assert.Equal(IsoNaming.New, vm.Target!.Naming);
     }
 
     // ---- Gravar como ZSO
