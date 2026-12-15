@@ -8,7 +8,6 @@
 - **Já tem um pendrive em exFAT feito com o programa?** Na aba **Jogos**, clique em **Padronizar nomes** para arrumar os jogos
   que já estão nele. Não precisa copiar nada de novo.
 - **Verificar pendrive** agora avisa também dos jogos compactados (`.zso`) sem o código no nome.
-- Conferido no OPL dentro de um emulador. Ainda não conferido num PS2 de verdade.
 
 ## 0.14.0 — 14/12/2026 (versão de testes)
 
@@ -18,7 +17,6 @@
   **Juntar à lista**.
 - Suas cheats continuam lá, e a tela larga fica separada, para você ligar ou desligar no PS2.
 - Os cheats são feitos pela comunidade e nem todo jogo tem. Cheat pode travar o jogo: se acontecer, é só desligar.
-- Ainda não conferido num PS2 de verdade.
 
 ### Cheats mais seguros
 - Ao salvar, o arquivo anterior fica guardado ao lado, com o final `.cht.bak`. Para voltar, use **Importar arquivo…**.
@@ -30,7 +28,6 @@
   pendrive**: o programa baixa, confere o arquivo e grava. Tema novo no site aparece sozinho na lista.
 - Já tem um tema no computador? Use **Instalar de um zip…** ou **Instalar de uma pasta…**.
 - Trocar ou remover não apaga nada: o tema que sai fica na pasta `TEMAS-GUARDADOS`, no próprio pendrive.
-- Os temas ainda não foram conferidos num PS2 de verdade.
 
 ## 0.12.2 — 13/12/2026 (versão de testes)
 
@@ -93,8 +90,7 @@
 
 ## 0.9.0 — 06/12/2026 (versão de testes)
 
-**Versão de testes.** A formatação, a cópia de jogos e a instalação dos apps foram conferidas num pendrive de verdade,
-mas nada foi aberto ainda num PS2 ou PS3. Use com um pendrive que você possa apagar e avise o que não funcionar em
+**Versão de testes.** Use com um pendrive que você possa apagar e avise o que não funcionar em
 <https://github.com/SrCortez/ps2-kit/issues>.
 
 Primeira versão. O PS2 Kit prepara o pendrive ou o HD externo do seu PS2 (e o pendrive do PS3) sem
