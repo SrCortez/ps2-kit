@@ -74,6 +74,10 @@ Quando algo dá errado, a janela de erro tem o botão **Copiar detalhes**: mande
 fazendo. O registro dos erros e das formatações fica em `dados\log`, ao lado do programa (botão **Abrir a pasta dos
 registros**, em Configurações → Sobre).
 
+## Apoie o projeto
+
+O programa é grátis e continua grátis. Se ele ajudou você, um Pix a partir de R$ 2 ajuda a manter o desenvolvimento: [apoiar com Pix](https://livepix.gg/srcortez). Doar não libera nada a mais.
+
 ## Para quem programa
 
 Requer o .NET 10 SDK (`winget install --id Microsoft.DotNet.SDK.10 -e`).
