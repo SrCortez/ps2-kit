@@ -22,13 +22,13 @@ public static class BackupDrivePolicy
     /// <summary>Room kept free on the backup drive beyond the copy itself (64 MiB).</summary>
     public const long MarginBytes = 67_108_864;
 
-    private static readonly CultureInfo PtBr = new("pt-BR");
+    private static CultureInfo PtBr => TextFormat.Culture;
 
-    public const string SameStickText = "Esta unidade fica no mesmo pendrive que vai ser atualizado. Escolha outra unidade para o backup.";
-    public const string UnknownDiskText = "Não consegui confirmar que esta unidade fica num disco diferente do pendrive. Escolha outra unidade.";
+    public static string SameStickText => Texts.BackupDrivePolicy_SameStickText;
+    public static string UnknownDiskText => Texts.BackupDrivePolicy_UnknownDiskText;
 
-    public const string Fat32BigFileText = "Esta unidade é FAT32 e não guarda arquivos maiores que 4 GB. Escolha outra unidade.";
-    public const string UnknownFsBigFileText = "Não consegui confirmar que esta unidade guarda arquivos maiores que 4 GB. Escolha outra unidade (NTFS ou exFAT).";
+    public static string Fat32BigFileText => Texts.BackupDrivePolicy_Fat32BigFileText;
+    public static string UnknownFsBigFileText => Texts.BackupDrivePolicy_UnknownFsBigFileText;
 
     /// <summary>
     /// Refuses a FAT32 drive (or one whose file system is unknown) when a backed-up file is over 4 GB: it could not
@@ -59,7 +59,7 @@ public static class BackupDrivePolicy
         long need = neededBytes + MarginBytes;
         if (freeBytes >= need) return null;
         var missingGb = Math.Ceiling((need - freeBytes) / (1024.0 * 1024 * 1024) * 10) / 10;
-        return $"Não cabe: faltam {missingGb.ToString("0.0", PtBr)} GB na unidade {backupRoot}. Libere espaço ou escolha outra unidade.";
+        return TextFormat.With(Texts.BackupDrivePolicy_WhyNotEnough, missingGb.ToString("0.0", PtBr), backupRoot);
     }
 
     /// <summary>True when <paramref name="path"/> is the folder <paramref name="root"/> itself or anything under it.</summary>

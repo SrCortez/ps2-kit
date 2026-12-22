@@ -17,12 +17,12 @@ public static class UlPartsCopier
     {
         var entry = new UlEntry(newName, source.Code, source.Parts, source.Media);
         if (expectedSha256 is not null && expectedSha256.Count != source.Parts)
-            throw new ArgumentException("A lista de somas não tem uma soma por parte do jogo.", nameof(expectedSha256));
+            throw new ArgumentException(Texts.UlPartsCopier_CopyAsync, nameof(expectedSha256));
 
         if (UlCfgFile.Contains(driveRoot, source.Code))
-            throw new InvalidOperationException("Já existe um jogo com este código gravado em partes (ul.cfg) no pendrive. Remova-o antes de gravar de novo.");
+            throw new InvalidOperationException(Texts.UlPartsCopier_CopyAsync2);
         if (UlCfgFile.FindOrphanParts(driveRoot, source.Code).Count > 0)
-            throw new InvalidOperationException(UlCfgFile.UnlistedPartsText);
+            throw new InvalidOperationException(UlCfgFile.UnlistedPartsTextFor(driveRoot));
 
         var sizes = new long[source.Parts];
         long total = 0;
@@ -30,11 +30,11 @@ public static class UlPartsCopier
         {
             var from = Path.Combine(sourceRoot, source.PartFileName(i));
             if (!File.Exists(from))
-                throw new FileNotFoundException($"Falta a parte {i + 1} de {source.Parts} do jogo: {source.PartFileName(i)}. Confira a pasta do backup.", from);
+                throw new FileNotFoundException(TextFormat.With(Texts.UlPartsCopier_CopyAsync3, i + 1, source.Parts, source.PartFileName(i)), from);
             sizes[i] = new FileInfo(from).Length;
             total += sizes[i];
             if (File.Exists(Path.Combine(driveRoot, entry.PartFileName(i))))
-                throw new InvalidOperationException("Já existe um jogo com este código no pendrive. Remova-o antes de gravar de novo.");
+                throw new InvalidOperationException(Texts.UlPartsCopier_CopyAsync4);
         }
 
         var created = new List<string>();   // every path this run may have created (.part or final)
@@ -47,10 +47,10 @@ public static class UlPartsCopier
                 var tmp = Path.Combine(driveRoot, entry.PartFileName(i)) + ".part";
                 created.Add(tmp);
                 var partProgress = progress is null ? null : new Offset(progress, before, total);
-                var sha = await GameCopier.CopyBytesAsync(from, tmp, sizes[i], partProgress, "Copiando o jogo", ct);
+                var sha = await GameCopier.CopyBytesAsync(from, tmp, sizes[i], partProgress, Texts.UlPartsCopier_CopyAsync5, ct);
                 if (expectedSha256 is not null && !string.Equals(sha, expectedSha256[i], StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException(
-                        $"A cópia deste jogo no backup não confere com a original. O jogo não foi gravado; o backup continua na pasta {sourceRoot}.");
+                        TextFormat.With(Texts.UlPartsCopier_CopyAsync6, sourceRoot));
                 before += sizes[i];
             }
 

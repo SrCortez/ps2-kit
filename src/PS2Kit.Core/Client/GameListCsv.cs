@@ -7,13 +7,14 @@ namespace PS2Kit.Core.Client;
 /// <summary>The game list as a spreadsheet file (semicolon separated, opens in Excel with the right columns).</summary>
 public static class GameListCsv
 {
+    // A file: its numbers do not change with the language of the program (only the header does; the separator stays ";").
     private static readonly CultureInfo Br = CultureInfo.GetCultureInfo("pt-BR");
 
     /// <summary>The whole text, without a BOM; <see cref="Save"/> adds it.</summary>
     public static string Build(IReadOnlyList<InstalledGame> games)
     {
         var sb = new StringBuilder();
-        sb.Append("Título;Código;Tipo;Tamanho (GB)\r\n");
+        sb.Append(Texts.GameListCsv_Header).Append("\r\n");
         foreach (var g in games)
         {
             sb.Append(Field(g.Title)).Append(';')

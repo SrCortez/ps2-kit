@@ -54,4 +54,34 @@ public class AppNamesTests
         Assert.Equal("console", AppNames.Folder("console"));
         Assert.Equal("COM10", AppNames.Folder("COM10"));
     }
+
+    [Theory]
+    [InlineData("neutrino.elf")]
+    [InlineData("config/system.toml")]
+    [InlineData("modules/udnl-t300.irx")]
+    [InlineData("modules/IEEE1394_bd_mini.irx")]
+    public void Recipe_path_accepts_a_name_or_one_folder(string path) => Assert.Null(AppNames.CheckRecipePath(path));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../a.elf")]
+    [InlineData("config/../../a.elf")]
+    [InlineData("config/..")]
+    [InlineData("/a.elf")]
+    [InlineData("C:/a.elf")]
+    [InlineData("C:a.elf")]
+    [InlineData("config\\a.toml")]
+    [InlineData("a/b/c.toml")]
+    [InlineData("config/")]
+    [InlineData("config//a.toml")]
+    [InlineData("CON")]
+    [InlineData("CON/a.toml")]
+    [InlineData("config/NUL.toml")]
+    [InlineData("a.elf.")]
+    [InlineData("config./a.toml")]
+    [InlineData("a b.elf")]
+    [InlineData("confíg/a.toml")]
+    public void Recipe_path_refuses_anything_else(string path) => Assert.NotNull(AppNames.CheckRecipePath(path));
 }

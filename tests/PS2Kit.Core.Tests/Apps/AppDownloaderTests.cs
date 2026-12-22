@@ -511,4 +511,124 @@ public class AppDownloaderTests : IDisposable
     {
         public void Report(double value) => report(value);
     }
+
+    // ---- a package whose recipe names have a folder
+
+    private static readonly AppRecipe Motor = new("motor", AppKind.App, "Motor", "Abre.", "fonte", "Motor", null, null, "motor.7z.zip",
+        "https://example.test/motor.zip", null, null, "2.0", null, ["motor.elf", "config/a.toml"], null);
+
+    private static (AppRecipe Recipe, ReleaseInfo Release, byte[] Zip) MotorZip()
+    {
+        var ms = new MemoryStream();
+        using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            foreach (var (n, d) in new[] { ("motor.elf", Elf("motor")), ("config/a.toml", Encoding.ASCII.GetBytes("a=1")), ("udpfs_server/x.py", [9]) })
+            {
+                using var s = z.CreateEntry(n).Open();
+                s.Write(d);
+            }
+        }
+        var zip = ms.ToArray();
+        var recipe = Motor with { Asset = "motor.zip", Size = zip.Length, Sha256 = Sha(zip) };
+        var release = new ReleaseInfo("2.0", null, [new ReleaseAsset("motor.zip", zip.Length, Sha(zip), new Uri(recipe.Url!), DateTimeOffset.MinValue)]);
+        return (recipe, release, zip);
+    }
+
+    [Fact]
+    public async Task A_package_with_folders_is_cached_and_reused()
+    {
+        var (recipe, release, zip) = MotorZip();
+        var http = new FakeHttpSource().Respond(recipe.Url!, 200, zip);
+        var pkg = await new AppDownloader(http, Cache).EnsureAsync(recipe, release, default);
+
+        Assert.Equal("a=1", File.ReadAllText(pkg.Files["config/a.toml"]));
+        Assert.Equal("config", Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(pkg.Files["config/a.toml"]))));
+        Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(pkg.Files["motor.elf"])!, "udpfs_server")));   // not in the recipe: never leaves the package
+
+        var off = await new AppDownloader(FakeHttpSource.Offline(), Cache).EnsureAsync(recipe, null, default);
+        Assert.True(off.FromCache);
+        Assert.Equal("a=1", File.ReadAllText(off.Files["config/a.toml"]));
+    }
+
+    [Fact]
+    public async Task A_changed_file_inside_a_folder_of_the_cache_is_not_used()
+    {
+        var (recipe, release, zip) = MotorZip();
+        var http = new FakeHttpSource().Respond(recipe.Url!, 200, zip);
+        var dl = new AppDownloader(http, Cache);
+        var first = await dl.EnsureAsync(recipe, release, default);
+        File.WriteAllText(first.Files["config/a.toml"], "a=2");
+
+        var again = await dl.EnsureAsync(recipe, release, default);
+
+        Assert.Equal(2, http.GetCalls);   // downloaded again instead of trusting the changed copy
+        Assert.Equal("a=1", File.ReadAllText(again.Files["config/a.toml"]));
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(410)]
+    public async Task A_fixed_file_that_is_gone_asks_for_a_newer_ps2_kit(int status)
+    {
+        // Address fixed in the program and nothing there any more: trying later never helps, a newer PS2 Kit knows the new address.
+        var recipe = AppRecipeSet.LoadDefault().Get("cheatdevice");
+        var release = new ReleaseInfo("1.7.5", null, [new ReleaseAsset(recipe.Asset, recipe.Size!.Value, recipe.Sha256, new Uri(recipe.Url!), DateTimeOffset.MinValue)]);
+        var http = new FakeHttpSource().Respond(recipe.Url!, status);
+        var e = await Assert.ThrowsAsync<AppDownloadException>(() => new AppDownloader(http, Cache).EnsureAsync(recipe, release, default));
+        Assert.Equal(AppDownloader.FixedSourceGoneText(recipe), e.Message);
+        Assert.Equal("O arquivo do Cheat Device não está mais no endereço de onde o PS2 Kit baixa. Procure uma versão mais nova do PS2 Kit.", e.Message);
+    }
+
+    [Fact]
+    public async Task A_fixed_file_with_a_server_error_still_says_to_try_later()
+    {
+        var recipe = AppRecipeSet.LoadDefault().Get("cheatdevice");
+        var release = new ReleaseInfo("1.7.5", null, [new ReleaseAsset(recipe.Asset, recipe.Size!.Value, recipe.Sha256, new Uri(recipe.Url!), DateTimeOffset.MinValue)]);
+        var http = new FakeHttpSource().Respond(recipe.Url!, 500);
+        var e = await Assert.ThrowsAsync<AppDownloadException>(() => new AppDownloader(http, Cache).EnsureAsync(recipe, release, default));
+        Assert.Equal(ReleaseClient.GitHubErrorText(500), e.Message);
+    }
+
+    [Fact]
+    public async Task A_fixed_file_that_is_gone_still_uses_the_copy_of_this_computer()
+    {
+        var (recipe, release, zip) = MotorZip();
+        await new AppDownloader(new FakeHttpSource().Respond(recipe.Url!, 200, zip), Cache).EnsureAsync(recipe, release, default);
+
+        var gone = new FakeHttpSource().Respond(recipe.Url!, 404);
+        var pkg = await new AppDownloader(gone, Cache).EnsureAsync(recipe, release, default);
+
+        Assert.Equal(0, gone.GetCalls);   // the checked copy is the very file: the address is not even asked
+        Assert.Equal("a=1", File.ReadAllText(pkg.Files["config/a.toml"]));
+    }
+
+    [Fact]
+    public void Swap_puts_the_new_folder_in_place_and_removes_the_old_one()
+    {
+        var folder = Path.Combine(_dir, "v1");
+        var fresh = Path.Combine(_dir, "v1.tmp-x");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "a.txt"), "velho");
+        Directory.CreateDirectory(fresh);
+        File.WriteAllText(Path.Combine(fresh, "a.txt"), "novo");
+
+        AppDownloader.Swap(fresh, folder);
+
+        Assert.Equal("novo", File.ReadAllText(Path.Combine(folder, "a.txt")));
+        Assert.Equal([folder], Directory.GetDirectories(_dir));
+    }
+
+    [Fact]
+    public void Swap_that_cannot_bring_the_new_folder_in_keeps_the_old_one()
+    {
+        var folder = Path.Combine(_dir, "v1");
+        var fresh = Path.Combine(_dir, "v1.tmp-x");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "a.txt"), "velho");
+        Directory.CreateDirectory(fresh);
+
+        Assert.Throws<IOException>(() => AppDownloader.Swap(fresh, folder, (_, _) => throw new IOException("antivírus")));
+
+        Assert.Equal("velho", File.ReadAllText(Path.Combine(folder, "a.txt")));
+    }
 }

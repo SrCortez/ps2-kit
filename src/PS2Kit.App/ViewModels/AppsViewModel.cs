@@ -14,9 +14,22 @@ namespace PS2Kit.App.ViewModels;
 /// "Apps" screen: what is in <c>APPS</c> of the chosen stick with the state of each version, the catalog to install from,
 /// "App do computador" and the OPL kit. Every action that writes keeps the stick it began with and checks it again after each window.
 /// </summary>
+/// <param name="snes">The Super Nintendo section; null while it is hidden (<see cref="PendingFeatures.SuperNintendo"/>): then the tab has no such section.</param>
 public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService dialogs, Func<bool> checkOnOpen, ITaskbarProgress? taskbar = null,
-    Func<TimeSpan, Task>? errorDelay = null) : ObservableObject
+    Func<TimeSpan, Task>? errorDelay = null, ISnesBackend? snes = null) : ObservableObject
 {
+    private SnesViewModel? _snes;
+
+    /// <summary>The "Super Nintendo" section; null while that function is hidden.</summary>
+    public SnesViewModel? Snes => snes is null ? null : _snes ??= new SnesViewModel(this, snes, dialogs);
+
+    /// <summary>The section's way to write: the same one of every action of the tab (lock, progress, status, reread).</summary>
+    internal Task RunWriteAsync(string title, bool cancellable, Func<IProgress<double>, CancellationToken, Task<string>> work) =>
+        Target is { } t ? WriteAsync(t, title, cancellable, work) : Task.CompletedTask;
+
+    /// <summary>A line of the section in the tab's status (a choice that writes nothing, or why it was refused).</summary>
+    internal void Say(string? text, bool isError = false) => SetStatus(text, isError);
+
     private readonly ITaskbarProgress _taskbar = taskbar ?? NullTaskbarProgress.Instance;
 
     private const string LanguageFile = "lang_Portuguese_BR.lng";
@@ -146,7 +159,7 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
             }
             return;
         }
-        ProgressDetail = string.Format(Format.PtBr, Strings.Progress_AppsDownloading, Math.Round(fraction * 100));
+        ProgressDetail = string.Format(Format.Culture, Strings.Progress_AppsDownloading, Math.Round(fraction * 100));
         ProgressRemaining = op.RemainingText;
         ProgressValue = fraction * 100;
     }
@@ -230,14 +243,18 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
     public async Task OpenedAsync()
     {
         _opened = true;
+        // The ROMs are of the computer: they are read with or without a stick, beside the reading of the stick.
+        var roms = Snes?.OpenedAsync() ?? Task.CompletedTask;
         if (Target is null)
         {
             Clear();
             SetStatus(null);   // the empty list says "Escolha o pendrive…": once is enough
+            await roms;
             return;
         }
         var online = checkOnOpen();
         await ReadBusyAsync(online, force: false, working: online ? Strings.Apps_Looking : null, keepStatus: false);
+        await roms;
     }
 
     /// <summary>"Procurar versões novas": asks GitHub again, whatever the cache says.</summary>
@@ -261,12 +278,33 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
         OnStick.Clear();
         OnPropertyChanged(nameof(StickEmptyText));
         Catalog.Clear();
+        _snes?.Clear();
+    }
+
+    private Func<Task>? _waiting;
+
+    /// <summary>A reading was asked while another tab had the stick (choosing a drive makes Jogos read it first).</summary>
+    internal bool ReadWaits => _waiting is not null;
+
+    /// <summary>Makes the reading that waited; <see cref="MainViewModel"/> calls it when the tab is free again.</summary>
+    internal Task ReadWaitingAsync()
+    {
+        var read = _waiting;
+        _waiting = null;
+        return read is null ? Task.CompletedTask : read();
     }
 
     private async Task ReadBusyAsync(bool checkOnline, bool force, string? working, bool keepStatus, string? doneText = null)
     {
         // A write ends with its own reread: reading now would answer for the same stick twice and overwrite its status.
-        if (IsLocked || IsWriting || Target is not { } t) return;
+        if (Target is not { } t) return;
+        if (IsLocked)
+        {
+            _waiting = () => ReadBusyAsync(checkOnline, force, working, keepStatus, doneText);
+            return;
+        }
+        if (IsWriting) return;
+        _waiting = null;
         BeginWork();
         if (working is not null) SetStatus(working);
         // Nothing to measure while the stick is read or GitHub is asked: the bar just moves, and says which of the two it is.
@@ -307,6 +345,7 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
         foreach (var app in snapshot.OnStick) OnStick.Add(new StickAppRow(app));
         OnPropertyChanged(nameof(StickEmptyText));
         foreach (var entry in snapshot.Catalog) Catalog.Add(new CatalogRow(entry, t.FileSystem));
+        if (Snes is { } section) await section.RefreshAsync(t.Root, snapshot.OnStick);
         return (true, snapshot.Notice);
     }
 
@@ -451,8 +490,8 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
     {
         static string Name(TestedGoneApp app) => string.IsNullOrWhiteSpace(app.Version) ? app.Title : $"{app.Title} ({app.Version})";
         return apps.Count == 1
-            ? string.Format(Format.PtBr, Strings.Apps_TestedGoneQuestion, Name(apps[0]))
-            : string.Format(Format.PtBr, Strings.Apps_TestedGoneQuestionMany, string.Join(", ", apps.Select(Name)));
+            ? string.Format(Format.Culture, Strings.Apps_TestedGoneQuestion, Name(apps[0]))
+            : string.Format(Format.Culture, Strings.Apps_TestedGoneQuestionMany, string.Join(", ", apps.Select(Name)));
     }
 
     [RelayCommand(CanExecute = nameof(CanUseDrive))]
@@ -473,13 +512,45 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
         if (Target is not { } t || row is null) return;
         var onlyInConf = row.App.State == AppState.OnlyInConfApps;
         var question = onlyInConf
-            ? string.Format(Format.PtBr, Strings.Apps_RemoveConfQuestion, row.Title)
-            : string.Format(Format.PtBr, Strings.Apps_RemoveQuestion, row.Title, row.FolderName);
+            ? string.Format(Format.Culture, Strings.Apps_RemoveConfQuestion, row.Title)
+            : string.Format(Format.Culture, Strings.Apps_RemoveQuestion, row.Title, row.FolderName);
         if (!dialogs.ConfirmDanger(question, Strings.Apps_RemoveButton)) return;
+        var removed = false;
         await WriteAsync(t, Strings.Progress_AppsRemoving, false, async (_, _) =>
         {
             await Task.Run(() => backend.Remove(t.Root, row.App));
-            return string.Format(Format.PtBr, onlyInConf ? Strings.Apps_RemovedConf : Strings.Apps_Removed, row.Title);
+            removed = true;
+            return string.Format(Format.Culture, onlyInConf ? Strings.Apps_RemovedConf : Strings.Apps_Removed, row.Title);
+        });
+        if (removed && row.App.AppId is { } appId) await OfferLeftoverAsync(t, row.Title, appId);
+    }
+
+    /// <summary>
+    /// After a catalog app is gone: the folder it made in the root of the stick (NHDDL's <c>nhddl</c>) is offered with a second
+    /// question, Cancelar by default, and deleted in a write of its own. One that may not be deleted is only mentioned.
+    /// </summary>
+    private async Task OfferLeftoverAsync(DriveTarget t, string title, string appId)
+    {
+        if (!SameRoot(Target, t)) return;   // another stick now: the question would be about the wrong one
+        LeftoverFound? found;
+        try { found = await Task.Run(() => backend.FindLeftover(t.Root, appId)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }   // the app is gone; the folder is just not looked at
+        if (found is null || !SameRoot(Target, t)) return;
+        var kept = string.Format(Format.Culture, Strings.Apps_RemovedKept, title, found.Folder);
+        if (!found.CanDelete || !dialogs.ConfirmDanger(string.Format(Format.Culture, Strings.Apps_LeftoverQuestion, title, found.Folder), Strings.Apps_LeftoverButton))
+        {
+            SetStatus(kept);
+            return;
+        }
+        await WriteAsync(t, Strings.Progress_AppsRemoving, false, async (_, _) =>
+        {
+            try { await Task.Run(() => backend.RemoveLeftover(t.Root, appId)); }
+            // The app is gone already: the text says so, and what to do about the folder that stayed.
+            catch (Exception e) when (e is StickEditException or IOException or UnauthorizedAccessException)
+            {
+                throw new StickEditException(string.Format(Format.Culture, Strings.Apps_LeftoverFailed, title, found.Folder));
+            }
+            return string.Format(Format.Culture, Strings.Apps_RemovedWithFolder, title, found.Folder);
         });
     }
 

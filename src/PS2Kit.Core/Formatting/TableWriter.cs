@@ -42,13 +42,21 @@ internal static class TableWriter
 
     /// <summary>Returns the id of the new table, read back from the disk.</summary>
     /// <param name="beforeFirstWrite">Called between the last proof and the first write: until then nothing was touched.</param>
+    /// <param name="diskId">GPT only, as <paramref name="partitionId"/>: both are required when the plan asks for GPT, and refused otherwise.</param>
+    /// <exception cref="ArgumentException">The ids do not match the plan: thrown before the first write.</exception>
     public static string Write(
         IDiskTarget disk, DiskInfo d, FormatPlan p, Fat32Layout? early, uint signature, uint serial,
-        IProgress<double>? progress, Action beforeFirstWrite)
+        IProgress<double>? progress, Action beforeFirstWrite, Guid? diskId = null, Guid? partitionId = null)
     {
-        var create = DiskNative.BuildCreateMbr(signature);
-        var layout = DiskNative.BuildMbrLayout(signature, p, d.LogicalSectorSize);
-        var id = DiskNative.MbrId(signature);
+        // Every byte of the new table is built before the first write: what cannot be built is refused with the disk intact.
+        if (p.UseGpt != (diskId is not null) || p.UseGpt != (partitionId is not null))
+            throw new ArgumentException(Texts.TableWriter_Write);
+        if (p.UseGpt && !p.Profile.AllowsGpt) throw new ArgumentException(Texts.TableWriter_Write2);
+        var create = p.UseGpt ? DiskNative.BuildCreateGpt(diskId!.Value) : DiskNative.BuildCreateMbr(signature);
+        var layout = p.UseGpt
+            ? DiskNative.BuildGptLayout(diskId!.Value, partitionId!.Value, p, d.SizeBytes, d.LogicalSectorSize)
+            : DiskNative.BuildMbrLayout(signature, p, d.LogicalSectorSize);
+        var id = p.UseGpt ? DiskNative.GptId(diskId!.Value) : DiskNative.MbrId(signature);
         var zeros = new byte[MiB];
         var hidden = checked((uint)(p.OffsetBytes / Fat32Layout.SectorSize));
         if (early is not null) Fat32Writer.RequireValid(early, p.Profile.Label, hidden);
@@ -97,9 +105,10 @@ internal static class TableWriter
         disk.UpdateProperties();
 
         var now = disk.ReadTable();
-        if (now.LayoutId != id || now.Partitions is not [var only]
-            || only.Offset != p.OffsetBytes || only.Length != p.PartitionBytes || only.MbrType != p.Profile.MbrType || only.IsActive)
-            throw new IOException("A tabela de partições lida de volta não é a que foi gravada.");
+        if (now.LayoutId != id || now.IsMbr == p.UseGpt || now.Partitions is not [var only]
+            || only.Offset != p.OffsetBytes || only.Length != p.PartitionBytes || only.IsActive
+            || (p.UseGpt ? only.GptType != DiskNative.BasicData : only.MbrType != p.Profile.MbrType || only.GptType is not null))
+            throw new IOException(Texts.TableWriter_Write3);
         return id;
     }
 }
@@ -130,12 +139,12 @@ internal sealed class MarkedDisk(IDiskTarget disk, byte[] mark)
         catch (IOException e)
         {
             _lost = true;
-            throw new DiskChangedException("Não consegui reler a marca gravada no disco. " + e.Message, e);
+            throw new DiskChangedException(Texts.TableWriter_RequireMark + e.Message, e);
         }
         if (!found.AsSpan().SequenceEqual(mark))
         {
             _lost = true;
-            throw new DiskChangedException("A marca gravada no disco não está mais lá.");
+            throw new DiskChangedException(Texts.TableWriter_RequireMark2);
         }
         _unproved = 0;
     }
@@ -145,7 +154,7 @@ internal sealed class MarkedDisk(IDiskTarget disk, byte[] mark)
         RequireMark();
         _lost = true; // until the table answers as it must
         if (!DiskNative.IsTableGone(disk.ReadTable()))
-            throw new IOException("O Windows ainda vê partições depois de a tabela antiga ser apagada.");
+            throw new IOException(Texts.TableWriter_RequireMarkAndNoTable);
         _lost = false;
     }
 
@@ -169,7 +178,7 @@ internal sealed class MarkedDisk(IDiskTarget disk, byte[] mark)
 
     private void RequireNotLost()
     {
-        if (_lost) throw new DiskChangedException("O disco já não foi confirmado numa conferência anterior.");
+        if (_lost) throw new DiskChangedException(Texts.TableWriter_RequireNotLost);
     }
 }
 
@@ -189,7 +198,7 @@ internal sealed class PartitionStream(long start, long length, Action<long, byte
     {
         const int sector = Fat32Layout.SectorSize;
         if (Position < 0 || buffer.Length > length - Position || Position % sector != 0 || buffer.Length % sector != 0)
-            throw new IOException("Uma gravação fora da partição foi recusada.");
+            throw new IOException(Texts.TableWriter_Write4);
         writeAt(checked(start + Position), buffer.ToArray());
         Position += buffer.Length;
     }

@@ -11,7 +11,7 @@ Ordem deste arquivo:
   3. .NET 10.0.15 (inclui o código de System.Management e System.CodeDom): licença e avisos de terceiros.
   4. WPF / Windows Desktop do .NET 10.0.15: licença e avisos de terceiros.
   5. Termos da Microsoft para a biblioteca .NET, como vêm na instalação do .NET.
-  6. SharpCompress 0.50.12 (Adam Hathcock): lê os pacotes .7z dos apps.
+  6. SharpCompress 0.50.12 (Adam Hathcock): lê os pacotes .7z dos apps e dos jogos.
 
 System.Management 10.0.15 e System.CodeDom 10.0.15: o pacote não traz arquivo de licença. A ficha dele declara licença
 MIT e "© Microsoft Corporation. All rights reserved." O texto da MIT é o mesmo do item 3.

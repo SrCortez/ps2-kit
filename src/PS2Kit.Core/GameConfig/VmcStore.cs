@@ -7,10 +7,11 @@ namespace PS2Kit.Core.GameConfig;
 /// <param name="countExtents">How many pieces a file is stored in on the disk (1 = contiguous); <c>FragmentationChecker.CountExtents</c> in the app.</param>
 public sealed class VmcStore(Func<string, int> countExtents)
 {
-    public const string FragmentedText = "O pendrive está fragmentado e o OPL não usaria este memory card. Libere espaço ou formate o pendrive e tente de novo.";
-    public const string ExistsText = "Já existe um memory card com este nome no pendrive. Escolha-o na lista ou use outro nome.";
-    public const string ExFatText = "Em pendrive exFAT o memory card virtual pode não funcionar; se o OPL reclamar, use um pendrive em FAT32.";
-    public const string CreateFailedText = "Não deu para criar o memory card. Confira se o pendrive está conectado e com espaço livre e tente de novo.";
+    public static string FragmentedText => Texts.VmcStore_FragmentedText;
+    public static string ExistsText => Texts.VmcStore_ExistsText;
+    public static string KeptCopyText => Texts.VmcStore_KeptCopyText;
+    public static string ExFatText => Texts.VmcStore_ExFatText;
+    public static string CreateFailedText => Texts.VmcStore_CreateFailedText;
 
     private const string FolderName = "VMC";
     private const int MaxNameLength = 31;
@@ -45,15 +46,15 @@ public sealed class VmcStore(Func<string, int> countExtents)
     /// <summary>Null when <paramref name="name"/> can be a card name (at most 31 plain characters, safe as a file name); otherwise what to tell the user.</summary>
     public static string? NameProblem(string name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "Escreva um nome para o memory card.";
-        if (name.Length > MaxNameLength) return "O nome do memory card pode ter no máximo 31 caracteres. Use um nome mais curto.";
+        if (string.IsNullOrWhiteSpace(name)) return Texts.VmcStore_NameProblem;
+        if (name.Length > MaxNameLength) return Texts.VmcStore_NameProblem2;
         if (name.Any(c => c is < ' ' or > '~'))
-            return "Use só letras sem acento, números e símbolos simples no nome do memory card.";
+            return Texts.VmcStore_NameProblem3;
         if (name.IndexOfAny(['\\', '/', ':', '*', '?', '"', '<', '>', '|']) >= 0)
-            return "O nome do memory card não pode ter os símbolos \\ / : * ? \" < > |. Escolha outro nome.";
-        if (name[0] == ' ' || name[^1] == ' ') return "O nome do memory card não pode começar nem terminar com espaço.";
-        if (name[^1] == '.') return "O nome do memory card não pode terminar com ponto.";
-        if (AppNames.IsReserved(name)) return "Este nome é reservado pelo Windows. Escolha outro nome para o memory card.";
+            return Texts.VmcStore_NameProblem4;
+        if (name[0] == ' ' || name[^1] == ' ') return Texts.VmcStore_NameProblem5;
+        if (name[^1] == '.') return Texts.VmcStore_NameProblem6;
+        if (AppNames.IsReserved(name)) return Texts.VmcStore_NameProblem7;
         return null;
     }
 
@@ -61,11 +62,13 @@ public sealed class VmcStore(Func<string, int> countExtents)
     /// Creates <c>VMC/&lt;name&gt;.bin</c> (written to a <c>.part</c> file and renamed). Throws <see cref="ArgumentException"/> for a bad name or size,
     /// <see cref="InvalidOperationException"/> when the card exists, and <see cref="StickEditException"/> (message ready to show) for the stick or disk.
     /// </summary>
-    public async Task<VmcEntry> CreateAsync(string root, string name, int sizeMb, CancellationToken ct)
+    /// <param name="files">The door of the target; plain acts when null (a pendrive).</param>
+    public async Task<VmcEntry> CreateAsync(string root, string name, int sizeMb, CancellationToken ct, Sharing.ITargetFiles? files = null)
     {
+        files ??= Sharing.PermanentFiles.Instance;
         if (NameProblem(name) is { } problem) throw new ArgumentException(problem, nameof(name));
         if (Array.IndexOf(VmcImage.Sizes, sizeMb) < 0)
-            throw new ArgumentException("Escolha um destes tamanhos: 8, 16, 32 ou 64 MB.", nameof(sizeMb));
+            throw new ArgumentException(Texts.VmcStore_CreateAsync, nameof(sizeMb));
         if (!Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
 
         var dir = Path.Combine(root, FolderName);
@@ -74,38 +77,49 @@ public sealed class VmcStore(Func<string, int> countExtents)
         var moved = false;
         try
         {
-            Directory.CreateDirectory(dir);
+            files.CreateFolder(dir);
             if (File.Exists(path)) throw new InvalidOperationException(ExistsText);
-            await using (var fs = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.SequentialScan))
+            if (File.Exists(path + ".anterior") || File.Exists(path + ".troca")) throw new InvalidOperationException(KeptCopyText);
+            await using (var fs = new FileStream(files.NewFile(part), FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.SequentialScan))
                 await VmcImage.WriteAsync(fs, sizeMb, DateTime.UtcNow, ct);
-            File.Move(part, path);
+            files.Move(part, path);
             moved = true;
             if (countExtents(path) > 1)
             {
-                TryDelete(path);
+                TryDelete(path, files);
                 throw new StickEditException(FragmentedText);
             }
             var info = VmcImage.Read(path) ?? throw new IOException("The card just written does not read back.");
             return new VmcEntry(info.Name, info.SizeMb, true, false);
         }
+        catch (Exception e) when (e is Sharing.NetworkLibraryException)
+        {
+            TryDelete(part, files);
+            throw new StickEditException(e.Message, e);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            TryDelete(part);
-            if (moved) TryDelete(path);
+            TryDelete(part, files);
+            if (moved) TryDelete(path, files);
             if (!Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
             throw new StickEditException(CreateFailedText);
         }
         catch (Exception ex)
         {
-            TryDelete(part);   // cancelled, or one of our own exceptions
-            if (moved && ex is not StickEditException) TryDelete(path);
+            TryDelete(part, files);   // cancelled, or one of our own exceptions
+            if (moved && ex is not StickEditException) TryDelete(path, files);
             throw;
         }
     }
 
-    private static void TryDelete(string path)
+    /// <summary>The program's own <c>.part</c> goes for good; the card just made goes through the door (Recycle Bin in the library).</summary>
+    private static void TryDelete(string path, Sharing.ITargetFiles files)
     {
-        try { File.Delete(path); }
+        try
+        {
+            if (path.EndsWith(".part", StringComparison.OrdinalIgnoreCase)) files.DeletePart(path);
+            else files.Delete(path);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* nothing more to do */ }
     }
 }

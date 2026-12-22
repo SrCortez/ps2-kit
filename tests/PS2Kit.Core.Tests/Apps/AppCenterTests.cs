@@ -13,6 +13,8 @@ public class AppCenterTests : IDisposable
     private const string OplUrl = "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD.ELF";
     private const string LangUrl = "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD-LANGS.7z";
     private const string WlUrl = "https://github.com/ps2homebrew/wLaunchELF/releases/download/latest/BOOT.ELF";
+    private const string IsrApi = "https://api.github.com/repos/israpps/wLaunchELF_ISR/releases/tags/latest";
+    private const string IsrUrl = "https://github.com/israpps/wLaunchELF_ISR/releases/download/latest/BOOT-EXFAT.ELF";
 
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
 
@@ -43,7 +45,7 @@ public class AppCenterTests : IDisposable
     private static string Asset(string name, string url, byte[] body, string date) =>
         $$"""{"name":"{{name}}","size":{{body.Length}},"browser_download_url":"{{url}}","digest":"sha256:{{Sha(body).ToLowerInvariant()}}","updated_at":"{{date}}T00:00:00Z"}""";
 
-    /// <summary>Publishes an OPL release (with the language pack) and a wLaunchELF release on the fake server.</summary>
+    /// <summary>Publishes an OPL release (with the language pack), a wLaunchELF release and a wLaunchELF ISR release on the fake server.</summary>
     private static void Publish(FakeHttpSource http, byte[] opl, string date)
     {
         var lang = Lang7z();
@@ -53,6 +55,9 @@ public class AppCenterTests : IDisposable
         var wl = Elf("wl");
         http.Respond(WlApi, 200, "{\"assets\":[" + Asset("BOOT.ELF", WlUrl, wl, date) + "]}");
         http.Respond(WlUrl, 200, wl);
+        var isr = Elf("isr");
+        http.Respond(IsrApi, 200, "{\"assets\":[" + Asset("BOOT-EXFAT.ELF", IsrUrl, isr, date) + "]}");
+        http.Respond(IsrUrl, 200, isr);
     }
 
     // These tests are about the newest-version way (lookup, cache, ETag); the tested-version way is in TestedVersionTests.
@@ -81,7 +86,7 @@ public class AppCenterTests : IDisposable
         Assert.Equal("opl", app.AppId);
         Assert.Equal("03/12/2026", app.InstalledVersion);
         Assert.Null(snap.Notice);
-        Assert.Equal(["opl", "wlaunchelf", "cheatdevice"], snap.Catalog.Select(c => c.Recipe.Id).ToArray());
+        Assert.Equal(["opl", "wlaunchelf", "wlaunchelf-isr", "nhddl", "cheatdevice"], snap.Catalog.Select(c => c.Recipe.Id).ToArray());
         Assert.True(snap.Catalog[0].OnStick);
         Assert.Equal("03/12/2026", snap.Catalog[0].Version);
         Assert.False(snap.Catalog[1].OnStick);
@@ -129,7 +134,7 @@ public class AppCenterTests : IDisposable
     {
         var snap = await Center(FakeHttpSource.Offline()).ReadAsync(Stick, true, false, default);
         Assert.Equal(ReleaseClient.OfflineText, snap.Notice);
-        Assert.Equal(3, snap.Catalog.Count);
+        Assert.Equal(5, snap.Catalog.Count);
     }
 
     /// <summary>A network that accepts the request and never answers: every GET waits until somebody gives up.</summary>
@@ -162,7 +167,7 @@ public class AppCenterTests : IDisposable
 
         Assert.Equal(ReleaseClient.OfflineText, snap.Notice);
         Assert.Equal(1, silent.Calls);   // the time is for the whole lookup: the second app is not asked about
-        Assert.Equal(3, snap.Catalog.Count);
+        Assert.Equal(5, snap.Catalog.Count);
         Assert.Equal(AppState.UpToDate, Assert.Single(snap.OnStick).State);   // the stick is still read, with the saved answer
     }
 

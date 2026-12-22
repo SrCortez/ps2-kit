@@ -40,6 +40,26 @@ public sealed class Ps1OnStickTests : IDisposable
     }
 
     [Fact]
+    public void Config_column_follows_cheats_txt()
+    {
+        Put(@"POPS\Crash.VCD", 10);
+        Put(@"POPS\D1_FF7.VCD", 5);
+        Put(@"POPS\D2_FF7.VCD", 5);
+        Put(@"POPS\Spyro.VCD", 5);
+        Put(@"POPS\Crash\CHEATS.TXT", 3);
+        Put(@"POPS\D2_FF7\CHEATS.TXT", 3);
+        Put(@"POPS\Spyro\CHEATS.TXT.bak", 3);
+        Put(@"POPS\CHEATS.TXT", 3);   // the one for every game does not mark any of them
+
+        var games = Ps1OnStick.Scan(_root).ToDictionary(g => g.Title);
+
+        Assert.True(games["Crash"].HasConfig);
+        Assert.True(games["FF7"].HasConfig);
+        Assert.False(games["Spyro"].HasConfig);
+        Assert.All(games.Values, g => Assert.False(g.HasCheats));
+    }
+
+    [Fact]
     public void Discs_of_one_game_are_grouped()
     {
         Put(@"POPS\D1_FF7.VCD", 5);

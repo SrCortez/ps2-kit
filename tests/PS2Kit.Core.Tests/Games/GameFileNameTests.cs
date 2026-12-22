@@ -106,4 +106,18 @@ public class GameFileNameTests
         var accented = GameFileName.ForIso(code, new string((char)0xE9, 60), naming);   // 2 bytes each in UTF-8
         Assert.Equal(prefix + 32 + 4, accented.Length);
     }
+
+    /// <summary>
+    /// A character with no ASCII form leaves two spaces in the ul name. They stay: versions already out wrote names like this,
+    /// the sum of the name (in the names of the parts) would change, and joining them would make the program ask to rename
+    /// games that are fine (revisão de 17/12/2026).
+    /// </summary>
+    [Fact]
+    public void Ul_name_keeps_the_two_spaces_left_by_a_symbol_because_joining_changes_the_sum()
+    {
+        var written = GameFileName.ForUl("Jogo ★ Dois", Code);
+
+        Assert.Equal("Jogo  Dois", written);
+        Assert.NotEqual(PS2Kit.Core.Ul.UsbaCrc32.Compute("Jogo Dois"), PS2Kit.Core.Ul.UsbaCrc32.Compute(written));
+    }
 }

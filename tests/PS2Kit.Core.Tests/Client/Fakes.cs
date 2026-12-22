@@ -16,8 +16,12 @@ public sealed class FakeVolumeReader : IVolumeReader
     public string Label { get; set; } = "PS2";
     public bool NotReady { get; set; }
 
+    /// <summary>Called before each read, to change the stick at an exact moment.</summary>
+    public Action? BeforeRead { get; set; }
+
     public StickFacts Read(string root)
     {
+        BeforeRead?.Invoke();
         if (NotReady) throw new IOException("A unidade não está pronta. Confira se o pendrive está conectado e tente de novo.");
         return new StickFacts(root, Label, FileSystem, TotalBytes, FreeBytes, Serial);
     }
@@ -136,6 +140,16 @@ public sealed class FakeArtFiller : IArtFiller
     /// <summary>The types that could not be written by <see cref="ApplyAsync"/>; null = every chosen type was written.</summary>
     public Func<GameCode, ManualArt, IReadOnlyList<global::PS2Kit.Core.Art.ArtType>>? Apply { get; set; }
 
+    /// <summary>The game names given to the title overload of <see cref="FillMissingAsync(GameCode, string?, string, IReadOnlySet{global::PS2Kit.Core.Art.ArtType}, CancellationToken)"/>.</summary>
+    public List<string?> Titles { get; } = [];
+
+    public Task<global::PS2Kit.Core.Art.ArtResult> FillMissingAsync(GameCode code, string? title, string driveRoot,
+        IReadOnlySet<global::PS2Kit.Core.Art.ArtType> missing, CancellationToken ct)
+    {
+        Titles.Add(title);
+        return FillMissingAsync(code, driveRoot, missing, ct);
+    }
+
     public Task<global::PS2Kit.Core.Art.ArtResult> FillMissingAsync(GameCode code, string driveRoot,
         IReadOnlySet<global::PS2Kit.Core.Art.ArtType> missing, CancellationToken ct)
     {
@@ -191,6 +205,19 @@ public sealed class FakePs1Adder(List<string>? log = null) : IPs1Adder
         Log.Add("ps1:install:" + g.Name);
         return Task.FromResult(Install?.Invoke(g)
             ?? new Ps1Written(Ps1Names.ElfName(g), Path.Combine(root, "APPS", g.OplTitle), g.Code, false));
+    }
+
+    /// <summary>What <see cref="Inspect"/> answers, by game key; missing = the game's own code, whole, with a cover.</summary>
+    public Dictionary<string, Ps1Inspection> Inspections { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The keys of the games inspected, in order.</summary>
+    public List<string> InspectCalls { get; } = [];
+
+    public Ps1Inspection Inspect(Ps1Game g, string root)
+    {
+        InspectCalls.Add(g.Key);
+        Log.Add("ps1:inspect:" + g.Name);
+        return Inspections.TryGetValue(g.Key, out var found) ? found : new Ps1Inspection(g.Code, false, true);
     }
 
     public Task<ArtResult> FillArtAsync(GameCode code, string artKey, string root, CancellationToken ct)

@@ -6,6 +6,15 @@ namespace PS2Kit.Core.Library;
 /// <summary>Lists the ISOs of the library folder, remembering what it already read so a second pass is quick.</summary>
 public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspect = null)
 {
+    /// <summary>The folders of a games folder that are left alone (the network library left inside it by an old settings file).</summary>
+    public Func<string, IReadOnlyList<string>> Skip { get; init; } = _ => [];
+
+    /// <summary>The language of the texts of the screen now; a saved problem in another language is read again.</summary>
+    public Func<string> Language { get; init; } = () => Texts.Language_Code;
+
+    /// <summary>True: only the ISOs right in the folder ("Olhar também as subpastas" unticked). Asked at each reading.</summary>
+    public Func<bool> TopFolderOnly { get; init; } = () => false;
+
     private const int FormatVersion = 1;
     private readonly Func<string, DiscInfo> _inspect = inspect ?? DiscInspector.Inspect;
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -13,11 +22,12 @@ public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspe
 
     /// <summary>What to tell the user when the library folder is not there.</summary>
     internal static string MissingFolderMessage(string libraryFolder) =>
-        $"Não achei a pasta do acervo ({libraryFolder}). Conecte a unidade do acervo ou escolha a pasta de novo em Configurações.";
+        TextFormat.With(Texts.LibraryIndex_MissingFolderMessage, libraryFolder);
 
     private sealed record Entry(string Path, string Name, long SizeBytes, DateTime ModifiedUtc,
         string? Code, DiscMedia? Media, string? Problem);
-    private sealed record Saved(int Version, string LibraryFolder, List<Entry> Games);
+    /// <param name="Language">The language of the problems kept; an index saved before it was noted is in Portuguese.</param>
+    private sealed record Saved(int Version, string LibraryFolder, List<Entry> Games, string? Language = null);
 
     public Task<IReadOnlyList<LibraryGame>> LoadAsync(string libraryFolder, IProgress<(int Done, int Total)>? progress,
         CancellationToken ct) => Task.Run(() => Load(libraryFolder, progress, ct), ct);
@@ -30,9 +40,11 @@ public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspe
         var known = ReadSaved(libraryFolder);
         var options = new EnumerationOptions
         {
-            RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive,
+            RecurseSubdirectories = !TopFolderOnly(), IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive,
         };
-        var isos = new DirectoryInfo(libraryFolder).EnumerateFiles("*.iso", options).ToList();
+        var skipped = Skip(libraryFolder);
+        var isos = new DirectoryInfo(libraryFolder).EnumerateFiles("*.iso", options)
+            .Where(f => !Sharing.SkippedFolders.Covers(skipped, f.FullName)).ToList();
 
         var result = new List<LibraryGame>(isos.Count);
         var transient = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -70,12 +82,12 @@ public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspe
             // Possibly a locked file: show the problem now but read it again next time.
             transient.Add(f.FullName);
             return new LibraryGame(f.FullName, name, f.Length, modified, null, null,
-                "Não consegui abrir esta ISO. Feche outros programas que possam estar usando o arquivo e atualize a lista.");
+                Texts.LibraryIndex_Read);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             return new LibraryGame(f.FullName, name, f.Length, modified, null, null,
-                "Não consegui ler esta ISO. Confira se o arquivo está inteiro ou copie de novo.");
+                Texts.LibraryIndex_Read2);
         }
     }
 
@@ -93,9 +105,11 @@ public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspe
             if (saved is null || saved.Version != FormatVersion || saved.Games is null ||
                 !string.Equals(saved.LibraryFolder, libraryFolder, StringComparison.OrdinalIgnoreCase))
                 return map;
-            // An empty entry (a file edited by hand) is skipped: its game is simply read from the disk again.
+            // An empty entry (a file edited by hand) is skipped: its game is simply read from the disk again. So is a
+            // problem written in another language: only those games are read again, never the whole library.
+            var sameLanguage = string.Equals(saved.Language ?? "pt", Language(), StringComparison.OrdinalIgnoreCase);
             foreach (var g in saved.Games)
-                if (g is not null && !string.IsNullOrEmpty(g.Path)) map[g.Path] = g;
+                if (g is not null && !string.IsNullOrEmpty(g.Path) && (sameLanguage || g.Problem is null)) map[g.Path] = g;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
@@ -149,7 +163,7 @@ public sealed class LibraryIndex(string indexFile, Func<string, DiscInfo>? inspe
             var dir = Path.GetDirectoryName(Path.GetFullPath(indexFile));
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             var data = new Saved(FormatVersion, libraryFolder,
-                games.Select(g => new Entry(g.Path, g.Name, g.SizeBytes, g.ModifiedUtc, g.Code?.Value, g.Media, g.Problem)).ToList());
+                games.Select(g => new Entry(g.Path, g.Name, g.SizeBytes, g.ModifiedUtc, g.Code?.Value, g.Media, g.Problem)).ToList(), Language());
             var tmp = indexFile + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(data, Options));
             File.Move(tmp, indexFile, overwrite: true);

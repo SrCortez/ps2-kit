@@ -6,8 +6,9 @@ namespace PS2Kit.Core.Iso;
 /// <summary>Thrown when a file is not a readable ISO9660 image.</summary>
 public sealed class InvalidIsoException : Exception
 {
-    public InvalidIsoException() : base("O arquivo não é uma imagem ISO válida.") { }
+    public InvalidIsoException() : base(Texts.Iso9660Reader_InvalidIsoException) { }
     public InvalidIsoException(string message) : base(message) { }
+    public InvalidIsoException(string message, Exception inner) : base(message, inner) { }
 }
 
 /// <summary>
@@ -75,7 +76,7 @@ public sealed class Iso9660Reader : IDisposable
             int blockSize = BinaryPrimitives.ReadUInt16LittleEndian(pvd.AsSpan(128));
             uint blocks = BinaryPrimitives.ReadUInt32LittleEndian(pvd.AsSpan(80));
             if (blockSize < 512 || (blockSize & (blockSize - 1)) != 0)
-                throw new InvalidIsoException("A imagem ISO tem um tamanho de bloco inválido.");
+                throw new InvalidIsoException(Texts.Iso9660Reader_Open);
 
             var root = ParseRecord(pvd.AsSpan(156, 34), out _) ?? throw new InvalidIsoException();
             if (!root.IsDirectory) throw new InvalidIsoException();
@@ -146,7 +147,7 @@ public sealed class Iso9660Reader : IDisposable
 
     private List<Entry> ReadDirectory(Entry dir)
     {
-        if (dir.Length > MaxDirectoryBytes) throw new InvalidIsoException("A imagem ISO tem uma pasta com tamanho inválido.");
+        if (dir.Length > MaxDirectoryBytes) throw new InvalidIsoException(Texts.Iso9660Reader_ReadDirectory);
         var data = ReadBytes(dir.Lba, dir.Length);
         var list = new List<Entry>();
         int pos = 0;
@@ -162,7 +163,7 @@ public sealed class Iso9660Reader : IDisposable
                 continue;
             }
             if (len < 34 || pos + len > data.Length)
-                throw new InvalidIsoException("A imagem ISO tem uma pasta corrompida.");
+                throw new InvalidIsoException(Texts.Iso9660Reader_ReadDirectory2);
 
             var entry = ParseRecord(data.AsSpan(pos, len), out bool special);
             if (entry is not null && !special) list.Add(entry.Value);
@@ -177,7 +178,7 @@ public sealed class Iso9660Reader : IDisposable
         special = false;
         if (rec.Length < 34) return null;
         int nameLen = rec[32];
-        if (33 + nameLen > rec.Length) throw new InvalidIsoException("A imagem ISO tem uma pasta corrompida.");
+        if (33 + nameLen > rec.Length) throw new InvalidIsoException(Texts.Iso9660Reader_ParseRecord);
 
         uint lba = BinaryPrimitives.ReadUInt32LittleEndian(rec[2..]);
         uint size = BinaryPrimitives.ReadUInt32LittleEndian(rec[10..]);
@@ -193,7 +194,7 @@ public sealed class Iso9660Reader : IDisposable
 
     private byte[] ReadExtent(Entry file, int maxBytes = MaxFileBytes)
     {
-        if (file.Length > Math.Min(maxBytes, MaxFileBytes)) throw new InvalidIsoException("O arquivo dentro da ISO é grande demais para ser lido.");
+        if (file.Length > Math.Min(maxBytes, MaxFileBytes)) throw new InvalidIsoException(Texts.Iso9660Reader_ReadExtent);
         return ReadBytes(file.Lba, file.Length);
     }
 
@@ -201,7 +202,7 @@ public sealed class Iso9660Reader : IDisposable
     {
         long start = (long)lba * _blockSize;
         if (start + length > _stream.Length)
-            throw new InvalidIsoException("A imagem do jogo está incompleta ou corrompida. Copie o arquivo de novo da origem (ou refaça a imagem do disco) e tente outra vez.");
+            throw new InvalidIsoException(Texts.Iso9660Reader_ReadBytes);
         var buffer = new byte[length];
         _stream.Position = start;
         _stream.ReadExactly(buffer);

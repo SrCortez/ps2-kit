@@ -97,7 +97,12 @@ Arquivos: `Progress/` (`ProgressEta`, `OperationProgress`, `ITaskbarProgress`, `
   devolve a dica antiga quando habilita). Os motivos repetidos ficam no resx como `Reason_*`.
 - **Uma fonte só:** o motivo segue **as mesmas condições** do `CanExecute`. Existe teste que confere cada par (motivo ×
   comando) em quatro situações; ao criar comando novo, entre no teste.
-- Não ligue um `ToolTip` do botão por binding junto com `DisabledReason` (a troca de dicas se perde).
+- Um `ToolTip` ligado por binding junto com `DisabledReason` volta **ligado** quando o motivo some (corrigido na Etapa 3, para o
+  botão "Converter ISO ↔ ZSO…" / "Voltar para ISO…", cujo texto e dica seguem o jogo escolhido; antes a troca se perdia).
+- Janela "Consertar a lista de jogos em partes" (`UlRepairDialog`, Etapa 3): é a simulação. Cancelar é o botão padrão e o
+  Esc; "Gravar a lista" não pergunta de novo e só liga quando a simulação não tem recusa. Caixa e nome em coluna de modelo
+  (um clique), nome da linha em `AutomationProperties.Name`, `WorkAreaFit.Mode="Contain"`. Abre sobre o Verificar pendrive
+  quando vem do Corrigir (o `DialogService.Owner` escolhe a janela ativa).
 - Configurações: os botões do acervo (Escolher pasta, Organizar, Desfazer, Desfazer conversão, Apagar sobras) têm motivo em
   `SettingsViewModel.Reasons.cs`; X e Y do vídeo (Configurar jogo) só aceitam número de -100 a 100 e dizem isso na janela.
 - Configurações: "Converter ZSO para ISO…" usa `ZsoDisabledReason` (o texto de `ZsoCountText` quando não há ZSO), faixa de

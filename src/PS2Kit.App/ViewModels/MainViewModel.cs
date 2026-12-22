@@ -32,10 +32,13 @@ public sealed partial class MainViewModel : ObservableObject
         AddFilesCurrent = new RelayCommand(() => Games.AddFilesCommand.Execute(null), () => IsGamesPage && Games.AddFilesCommand.CanExecute(null));
         Drive.TargetChanged = async target =>
         {
-            await Task.WhenAll(Games.SetDriveAsync(target), Client.SetDriveAsync(target), Apps.SetDriveAsync(target), Themes.SetDriveAsync(target));
+            // The network library is only for games: the other screens see no drive while it is chosen.
+            var stick = target is not null && Games.IsNetworkLibraryRoot?.Invoke(target.Root) == true ? null : target;
+            await Task.WhenAll(Games.SetDriveAsync(target), Client.SetDriveAsync(stick), Apps.SetDriveAsync(stick), Themes.SetDriveAsync(stick));
             OnPropertyChanged(nameof(CurrentDriveText));
         };
         Games.PropertyChanged += OnGamesChanged;
+        Games.DriveWritten += StickWritten;
         FormatPage.DiskChanged = Drive.Forget;
         FormatPage.PropertyChanged += OnFormatChanged;
         Client.PropertyChanged += OnClientChanged;
@@ -46,7 +49,9 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.ClientBusy = () => Client.HoldsStick || Client.IsRunning;
         Settings.LibraryChanged += () => Forget(Client.LibraryChangedAsync());
         Settings.LibraryRenamed += () => Forget(Client.LibraryRenamedAsync());
+        Settings.LibraryCopiesChecked += () => Forget(Client.ShowCopyChecksAsync());
         Settings.Ps1Changed += () => Forget(Client.LibraryChangedAsync());
+        Settings.NetworkFolderChanged += () => Forget(Drive.RefreshAsync());
     }
 
     /// <summary>
@@ -89,6 +94,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnCurrentPageChanged(object value)
     {
         if (Settings is not null && ReferenceEquals(value, Settings)) Settings.Refresh();
+        if (Client is not null && ReferenceEquals(value, Client)) _clientOpening = ObserveAsync(Client.ShownAsync());
     }
 
     /// <summary>Bound two-way to the navigation buttons: checking one shows its page.</summary>
@@ -111,6 +117,21 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private Task _appsOpening = Task.CompletedTask;
+
+    private Task _clientOpening = Task.CompletedTask;
+
+    /// <summary>The last reading made by showing the update tab after another tab wrote on the stick (tests wait for it).</summary>
+    internal Task ClientOpening => _clientOpening;
+
+    /// <summary>
+    /// Jogos, Apps or Temas wrote on the stick: the reading of step 1 of the update tab is old. It is read again when
+    /// the tab is shown (now, if it is on screen). From step 2 on those tabs are locked, so nothing writes then.
+    /// </summary>
+    private void StickWritten()
+    {
+        Client.StickWritten();
+        if (IsClientPage) _clientOpening = ObserveAsync(Client.ShownAsync());
+    }
 
     /// <summary>The last reading made by opening the Apps tab (tests wait for it).</summary>
     internal Task AppsOpening => _appsOpening;
@@ -173,6 +194,7 @@ public sealed partial class MainViewModel : ObservableObject
                 // A conversion is not here: it is cancelled and waited for (CloseStopQuestion).
                 && (!Games.IsPanelBusy || Games.IsConverting || ask(Strings.Main_CloseWhileGamesWork))
                 && (!Settings.IsOrganizing || Settings.IsConvertingZso || ask(Strings.Main_CloseWhileLibraryWork));
+            // "Conferir as cópias" only reads, and keeps each sum as soon as it is read: closing loses at most the game being read.
         if (FormatPage.SilenceText is not null)
         {
             if (!ask(Strings.Main_CloseWhileSilent)) return false;
@@ -245,7 +267,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>"Há uma versão nova do PS2 Kit: 0.13.0. Você está usando a 0.12.0."; null hides the strip.</summary>
     public string? UpdateText => NewVersion is not { } v ? null
-        : string.Format(Format.PtBr, Strings.Update_Text, v.ToString(3), AppInfo.Version);
+        : string.Format(Format.Culture, Strings.Update_Text, v.ToString(3), AppInfo.Version);
 
     /// <summary>When the program opens, unless the box in Configurações is off: then nothing leaves this PC.</summary>
     public async Task LookForUpdateAsync()
@@ -258,11 +280,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool HasUpdate() => NewVersion is not null;
 
-    /// <summary>Opens the page of the new version in the browser; downloads nothing.</summary>
+    /// <summary>Opens the "Atualizar" page of the site in the browser; downloads nothing.</summary>
     [RelayCommand(CanExecute = nameof(HasUpdate))]
     private void SeeUpdate()
     {
-        if (NewVersion is { } v) Settings.OpenPage(ProductInfo.ReleasePageUrl(v));
+        if (NewVersion is not null) Settings.OpenPage(ProductInfo.UpdatePageUrl((Strings.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "en"));
     }
 
     /// <summary>"Agora não": hides the strip until the program opens again.</summary>
@@ -283,7 +305,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string CurrentDriveText => Games.Target is not { } t || Drive.Selected is not { } d
         ? Strings.Main_NoDrive
-        : string.Format(Format.PtBr, Strings.Main_DriveLine, d.Name, d.FileSystem, Format.Size(t.FreeBytes));
+        : string.Format(Format.Culture, Strings.Main_DriveLine, d.Name, d.FileSystem, Format.Size(t.FreeBytes));
 
     private void OnGamesChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -322,13 +344,21 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnAppsChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(AppsViewModel.IsBusy)) UpdateLocks();
-        if (e.PropertyName == nameof(AppsViewModel.IsWriting)) OnPropertyChanged(nameof(BusyNotice));
+        if (e.PropertyName == nameof(AppsViewModel.IsWriting))
+        {
+            OnPropertyChanged(nameof(BusyNotice));
+            if (!Apps.IsWriting) StickWritten();
+        }
     }
 
     private void OnThemesChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ThemesViewModel.IsBusy)) UpdateLocks();
-        if (e.PropertyName == nameof(ThemesViewModel.IsWriting)) OnPropertyChanged(nameof(BusyNotice));
+        if (e.PropertyName == nameof(ThemesViewModel.IsWriting))
+        {
+            OnPropertyChanged(nameof(BusyNotice));
+            if (!Themes.IsWriting) StickWritten();
+        }
     }
 
     private Task _gamesRefresh = Task.CompletedTask;
@@ -387,5 +417,8 @@ public sealed partial class MainViewModel : ObservableObject
             || Client.HoldsStick || tabBusy;
         Drive.LockedText = Client.HoldsStick ? Strings.Drive_InUseByClient : null;
         OnPropertyChanged(nameof(FormatLockNotice));
+        // Last, with every lock already right: each of these takes the stick again and updates them.
+        if (Apps is { ReadWaits: true, IsLocked: false }) Forget(Apps.ReadWaitingAsync());
+        if (Themes is { ReadWaits: true, IsLocked: false }) Forget(Themes.ReadWaitingAsync());
     }
 }

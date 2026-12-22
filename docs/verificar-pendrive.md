@@ -34,15 +34,24 @@ propostos usam a mesma regra de "Corrigir nomes" (`GameFileName.ForIso`).
   1024 pontos de lado e até 720 × 512 × 4 bytes de memória de vídeo (`src/textures.c`; o JPG saiu em 22/10/2024, commit
   `c5a12a0`). O tipo vem do conteúdo, não da extensão. Todas viram **um** Aviso com Corrigir; as que não dá para ler viram
   outro, sem Corrigir. Vale também para as de PS1 (`XX.Nome.ELF_COV.png`). Regra em `ArtStandard.OplShows`.
-- **`ul.cfg`:** tamanho não múltiplo de 64, registro ilegível, parte faltando, parte com tamanho diferente de 1 GiB
-  (a última: entre 1 byte e 1 GiB) e partes sem registro (apontam "Apagar sobras…" e dizem que pode ser
-  um jogo completo). Com partes no pendrive e o `ul.cfg` sumido ou vazio, é **Problema** e não manda apagar nada.
+- **`ul.cfg` (Etapa 3, ainda sem versão):** a área "Jogos divididos" usa o mesmo exame do conserto (`UlRepair.Examine`).
+  Achados: partes completas sem registro (Problema), partes sem registro que não fecham um jogo (Aviso), registro sem
+  nenhuma parte, nome que não confere com as partes, quantidade de partes errada (Problema), mídia CD em vez de DVD ou
+  valor desconhecido (Aviso), DVD com tamanho de CD (Dica, desmarcada na janela), registro repetido (Aviso), registro
+  estragado (Problema), pedaço sobrando no fim do arquivo (Aviso), parte faltando ou com tamanho errado (Problema, sem
+  conserto), disco maior que a soma das partes ("Falta o fim", Problema, sem conserto), registro com mais partes do que
+  há e a última inteira (Problema, sem conserto), registro com várias cópias soltas do código (Problema, sem conserto),
+  conserto que parou no meio. Com um conserto parado, só esse achado aparece na área, e ele manda para "Devolver o ul.cfg
+  antigo…" (Corrigir e Recuperar recusam até lá). Partes sem registro que não fecham um jogo não mandam mais para "Apagar
+  sobras…". Com partes no pendrive e o `ul.cfg` sumido ou vazio, é **Problema** e o texto manda para Corrigir ou "Recuperar jogos",
+  nunca para apagar. Em exFAT, cada jogo em partes saudável vira **Dica** com Corrigir = voltar para ISO.
 - **Sistema de arquivos** (só em raiz de unidade): NTFS ou outro é **Problema**; exFAT lembra que pede OPL 1.2+; FAT32
   com bloco diferente de 32 KB é **Dica**.
 
 ## Correções
 
-Quatro tipos: criar pasta, mover/renomear arquivo, mover/renomear pasta e converter artes. Nos três primeiros,
+Seis tipos: criar pasta, mover/renomear arquivo, mover/renomear pasta, converter artes, consertar a lista de jogos em
+partes e voltar um jogo em partes para ISO. Nos três primeiros,
 `DriveCheckFixer` confere de novo na hora: os dois caminhos dentro da raiz verificada, a origem ainda existe, o destino ainda livre (nunca sobrescreve) e nada é
 apagado.
 
@@ -51,7 +60,15 @@ Converter artes (`ArtRepair`): cada arte é convertida para `<nome>.png.part`, a
 ganha ` (2)`. Se já existe o `.png` do mesmo tipo, ele fica como está e o `.jpg` só é guardado. Uma arte que falha fica como
 estava e não para as outras. O programa nunca apaga essa pasta.
 
-A janela pergunta antes de cada uma e verifica de novo depois; ao fechar, a tela Jogos relê o pendrive.
+Consertar a lista (`FixKind.RepairUl`): todos os achados com conserto abrem a mesma janela, "Consertar a lista de jogos em
+partes", que é a simulação; não há a pergunta simples antes. Quando há conserto guardado, aparece embaixo o botão
+**"Devolver o ul.cfg antigo…"**, que pergunta com a data e hora. Detalhes em `docs/formato-ul-cfg.md`.
+
+Voltar para ISO (`FixKind.UlToIso`): fecha a janela e a tela Jogos faz a pergunta, o progresso e o Cancelar de "Voltar para
+ISO…". Se o jogo já não está na lista relida, diz que não achou.
+
+A janela pergunta antes de cada uma e verifica de novo depois; ao fechar, a tela Jogos relê o pendrive. O texto do topo diz
+que arquivo de jogo só é apagado quando um jogo em partes vira ISO, e depois de a ISO ser conferida.
 
 ## O que não foi conferido
 

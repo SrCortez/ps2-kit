@@ -4,12 +4,22 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
   </PropertyGroup>
+
+  <!-- The texts the Core gives to the screen (pt-BR here, English in Texts.en.resx); the class is generated at build time. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Texts.resx" StronglyTypedLanguage="CSharp" StronglyTypedClassName="Texts"
+                      StronglyTypedNamespace="PS2Kit.Core" StronglyTypedFileName="$(IntermediateOutputPath)Texts.Designer.cs"
+                      PublicClass="true" />
+  </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Art\art-sources.json" LogicalName="art-sources.json" />
+    <EmbeddedResource Include="..\..\listas\artes-de-mods.json" LogicalName="artes-de-mods.json" />
     <EmbeddedResource Include="Apps/apps-sources.json" LogicalName="apps-sources.json" />
     <EmbeddedResource Include="Ps1\ps1-sources.json" LogicalName="ps1-sources.json" />
+    <EmbeddedResource Include="Ps1\correcoes-ps1.json" LogicalName="correcoes-ps1.json" />
     <EmbeddedResource Include="GameConfig\cheat-sources.json" LogicalName="cheat-sources.json" />
   </ItemGroup>
 

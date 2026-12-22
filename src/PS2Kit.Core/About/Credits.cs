@@ -17,19 +17,16 @@ public sealed record CreditLine(string What, string Owner, string Address, strin
 /// </summary>
 public static partial class Credits
 {
-    private const string UnknownLicense = "licença não conferida";
+    private static string UnknownLicense => Texts.Credits_UnknownLicense;
 
     /// <summary>Things the program downloads when needed, one line per repository.</summary>
-    public static IReadOnlyList<CreditLine> Downloaded()
+    /// <param name="withSuperNintendo">False while the Super Nintendo section is hidden: its emulator is not named.</param>
+    public static IReadOnlyList<CreditLine> Downloaded(bool withSuperNintendo = true)
     {
         var raw = new List<CreditLine>();
 
         foreach (var app in AppRecipeSet.LoadDefault().Apps)
-        {
-            var (address, license) = ParseSource(app.Source);
-            var owner = OwnerOf(address) ?? address;
-            raw.Add(new CreditLine(app.Title, owner, RepositoryOf(app.ReleaseApi ?? app.Url) ?? address, license));
-        }
+            if (withSuperNintendo || !app.Id.Equals(Snes.SnesEmulator.RecipeId, StringComparison.OrdinalIgnoreCase)) raw.Add(ForApp(app));
 
         var art = ArtSourceConfig.LoadDefault();
         foreach (var credit in art.Credits ?? [])
@@ -40,24 +37,30 @@ public static partial class Credits
                 "Ps1FullSetPattern" => art.Ps1FullSetPattern,
                 "FrontFallbackPattern" => art.FrontFallbackPattern,
                 "TitleList" => TitleDatabase.DefaultUrl,
+                "OtherConsoleCoverPattern" => art.OtherConsoleCoverPattern,
                 _ => null,
             };
-            var address = RepositoryOf(url)
-                ?? throw new InvalidOperationException($"art-sources.json: crédito sem endereço ({credit.Use}).");
+            // One repository per console under one organisation: the credit names the organisation.
+            var address = (credit.Use == "OtherConsoleCoverPattern" ? OrganisationOf(url) : RepositoryOf(url))
+                ?? throw new InvalidOperationException(TextFormat.With(Texts.Credits_Downloaded, credit.Use));
             raw.Add(new CreditLine(credit.What, credit.Owner, address, credit.License));
         }
 
         foreach (var asset in Ps1AssetConfig.LoadDefault().Assets)
         {
             var address = RepositoryOf(asset.Url)
-                ?? throw new InvalidOperationException($"ps1-sources.json: crédito sem endereço ({asset.Name}).");
+                ?? throw new InvalidOperationException(TextFormat.With(Texts.Credits_Downloaded2, asset.Name));
             raw.Add(new CreditLine(asset.What ?? asset.Name, asset.Owner ?? "", address, asset.License ?? UnknownLicense));
         }
 
         if (CheatCredit(CheatSourceConfig.LoadDefault()) is { } cheats) raw.Add(cheats);
 
-        raw.Add(new CreditLine("Temas do OPL", "ThemeLab PS; cada tema mostra o autor dele", ThemeCatalog.Address.Host,
-            "CC BY 4.0 nos temas do site; não informada nos temas de fãs"));
+        raw.Add(new CreditLine(Texts.Credits_Downloaded3, Texts.Credits_Downloaded4, ThemeCatalog.Address.Host,
+            Texts.Credits_Downloaded5));
+
+        // The lists of originals ("Conferir as cópias"), downloaded only when the person asks: from the RomListKind addresses.
+        raw.Add(new CreditLine(Texts.Credits_RomLists, Texts.Credits_RomListsOwner,
+            RepositoryOf(Redump.RomListKind.Ps2.LibretroUrl) ?? throw new InvalidOperationException(Texts.Credits_RomListsOwner), "CC BY-SA 4.0"));
 
         return raw
             .GroupBy(l => l.Address, StringComparer.OrdinalIgnoreCase)
@@ -70,26 +73,39 @@ public static partial class Credits
             .ToList();
     }
 
+    /// <summary>
+    /// The credit of one recipe. The address is the repository it is downloaded from, except for a <see cref="AppKind.Part"/>:
+    /// that one may come from the release of the app it goes with (Neutrino from NHDDL's), so its own project, written in
+    /// <c>Source</c>, gets the credit.
+    /// </summary>
+    internal static CreditLine ForApp(AppRecipe app)
+    {
+        var (address, license) = ParseSource(app.Source);
+        var owner = OwnerOf(address) ?? address;
+        var repository = app.Kind == AppKind.Part ? address : RepositoryOf(app.ReleaseApi ?? app.Url) ?? address;
+        return new CreditLine(app.Title, owner, repository, license);
+    }
+
     /// <summary>The widescreen cheat collection; null while it is switched off.</summary>
     internal static CreditLine? CheatCredit(CheatSourceConfig config) => !config.Enabled ? null
         : new CreditLine(config.What, config.Owner, RepositoryOf(config.WidePattern)
-            ?? throw new InvalidOperationException("cheat-sources.json: crédito sem endereço."), config.License);
+            ?? throw new InvalidOperationException(Texts.Credits_CheatCredit), config.License);
 
     /// <summary>Libraries that ship inside the program.</summary>
     public static IReadOnlyList<CreditLine> Bundled() =>
     [
-        new("FatFs (formatação FAT32 acima de 32 GB, traduzida para C#)", "ChaN",
-            "github.com/abbrev/fatfs", "licença própria (só pede manter o aviso)"),
-        new("CommunityToolkit.Mvvm (base da tela)", "Microsoft / .NET Foundation",
-            "github.com/CommunityToolkit/dotnet", "MIT"),
-        new("SharpCompress (abre os arquivos .7z dos apps)", "Adam Hathcock",
-            "github.com/adamhathcock/sharpcompress", "MIT"),
-        new("System.Management (lê os discos do Windows)", "Microsoft",
-            "github.com/dotnet/dotnet", "MIT"),
-        new(".NET (base do programa)", "Microsoft",
-            "github.com/dotnet/dotnet", "MIT"),
-        new("WPF (janelas do programa)", "Microsoft",
-            "github.com/dotnet/wpf", "MIT"),
+        new(Texts.Credits_Bundled, "ChaN",
+            Texts.Credits_Bundled2, Texts.Credits_Bundled3),
+        new(Texts.Credits_Bundled4, "Microsoft / .NET Foundation",
+            Texts.Credits_Bundled5, "MIT"),
+        new(Texts.Credits_Bundled6, "Adam Hathcock",
+            Texts.Credits_Bundled7, "MIT"),
+        new(Texts.Credits_Bundled8, "Microsoft",
+            Texts.Credits_Bundled9, "MIT"),
+        new(Texts.Credits_Bundled10, "Microsoft",
+            Texts.Credits_Bundled9, "MIT"),
+        new(Texts.Credits_Bundled11, "Microsoft",
+            Texts.Credits_Bundled12, "MIT"),
     ];
 
     /// <summary>"github.com/owner/repo" from a raw, API or release address; null if it is not a GitHub one.</summary>
@@ -100,6 +116,14 @@ public static partial class Credits
         var skip = uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (uri.Host is not ("raw.githubusercontent.com" or "api.github.com" or "github.com")) return null;
         return parts.Length >= skip + 2 ? $"github.com/{parts[skip]}/{parts[skip + 1]}" : null;
+    }
+
+    /// <summary>"github.com/owner" from a raw address whose repository is a placeholder (<c>{repo}</c>); null otherwise.</summary>
+    internal static string? OrganisationOf(string? url)
+    {
+        if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Host != "raw.githubusercontent.com") return null;
+        var parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && Uri.UnescapeDataString(parts[1]) == "{repo}" ? $"github.com/{parts[0]}" : null;
     }
 
     private static string? OwnerOf(string address)

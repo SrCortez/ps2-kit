@@ -3,7 +3,8 @@ using PS2Kit.Core.Disks;
 namespace PS2Kit.Core.Formatting;
 
 /// <summary>Numbers of one formatting, computed from the disk. Pure arithmetic: touches nothing.</summary>
-public sealed record FormatPlan(FormatProfile Profile, long OffsetBytes, long PartitionBytes, int ClusterBytes, bool UseOwnFat32)
+/// <param name="UseGpt">Only for a goal that allows it, and only when MBR cannot reach the end of the disk.</param>
+public sealed record FormatPlan(FormatProfile Profile, long OffsetBytes, long PartitionBytes, int ClusterBytes, bool UseOwnFat32, bool UseGpt = false)
 {
     private const long MiB = 1_048_576;
     /// <summary>
@@ -13,6 +14,12 @@ public sealed record FormatPlan(FormatProfile Profile, long OffsetBytes, long Pa
     private const long WindowsFat32Limit = 34_359_738_368;
     /// <summary>exFAT is not offered below 512 MiB of partition: such drives are not useful for games.</summary>
     private const long ExFatMinPartition = 512 * MiB;
+    /// <summary>
+    /// Up to this partition the internal PS2 hard disk gets 32 KB clusters, above it 128 KB: what Windows is expected to choose
+    /// by default for exFAT, the "Default" the OPL manual asks for. Not measured yet (docs/medicoes/2026-12-17-cluster-padrao-exfat.md).
+    /// </summary>
+    private const long SmallExFatPartition = 34_359_738_368;
+    private const int SmallExFatCluster = 32768;
     private const int MinFat32Clusters = 65525;
     private const int ReservedSectors = 32;
     private const int MinCluster = 4096;
@@ -43,42 +50,51 @@ public sealed record FormatPlan(FormatProfile Profile, long OffsetBytes, long Pa
         var sector = d.LogicalSectorSize;
         if (sector != 512 && sector != 4096)
             throw new NotSupportedException(
-                "Não consegui identificar o tamanho de setor deste disco. Desconecte e conecte de novo, ou use outro.");
+                Texts.FormatPlan_Create);
+
+        // The PS2 reads its hard disk in blocks of 512 bytes (ps2sdk, atad): with 4096 it would not find the partition.
+        if (p.AllowsGpt && sector != 512)
+            throw new NotSupportedException(
+                Texts.FormatPlan_Create2);
+        if (p.AllowsGpt && d.SizeBytes > p.MaxDiskBytes)
+            throw new NotSupportedException(DiskPolicy.Over16Tb);
 
         // 1 MiB offset + 1 MiB free at the end + at least 1 MiB of partition. Checked before any subtraction
         // so a negative size can never overflow.
         if (d.SizeBytes < 3 * MiB)
-            throw new NotSupportedException("O disco é pequeno demais para formatar. Use um pendrive ou cartão maior.");
+            throw new NotSupportedException(Texts.FormatPlan_Create3);
 
         // Largest whole number of MiB after the 1 MiB offset that leaves 1 MiB free at the end.
         var partition = checked((d.SizeBytes - 2 * MiB) / MiB * MiB);
 
-        // MBR keeps start and length in 32 bits, counted in sectors; the end must fit as well.
-        if ((MiB + partition) / sector > uint.MaxValue)
+        // MBR keeps start and length in 32 bits, counted in sectors; the end must fit as well. A disk of exactly 2 TiB is still MBR.
+        var pastMbr = (MiB + partition) / sector > uint.MaxValue;
+        if (pastMbr && !p.AllowsGpt)
             throw new NotSupportedException(
-                "Este disco é grande demais para o formato que o PS2 entende (limite de 2 TB). Use um disco de até 2 TB.");
+                Texts.FormatPlan_Create4);
 
         var fat32 = p.FileSystem == "FAT32";
         if (!fat32 && partition < ExFatMinPartition)
             throw new NotSupportedException(
-                "Este pendrive é pequeno demais para o exFAT. Use um pendrive de pelo menos 512 MB, ou escolha FAT32.");
+                Texts.FormatPlan_Create5);
 
         var own = fat32 && sector == 512;
         if (fat32 && !own && partition > WindowsFat32Limit)
             throw new NotSupportedException(
-                "Este disco usa setores de 4 KB e o FAT32 acima de 32 GB só funciona com setores de 512 bytes. " +
-                "Escolha exFAT ou use um disco menor, de até 32 GB.");
+                Texts.FormatPlan_Create6);
 
         var cluster = p.ClusterBytes;
+        if (p.Id == ProfileId.Ps2HddExFat && partition <= SmallExFatPartition) cluster = SmallExFatCluster;
         if (fat32)
         {
             while (cluster > MinCluster && Fat32Clusters(partition, cluster, sector) < MinFat32Clusters) cluster /= 2;
             if (Fat32Clusters(partition, cluster, sector) < MinFat32Clusters)
                 throw new NotSupportedException(
-                    $"Este pendrive é pequeno demais para o FAT32. Use um pendrive de pelo menos {MinFat32Mib(sector)} MB, ou escolha exFAT.");
+                    TextFormat.With(Texts.FormatPlan_Create7, MinFat32Mib(sector)));
         }
 
-        return new FormatPlan(p, MiB, partition, cluster, own);
+        // GPT: 1 MiB at the start holds its 34 sectors, and the 1 MiB left free at the end its 33-sector copy.
+        return new FormatPlan(p, MiB, partition, cluster, own, UseGpt: pastMbr);
     }
 
     /// <summary>Smallest partition, in whole MiB, the FAT32 estimate accepts with the smallest cluster.</summary>

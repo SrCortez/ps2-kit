@@ -102,7 +102,7 @@ public sealed class BackupRegistry(string file)
             var current = Entries().FirstOrDefault(x => x.Id == c.Id);
             if (current is null)
             {
-                failures.Add(new ItemFailure(name, "Este backup não está mais na lista do programa e não foi apagado. Atualize a lista."));
+                failures.Add(new ItemFailure(name, Texts.BackupRegistry_Delete));
                 continue;
             }
             var (manifest, why) = Check(c, current, utcNow ?? DateTime.UtcNow);
@@ -121,7 +121,7 @@ public sealed class BackupRegistry(string file)
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                failures.Add(new ItemFailure(name, "Não consegui apagar esta pasta de backup. Feche o que estiver usando os arquivos dela, confira se a unidade não está protegida e tente de novo."));
+                failures.Add(new ItemFailure(name, Texts.BackupRegistry_Delete2));
             }
         }
         return new BackupCleanupResult(deleted, freed, failures);
@@ -131,37 +131,37 @@ public sealed class BackupRegistry(string file)
     private static (BackupManifest? Manifest, string? Why) Check(BackupEntry asked, BackupEntry current, DateTime utcNow)
     {
         if (asked.Folder != current.Folder)
-            return (null, "O endereço deste backup mudou desde que a lista foi montada. Atualize a lista.");
+            return (null, Texts.BackupRegistry_Check);
         if (current.JobId is not null)
-            return (null, "Este backup ainda é de um trabalho em andamento e foi mantido.");
+            return (null, Texts.BackupRegistry_Check2);
         if (current.HasUnrestored)
-            return (null, "Este backup guarda jogos ou arquivos que não voltaram para o pendrive e foi mantido.");
+            return (null, Texts.BackupRegistry_Check3);
         if (current.CreatedUtc > utcNow - MinAge)
-            return (null, "Este backup tem menos de um dia e foi mantido.");
+            return (null, Texts.BackupRegistry_Check4);
         string full;
         try { full = Path.GetFullPath(current.Folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar); }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return (null, "O endereço deste backup é inválido e ele foi mantido.");
+            return (null, Texts.BackupRegistry_Check5);
         }
         var parentPath = Path.GetDirectoryName(full);
         if (parentPath is null || !string.Equals(Path.GetFileName(parentPath), ParentFolder, StringComparison.OrdinalIgnoreCase))
-            return (null, $"Esta pasta não está dentro de \"{ParentFolder}\" e não foi apagada.");
+            return (null, TextFormat.With(Texts.BackupRegistry_Check6, ParentFolder));
         try
         {
             if (!Directory.Exists(full))
-                return (null, "A pasta deste backup não está acessível (a unidade pode estar desconectada).");
+                return (null, Texts.BackupRegistry_Check7);
             if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0
                 || (File.GetAttributes(parentPath) & FileAttributes.ReparsePoint) != 0)
-                return (null, "Esta pasta é um atalho e não foi apagada.");
+                return (null, Texts.BackupRegistry_Check8);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return (null, "Não consegui verificar a pasta deste backup (a unidade pode ter sido removida). Ela foi mantida; conecte a unidade e tente de novo.");
+            return (null, Texts.BackupRegistry_Check9);
         }
         var m = BackupWriter.ReadManifest(full);
         if (m is null || m.Id != current.Id)
-            return (null, "Esta pasta não tem o registro do PS2 Kit deste backup e não foi apagada.");
+            return (null, Texts.BackupRegistry_Check10);
         return (m, null);
     }
 

@@ -946,4 +946,157 @@ public sealed class AppsViewModelTests
         Assert.StartsWith("Open PS2 Loader", toInstall.ToString());
         Assert.DoesNotContain("ViewModels", toInstall.ToString());
     }
+
+    // ---- notes of the new apps and the folder an app leaves in the root
+
+    [Theory]
+    [InlineData(TargetFileSystem.ExFat)]
+    [InlineData(TargetFileSystem.Fat32)]
+    public async Task Nhddl_row_says_what_it_does_not_show(TargetFileSystem fs)
+    {
+        _backend.Snapshot = new AppsSnapshot([], [new CatalogEntry(Recipe("nhddl", "NHDDL"), false, null)], null);
+        var vm = Vm();
+        await vm.SetDriveAsync(new DriveTarget(Root, fs, Free));
+        await vm.OpenedAsync();
+
+        Assert.Equal("O NHDDL mostra só jogos em .iso inteiro. Jogos em partes e em ZSO não aparecem nele; para esses, use o OPL.", vm.Catalog[0].Note);
+        Assert.True(vm.Catalog[0].HasNote);
+    }
+
+    [Fact]
+    public async Task Cheat_device_note_stays_only_on_exfat()
+    {
+        _backend.Snapshot = new AppsSnapshot([], [new CatalogEntry(Recipe("cheatdevice", "Cheat Device"), false, null),
+            new CatalogEntry(Recipe("wlaunchelf-isr", "wLaunchELF ISR"), false, null)], null);
+        var vm = Vm();
+        await vm.SetDriveAsync(new DriveTarget(Root, TargetFileSystem.Fat32, Free));
+        await vm.OpenedAsync();
+        Assert.Null(vm.Catalog[0].Note);
+        Assert.Null(vm.Catalog[1].Note);
+    }
+
+    private static StickAppRow Nhddl() => new(App("NHDDL", AppState.UpToDate, folder: "APPS\\NHDDL", id: "nhddl"));
+
+    private static LeftoverFound Found(bool canDelete) => new("nhddl", Path.Combine(Root, "nhddl"), canDelete);
+
+    [Fact]
+    public async Task Remove_offers_the_folder_left_in_the_root()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _dialogs.DangerAnswers.Enqueue(true);
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Single(_backend.Removes);
+        Assert.Equal([(Root, "nhddl")], _backend.LeftoversRemoved);
+        Assert.Equal(2, _dialogs.DangerQuestions.Count);
+        Assert.Equal("O NHDDL também criou a pasta nhddl no pendrive, com as configurações dele. Apagar essa pasta também? Isto não pode ser desfeito.",
+            _dialogs.DangerQuestions[1]);
+        Assert.Equal("Apagar a pasta", _dialogs.DangerConfirmTexts[1]);
+        Assert.Equal("Removi NHDDL do pendrive, junto com a pasta nhddl.", vm.Status);
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task The_folder_is_asked_about_only_after_the_app_is_gone()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _dialogs.DangerAnswers.Enqueue(false);   // the app itself is kept
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Empty(_backend.Removes);
+        Assert.Empty(_backend.LeftoverLookups);
+        Assert.Single(_dialogs.DangerQuestions);
+    }
+
+    [Fact]
+    public async Task Refusing_the_folder_keeps_it_and_says_so()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _dialogs.DangerAnswers.Enqueue(true);
+        _dialogs.DangerAnswers.Enqueue(false);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Single(_backend.Removes);
+        Assert.Empty(_backend.LeftoversRemoved);
+        Assert.Equal("Removi NHDDL do pendrive. A pasta nhddl continua lá.", vm.Status);
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task A_folder_that_cannot_be_deleted_is_only_mentioned()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(false);
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Single(_dialogs.DangerQuestions);
+        Assert.Empty(_backend.LeftoversRemoved);
+        Assert.Equal("Removi NHDDL do pendrive. A pasta nhddl continua lá.", vm.Status);
+    }
+
+    [Fact]
+    public async Task Without_a_folder_left_the_removal_is_as_before()
+    {
+        var vm = await WithDrive();
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Single(_dialogs.DangerQuestions);
+        Assert.Equal([(Root, "nhddl")], _backend.LeftoverLookups);
+        Assert.Equal("Removi NHDDL do pendrive.", vm.Status);
+    }
+
+    [Fact]
+    public async Task When_the_folder_fails_the_app_is_still_removed()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _backend.LeftoverError = new StickEditException("Não consegui apagar a pasta que o app deixou no pendrive.");
+        _dialogs.DangerAnswers.Enqueue(true);
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Single(_backend.Removes);
+        Assert.Equal("Removi NHDDL, mas não consegui apagar a pasta nhddl. Feche as janelas abertas nela e apague pelo Windows.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task When_the_app_fails_the_folder_is_not_looked_at()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _backend.Error = new StickEditException("Não consegui apagar o app do pendrive.");
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(Nhddl());
+
+        Assert.Empty(_backend.LeftoverLookups);
+        Assert.Single(_dialogs.DangerQuestions);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Own_apps_never_ask_about_a_folder()
+    {
+        var vm = await WithDrive();
+        _backend.Leftover = Found(true);
+        _dialogs.DangerAnswers.Enqueue(true);
+
+        await vm.RemoveCommand.ExecuteAsync(new StickAppRow(App("Meu app", AppState.OwnApp, folder: "APPS\\MEUAPP")));
+
+        Assert.Empty(_backend.LeftoverLookups);
+        Assert.Single(_dialogs.DangerQuestions);
+    }
 }

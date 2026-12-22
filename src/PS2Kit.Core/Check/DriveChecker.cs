@@ -61,8 +61,8 @@ public static partial class DriveChecker
         var issues = new List<CheckIssue>();
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
         {
-            issues.Add(new(CheckSeverity.Problem, CheckArea.Folders, "Não achei a unidade ou a pasta.",
-                "Confira se o pendrive está conectado e escolha a unidade de novo."));
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Folders, Texts.DriveChecker_Check,
+                Texts.DriveChecker_Check2));
             return new CheckReport(root, issues, 0);
         }
         root = Path.GetFullPath(root);
@@ -102,20 +102,18 @@ public static partial class DriveChecker
         {
             if (v.ClusterBytes > 0 && v.ClusterBytes != 32_768)
                 issues.Add(new(CheckSeverity.Tip, CheckArea.FileSystem,
-                    $"Pendrive em FAT32 com blocos de {v.ClusterBytes / 1024} KB.",
-                    "Funciona, mas o recomendado para o OPL é FAT32 com blocos (cluster) de 32 KB: os jogos carregam com menos travadas. " +
-                    "Só dá para mudar formatando (tela Formatar), o que apaga o pendrive; copie os jogos antes."));
+                    TextFormat.With(Texts.DriveChecker_CheckFileSystem, v.ClusterBytes / 1024),
+                    Texts.DriveChecker_CheckFileSystem2));
         }
         else if (fs.Equals("exFAT", StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add(new(CheckSeverity.Tip, CheckArea.FileSystem, "Pendrive em exFAT.",
-                "Só o OPL 1.2 ou mais novo lê pendrive em exFAT. Se o seu OPL for mais antigo, nenhum jogo vai aparecer: " +
-                "atualize o OPL (tela Aplicativos) ou formate em FAT32 (tela Formatar)."));
+            issues.Add(new(CheckSeverity.Tip, CheckArea.FileSystem, Texts.DriveChecker_CheckFileSystem3,
+                Texts.DriveChecker_CheckFileSystem4));
         }
         else
         {
-            issues.Add(new(CheckSeverity.Problem, CheckArea.FileSystem, $"Pendrive em {(fs.Length == 0 ? "formato desconhecido" : fs)}.",
-                "O OPL só lê pendrive e HD externo em FAT32 ou exFAT. Copie os jogos para o computador e formate na tela Formatar."));
+            issues.Add(new(CheckSeverity.Problem, CheckArea.FileSystem, TextFormat.With(Texts.DriveChecker_StickIn, fs.Length == 0 ? Texts.DriveChecker_UnknownFormat : fs),
+                Texts.DriveChecker_CheckFileSystem5));
         }
     }
 
@@ -132,13 +130,13 @@ public static partial class DriveChecker
             if (!LookAlikes.TryGetValue(name.Trim(), out var right)) continue;
             if (present.Contains(right))
             {
-                issues.Add(new(CheckSeverity.Warning, CheckArea.Folders, $"Pasta \"{name}\" parece ser a {right}.",
-                    $"O OPL não olha a pasta \"{name}\". Já existe uma pasta {right}: mova o que estiver em \"{name}\" para ela.", dir));
+                issues.Add(new(CheckSeverity.Warning, CheckArea.Folders, TextFormat.With(Texts.DriveChecker_CheckFolders, name, right),
+                    TextFormat.With(Texts.DriveChecker_CheckFolders2, name, right), dir));
                 continue;
             }
-            issues.Add(new(CheckSeverity.Warning, CheckArea.Folders, $"Pasta \"{name}\" deveria se chamar {right}.",
-                $"O OPL só procura a pasta {right}; o que está em \"{name}\" não aparece no PS2.", dir,
-                new CheckFix(FixKind.MoveFolder, dir, Path.Combine(root, right), $"Renomear a pasta \"{name}\" para {right}")));
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Folders, TextFormat.With(Texts.DriveChecker_CheckFolders3, name, right),
+                TextFormat.With(Texts.DriveChecker_CheckFolders4, right, name), dir,
+                new CheckFix(FixKind.MoveFolder, dir, Path.Combine(root, right), TextFormat.With(Texts.DriveChecker_CheckFix, name, right))));
             present.Add(right); // the fix would create it: do not also suggest creating it empty
         }
 
@@ -151,9 +149,9 @@ public static partial class DriveChecker
                 var up = name.ToUpperInvariant();
                 var target = Path.Combine(root, up);
                 var fix = present.Contains(up) ? null
-                    : new CheckFix(FixKind.MoveFolder, sub, target, $"Mover a pasta \"{Rel(root, sub)}\" para a raiz como {up}");
-                issues.Add(new(CheckSeverity.Problem, CheckArea.Folders, $"Pasta {up} dentro de \"{Path.GetFileName(dir)}\".",
-                    $"O OPL só procura a pasta {up} na raiz do pendrive." + (fix is null ? $" Já existe {up} na raiz: mova os jogos para ela." : ""),
+                    : new CheckFix(FixKind.MoveFolder, sub, target, TextFormat.With(Texts.DriveChecker_CheckFix2, Rel(root, sub), up));
+                issues.Add(new(CheckSeverity.Problem, CheckArea.Folders, TextFormat.With(Texts.DriveChecker_CheckFix3, up, Path.GetFileName(dir)),
+                    TextFormat.With(Texts.DriveChecker_CheckFix4, up) + (fix is null ? TextFormat.With(Texts.DriveChecker_CheckFix5, up) : ""),
                     sub, fix));
                 if (fix is not null) present.Add(up);
             }
@@ -163,18 +161,18 @@ public static partial class DriveChecker
             if (present.Contains(f)) continue;
             var why = f switch
             {
-                "DVD" => "É onde ficam os jogos de DVD.",
-                "CD" => "É onde ficam os jogos de CD.",
-                "ART" => "É onde ficam as capas e artes.",
-                "CFG" => "É onde o OPL guarda a configuração de cada jogo.",
-                "VMC" => "É onde ficam os memory cards virtuais.",
-                "CHT" => "É onde ficam os cheats.",
-                "THM" => "É onde ficam os temas do OPL.",
-                _ => "É onde ficam os aplicativos que o OPL lista.",
+                "DVD" => Texts.DriveChecker_CheckFix6,
+                "CD" => Texts.DriveChecker_CheckFix7,
+                "ART" => Texts.DriveChecker_CheckFix8,
+                "CFG" => Texts.DriveChecker_CheckFix9,
+                "VMC" => Texts.DriveChecker_CheckFix10,
+                "CHT" => Texts.DriveChecker_CheckFix11,
+                "THM" => Texts.DriveChecker_CheckFix12,
+                _ => Texts.DriveChecker_CheckFix13,
             };
-            issues.Add(new(CheckSeverity.Tip, CheckArea.Folders, $"Falta a pasta {f}.",
-                why + " Não é erro se você não usa isso, mas criar a pasta vazia evita confusão.", null,
-                new CheckFix(FixKind.CreateFolder, null, Path.Combine(root, f), $"Criar a pasta {f} vazia")));
+            issues.Add(new(CheckSeverity.Tip, CheckArea.Folders, TextFormat.With(Texts.DriveChecker_CheckFix14, f),
+                why + Texts.DriveChecker_CheckFix15, null,
+                new CheckFix(FixKind.CreateFolder, null, Path.Combine(root, f), TextFormat.With(Texts.DriveChecker_CheckFix16, f))));
         }
     }
 
@@ -196,12 +194,11 @@ public static partial class DriveChecker
                 var ext = Path.GetExtension(file).ToLowerInvariant();
                 if (IsGameImage(file)) { CheckOneGame(root, file, folder, o, fat32OrFolder, issues, seen); continue; }
                 if (DiscImageLike.Contains(ext))
-                    issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"\"{Path.GetFileName(file)}\" não é ISO.",
-                        "O OPL só lê .iso (e .zso nas versões novas). Para .bin/.cue use \"Adicionar jogos\" do PS2 Kit, que converte; " +
-                        "outros formatos precisam virar ISO antes.", file));
+                    issues.Add(new(CheckSeverity.Warning, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckGames, Path.GetFileName(file)),
+                        Texts.DriveChecker_CheckGames2, file));
                 else if (Archives.Contains(ext))
-                    issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"\"{Path.GetFileName(file)}\" está compactado.",
-                        "O OPL não abre arquivos compactados. Extraia no computador e adicione a ISO pelo PS2 Kit; depois apague o compactado.", file));
+                    issues.Add(new(CheckSeverity.Warning, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckGames3, Path.GetFileName(file)),
+                        Texts.DriveChecker_CheckGames4, file));
             }
             foreach (var sub in SafeDirs(dir))
                 foreach (var file in SafeFiles(sub, recursive: true).Where(IsGameImage))
@@ -229,8 +226,8 @@ public static partial class DriveChecker
         catch (Exception e) when (e is NotPs2GameException or InvalidIsoException or IOException or UnauthorizedAccessException) { readError = e.Message; }
 
         if (info is null)
-            issues.Add(new(CheckSeverity.Problem, CheckArea.Games, $"Não consegui ler \"{fileName}\".",
-                (readError ?? "") + " Se o arquivo estiver corrompido, copie de novo a partir do original.", file));
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckOneGame, fileName),
+                (readError ?? "") + Texts.DriveChecker_CheckOneGame2, file));
         else
             seen.Add(new GameSeen(info.Code.Value, Rel(root, file)));
 
@@ -239,9 +236,8 @@ public static partial class DriveChecker
         var rightFolder = media == DiscMedia.CD ? "CD" : "DVD";
 
         if (fat32OrFolder && length >= o.Fat32LimitBytes)
-            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"\"{fileName}\" tem 4 GB ou mais.",
-                "Arquivo desse tamanho não cabe num pendrive em FAT32. Use um pendrive em exFAT (OPL 1.2 ou mais novo) " +
-                "ou ligue \"OPL antigo (partir jogos)\" ao adicionar, que divide o jogo em partes.", file));
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckOneGame3, fileName),
+                Texts.DriveChecker_CheckOneGame4, file));
 
         // Where it is.
         var currentName = fileName;
@@ -249,23 +245,23 @@ public static partial class DriveChecker
         if (place != "DVD" && place != "CD")
         {
             var target = Path.Combine(root, rightFolder, nameFix?.NewName ?? currentName);
-            var where = place.Length == 0 ? "na raiz do pendrive" : $"numa subpasta de {place[..place.IndexOf('\\')]}";
-            issues.Add(new(CheckSeverity.Problem, CheckArea.Games, $"\"{fileName}\" está {where}.",
-                $"O OPL só lista jogos direto dentro das pastas DVD e CD. Pelo tamanho, este é de {media} e vai na pasta {rightFolder}.",
-                file, MoveIfFree(file, target, $"Mover \"{fileName}\" para {rightFolder}\\{Path.GetFileName(target)}")));
+            var where = place.Length == 0 ? Texts.DriveChecker_CheckOneGame5 : TextFormat.With(Texts.DriveChecker_CheckOneGame6, place[..place.IndexOf('\\')]);
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Games, TextFormat.With(Texts.DriveChecker_GameIsWhere, fileName, where),
+                TextFormat.With(Texts.DriveChecker_CheckOneGame7, media, rightFolder),
+                file, MoveIfFree(file, target, TextFormat.With(Texts.DriveChecker_MoveTo, fileName, rightFolder, Path.GetFileName(target)))));
             return; // the name is fixed together with the move
         }
         if (place != rightFolder)
         {
             var target = Path.Combine(root, rightFolder, nameFix?.NewName ?? currentName);
-            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"\"{fileName}\" está em {place}, mas é jogo de {media}.",
-                $"Jogo de {media} na pasta {place} pode não abrir ou travar no OPL. O lugar certo é a pasta {rightFolder}.",
-                file, MoveIfFree(file, target, $"Mover \"{fileName}\" para {rightFolder}\\{Path.GetFileName(target)}")));
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckOneGame8, fileName, place, media),
+                TextFormat.With(Texts.DriveChecker_CheckOneGame9, media, place, rightFolder),
+                file, MoveIfFree(file, target, TextFormat.With(Texts.DriveChecker_MoveTo, fileName, rightFolder, Path.GetFileName(target)))));
             return;
         }
         if (nameFix is not null)
             issues.Add(new(nameProblem!.Value.Severity, CheckArea.Games, nameProblem.Value.Title, nameProblem.Value.Explanation, file,
-                MoveIfFree(file, Path.Combine(Path.GetDirectoryName(file)!, nameFix.NewName), $"Renomear \"{fileName}\" para \"{nameFix.NewName}\"")));
+                MoveIfFree(file, Path.Combine(Path.GetDirectoryName(file)!, nameFix.NewName), TextFormat.With(Texts.DriveChecker_RenameTo, fileName, nameFix.NewName))));
         else if (nameProblem is { } p)
             issues.Add(new(p.Severity, CheckArea.Games, p.Title, p.Explanation, file));
     }
@@ -286,8 +282,8 @@ public static partial class DriveChecker
         if (info is null)
         {
             if (!m.Success)
-                problem = (CheckSeverity.Warning, $"\"{fileName}\" não tem o código do jogo no nome.",
-                    "O OPL precisa do nome como SLUS_203.12.Nome.iso para mostrar o jogo em todas as versões. Não consegui ler o código de dentro do arquivo para corrigir.");
+                problem = (CheckSeverity.Warning, TextFormat.With(Texts.DriveChecker_NameFix, fileName),
+                    Texts.DriveChecker_NameFix2);
             return null;
         }
 
@@ -297,26 +293,24 @@ public static partial class DriveChecker
 
         if (nameCode is not null && nameCode != code.Value)
         {
-            problem = (CheckSeverity.Problem, $"Código errado no nome de \"{fileName}\".",
-                $"O nome diz {nameCode}, mas o disco é {code.Value}. O OPL usa o código do nome para a configuração, as artes e o memory card: " +
-                "com o código errado o jogo pode não abrir ou pegar a capa e o save de outro.");
+            problem = (CheckSeverity.Problem, TextFormat.With(Texts.DriveChecker_NameFix3, fileName),
+                TextFormat.With(Texts.DriveChecker_NameFix4, nameCode, code.Value));
             return new NewNameOnly(proposed);
         }
         if (nameCode is null)
         {
-            problem = (CheckSeverity.Warning, $"\"{fileName}\" não tem o código do jogo no nome.",
-                $"Sem o código no nome, o jogo não aparece no OPL mais novo (1.2.0 Beta 2271) nem nos anteriores ao 0.9.3. Com o nome {code.Value}.Nome{ext} " +
-                "ele aparece em todas as versões que leem esse tipo de arquivo. O código vem de dentro do próprio disco.");
+            problem = (CheckSeverity.Warning, TextFormat.With(Texts.DriveChecker_NameFix, fileName),
+                TextFormat.With(Texts.DriveChecker_NameFix5, code.Value, ext));
             return new NewNameOnly(proposed);
         }
         if (!string.Equals(proposed, fileName, StringComparison.Ordinal) && !string.Equals(proposed, fileName, StringComparison.OrdinalIgnoreCase))
         {
             var tooLong = Encoding.UTF8.GetByteCount(title) > GameFileName.IsoTitleMaxBytes;
             problem = (CheckSeverity.Warning,
-                tooLong ? $"Nome longo demais: \"{fileName}\"." : $"Nome com caracteres que o OPL não aceita bem: \"{fileName}\".",
+                tooLong ? TextFormat.With(Texts.DriveChecker_NameTooLong, fileName) : TextFormat.With(Texts.DriveChecker_NameFix6, fileName),
                 tooLong
-                    ? $"O OPL 0.9 a 1.1 só aceita até {GameFileName.IsoTitleMaxBytes} letras no nome; mais que isso o jogo some da lista ou o nome sai cortado."
-                    : "Espaços sobrando, ponto no fim ou símbolos no nome podem fazer o OPL não achar o jogo ou a capa.");
+                    ? TextFormat.With(Texts.DriveChecker_NameFix7, GameFileName.IsoTitleMaxBytes)
+                    : Texts.DriveChecker_NameFix8);
             return new NewNameOnly(proposed);
         }
         return null;
@@ -330,71 +324,144 @@ public static partial class DriveChecker
     private static void CheckUl(string root, CheckOptions o, List<CheckIssue> issues, List<GameSeen> seen)
     {
         var cfg = Path.Combine(root, UlCfgFile.FileName);
-        if (File.Exists(cfg))
+        UlRepairPlan? plan = null;
+        try { plan = UlRepair.Examine(root, titles: null, new UlLimits(o.UlPartBytes, o.CdMaxBytes)); }
+        catch (Client.StickEditException)
         {
-            var len = SafeLength(cfg);
-            if (len % UlEntry.RecordSize != 0)
-                issues.Add(new(CheckSeverity.Warning, CheckArea.Ul, "O ul.cfg tem um pedaço sobrando no fim.",
-                    "O arquivo dos jogos divididos parece cortado (cópia interrompida?). Os jogos completos continuam aparecendo; " +
-                    "se faltar algum, adicione de novo pelo PS2 Kit.", cfg));
-
-            IReadOnlyList<UlEntry> entries;
-            try { entries = UlCfgFile.Read(root); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, "Não consegui ler o ul.cfg.",
-                    "Feche programas que possam estar usando o pendrive e verifique de novo. " + e.Message, cfg));
-                entries = [];
-            }
-            var records = (int)(len / UlEntry.RecordSize);
-            if (records > entries.Count && entries.Count >= 0 && len > 0)
-            {
-                var bad = records - entries.Count;
-                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul,
-                    bad == 1 ? "Um registro do ul.cfg está estragado." : $"{bad} registros do ul.cfg estão estragados.",
-                    "O OPL não mostra esses jogos. Apague-os pelo OPL Manager ou adicione os jogos de novo pelo PS2 Kit.", cfg));
-            }
-
-            foreach (var e in entries)
-            {
-                seen.Add(new GameSeen(e.Code.Value, $"ul.cfg ({e.Name})"));
-                var missing = new List<int>();
-                var wrongSize = new List<int>();
-                for (int i = 0; i < e.Parts; i++)
-                {
-                    var part = Path.Combine(root, e.PartFileName(i));
-                    if (!File.Exists(part)) { missing.Add(i + 1); continue; }
-                    var size = SafeLength(part);
-                    var last = i == e.Parts - 1;
-                    if (last ? size <= 0 || size > o.UlPartBytes : size != o.UlPartBytes) wrongSize.Add(i + 1);
-                }
-                if (e.Parts == 0)
-                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, $"\"{e.Name}\" ({e.Code}) está no ul.cfg sem nenhuma parte.",
-                        "O registro diz que o jogo tem zero partes; o OPL não consegue abrir. Adicione o jogo de novo.", cfg));
-                if (missing.Count > 0)
-                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, $"Faltam partes de \"{e.Name}\" ({e.Code}).",
-                        $"Faltando: parte {string.Join(", ", missing)} de {e.Parts}. O jogo não abre assim. Adicione de novo pelo PS2 Kit " +
-                        "(apague o jogo antes, se ele pedir).", cfg));
-                if (wrongSize.Count > 0)
-                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, $"Partes de \"{e.Name}\" ({e.Code}) com tamanho errado.",
-                        $"Parte {string.Join(", ", wrongSize)}: tamanho diferente do esperado, sinal de cópia cortada ou arquivo estragado. " +
-                        "O jogo pode travar. Apague e adicione de novo pelo PS2 Kit.", cfg));
-            }
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, Texts.DriveChecker_CheckUl,
+                Texts.DriveChecker_CheckUl2, cfg));
+            return;
+        }
+        var repair = plan.HasWork ? new CheckFix(FixKind.RepairUl, null, cfg, Texts.DriveChecker_CheckUl3) : null;
+        if (plan.Interrupted)
+        {
+            // The only way out: Corrigir, Recuperar jogos and Apagar sobras refuse until it is undone, so nothing else is said.
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, Texts.DriveChecker_CheckUl4,
+                Texts.DriveChecker_CheckUl5, cfg));
+            foreach (var r in plan.Records)
+                if (r.Code is { } c) seen.Add(new GameSeen(c.Value, $"ul.cfg ({r.Name})"));
+            return;
         }
 
-        var orphans = UnlistedParts(root, out var listLost);
+        var rowOf = plan.Rows.Where(r => r.RecordIndex is not null).ToDictionary(r => r.RecordIndex!.Value);
+        var fixOf = (UlRepairRow r) => r.CanChoose ? repair : null;
+
+        // Records: the repair line wins; a record whose parts it could not judge keeps the findings by its own count.
+        var broken = plan.Rows.Where(r => r.Kind == UlFixKind.DropBroken || r.Kind == UlFixKind.None && r.RecordIndex is not null && r.Code is null).ToList();
+        if (broken.Count > 0)
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul,
+                broken.Count == 1 ? Texts.DriveChecker_CheckUl6 : TextFormat.With(Texts.DriveChecker_CheckUl7, broken.Count),
+                broken.Any(r => r.CanChoose)
+                    ? Texts.DriveChecker_CheckUl8
+                    : string.Join(" ", broken.Select(r => r.Blocked)), cfg, broken.Any(r => r.CanChoose) ? repair : null));
+        if (plan.TrailingBytes > 0)
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Ul, Texts.DriveChecker_CheckUl9,
+                Texts.DriveChecker_CheckUl10, cfg, repair));
+
+        var exFat = o.Volume?.FileSystem.Trim().Equals("exFAT", StringComparison.OrdinalIgnoreCase) == true;
+        foreach (var r in plan.Records)
+        {
+            if (r.Code is not { } code) continue;
+            UlEntry? e = null;
+            try { e = UlEntry.FromBytes(r.Bytes); } catch (ArgumentException) { }
+            if (e is null) continue;
+            rowOf.TryGetValue(r.Index, out var row);
+            if (row is not { Kind: UlFixKind.DropRepeated }) seen.Add(new GameSeen(code.Value, $"ul.cfg ({e.Name})"));
+            var name = e.Name;
+            switch (row?.Kind)
+            {
+                case UlFixKind.DropNoParts:
+                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl11, name, code),
+                        Texts.DriveChecker_CheckUl12, cfg, fixOf(row)));
+                    continue;
+                case UlFixKind.DropRepeated:
+                    continue;   // said once, below
+                case UlFixKind.None when row.Set is null && row.Blocked is { } why:
+                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl13, name, code), why, cfg));
+                    continue;
+                case UlFixKind.MatchName:
+                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl14, name),
+                        Texts.DriveChecker_CheckUl15, cfg, fixOf(row)));
+                    continue;
+                case UlFixKind.FixRecord:
+                    if (row.NewParts is { } n)
+                        issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl16, name, code, r.Parts, n),
+                            Texts.DriveChecker_CheckUl17, cfg, fixOf(row)));
+                    if (row.NewMedia is { } m)
+                    {
+                        var tip = r.Media == (byte)DiscMedia.DVD && m == DiscMedia.CD;
+                        issues.Add(new(tip ? CheckSeverity.Tip : CheckSeverity.Warning, CheckArea.Ul,
+                            TextFormat.With(Texts.DriveChecker_CheckUl18, name, code, MediaName(r.Media), m),
+                            tip ? Texts.DriveChecker_CheckUl19
+                                : Texts.DriveChecker_CheckUl20, cfg, fixOf(row)));
+                    }
+                    continue;
+            }
+
+            // The parts by the record's own count (the texts of before).
+            var missing = new List<int>();
+            var wrongSize = new List<int>();
+            for (int i = 0; i < e.Parts; i++)
+            {
+                var part = Path.Combine(root, e.PartFileName(i));
+                if (!File.Exists(part)) { missing.Add(i + 1); continue; }
+                var size = SafeLength(part);
+                var last = i == e.Parts - 1;
+                if (last ? size <= 0 || size > o.UlPartBytes : size != o.UlPartBytes) wrongSize.Add(i + 1);
+            }
+            if (e.Parts == 0)
+                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl21, e.Name, e.Code),
+                    Texts.DriveChecker_CheckUl22, cfg));
+            if (missing.Count > 0)
+                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl23, e.Name, e.Code),
+                    TextFormat.With(Texts.DriveChecker_CheckUl24, string.Join(", ", missing), e.Parts), cfg));
+            if (wrongSize.Count > 0)
+                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl25, e.Name, e.Code),
+                    TextFormat.With(Texts.DriveChecker_CheckUl26, string.Join(", ", wrongSize)), cfg));
+            if (e.Parts == 0 || missing.Count > 0 || wrongSize.Count > 0) continue;
+
+            if (row is { Kind: UlFixKind.None, Set: { } ins })
+            {
+                if (ins.Problem == UlSetProblem.MissingEnd)
+                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl27, name, code),
+                        Texts.DriveChecker_CheckUl28, cfg));
+                else
+                    issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl29, name, code), row.Blocked ?? "", cfg));
+                continue;
+            }
+            if (row is null && exFat)
+                issues.Add(new(CheckSeverity.Tip, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckUl30, name),
+                    Texts.DriveChecker_CheckUl31, cfg,
+                    new CheckFix(FixKind.UlToIso, null, cfg, TextFormat.With(Texts.DriveChecker_CheckFix17, name), Code: code)));
+        }
+        foreach (var g in plan.Rows.Where(r => r.Kind == UlFixKind.DropRepeated).GroupBy(r => (r.Title, r.Code)))
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckFix18, g.Key.Title, g.Key.Code, g.Count() + 1),
+                Texts.DriveChecker_CheckFix19, cfg, fixOf(g.First())));
+
+        // Parts without a record.
+        var listLost = plan.Records.All(r => r.Code is null) && plan.Sets.Count > 0;
+        var loose = plan.Rows.Where(r => r.RecordIndex is null).ToList();
         if (listLost)
-            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, "A lista dos jogos em partes (ul.cfg) sumiu ou está vazia.",
-                "Os arquivos dos jogos continuam no pendrive e podem estar inteiros, mas o OPL não mostra nenhum deles. Não apague nada: " +
-                "se você tem uma cópia do ul.cfg, coloque-a de volta na raiz do pendrive. Se não tem, mas tem as ISOs, apague pelo " +
-                "Windows os arquivos que começam com \"ul.\" e grave os jogos de novo. " +
-                "Jogos: " + UlCfgFile.DescribeParts(orphans) + ".", root));
-        else if (orphans.Count > 0)
-            issues.Add(new(CheckSeverity.Warning, CheckArea.Ul,
-                orphans.Count == 1 ? "Uma parte de jogo dividido sem registro no ul.cfg." : $"{orphans.Count} partes de jogo dividido sem registro no ul.cfg.",
-                "O OPL não mostra. Pode ser um jogo completo que saiu da lista ou a sobra de uma cópia interrompida. Se você não quer " +
-                "mais o jogo ou tem a ISO para gravar de novo, use \"Apagar sobras…\" na tela Jogos. " +
-                "Jogos: " + UlCfgFile.DescribeParts(orphans) + ".", root));
+        {
+            var parts = plan.Sets.SelectMany(s => s.Parts).Select(p => p.Path).ToList();
+            issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, Texts.DriveChecker_CheckFix20,
+                Texts.DriveChecker_CheckFix21 + UlCfgFile.DescribeParts(parts) + ".", root, repair));
+        }
+        foreach (var r in loose)
+        {
+            if (r.Kind == UlFixKind.Add && r.CanChoose)
+            {
+                issues.Add(new(CheckSeverity.Problem, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckFix22, r.Name?.Text ?? r.Code?.Value),
+                    Texts.DriveChecker_CheckFix23, root, repair));
+                continue;
+            }
+            if (listLost) continue;   // named in the finding above
+            var code = r.Set?.Set.Code.Value ?? r.Code?.Value ?? "";
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Ul, TextFormat.With(Texts.DriveChecker_CheckFix24, code),
+                r.Set?.Problem is { } p && p != UlSetProblem.None
+                    ? Texts.DriveChecker_CheckFix25 + r.Blocked
+                    : r.Blocked ?? "", root));
+        }
     }
 
     /// <summary>ul parts without a ul.cfg record; none when ul.cfg cannot be read.</summary>
@@ -410,13 +477,20 @@ public static partial class DriveChecker
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
+    private static string MediaName(byte media) => media switch
+    {
+        (byte)DiscMedia.CD => "CD",
+        (byte)DiscMedia.DVD => "DVD",
+        _ => Texts.DriveChecker_MediaName,
+    };
+
     // ---- Duplicates
 
     private static void CheckDuplicates(List<GameSeen> seen, List<CheckIssue> issues)
     {
         foreach (var g in seen.GroupBy(s => s.Code, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).OrderBy(g => g.Key, StringComparer.Ordinal))
-            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, $"O jogo {g.Key} aparece {g.Count()} vezes.",
-                "Cópias do mesmo jogo dividem a mesma configuração, capa e memory card, e ocupam espaço à toa. Fique com uma: " +
+            issues.Add(new(CheckSeverity.Warning, CheckArea.Games, TextFormat.With(Texts.DriveChecker_CheckDuplicates, g.Key, g.Count()),
+                Texts.DriveChecker_CheckDuplicates2 +
                 string.Join("; ", g.Select(x => x.Where)) + "."));
     }
 
@@ -482,18 +556,17 @@ public static partial class DriveChecker
                         var target = Path.Combine(dir, fixedName);
                         var caseOnly = string.Equals(fixedName, name, StringComparison.OrdinalIgnoreCase);
                         var free = caseOnly || !names.Contains(fixedName);
-                        issues.Add(new(CheckSeverity.Warning, CheckArea.Art, $"Arte com nome fora do padrão: \"{name}\".",
-                            $"O OPL só acha a arte com o nome exato {fixedName} (código com _ e ponto, tipo em maiúsculas)." +
-                            (free ? "" : " Já existe uma arte com o nome certo; apague esta se for repetida."),
-                            file, free ? new CheckFix(FixKind.MoveFile, file, target, $"Renomear \"{name}\" para \"{fixedName}\"") : null));
+                        issues.Add(new(CheckSeverity.Warning, CheckArea.Art, TextFormat.With(Texts.DriveChecker_CheckArt, name),
+                            TextFormat.With(Texts.DriveChecker_CheckArt2, fixedName) +
+                            (free ? "" : Texts.DriveChecker_CheckArt3),
+                            file, free ? new CheckFix(FixKind.MoveFile, file, target, TextFormat.With(Texts.DriveChecker_RenameTo, name, fixedName)) : null));
                         code = fixedCode;
                         type = looseType;
                     }
                     else
                     {
-                        issues.Add(new(CheckSeverity.Warning, CheckArea.Art, $"Imagem que o OPL não reconhece: \"{name}\".",
-                            "As artes precisam do nome CÓDIGO_TIPO.png, como SLUS_203.12_COV.png. Tipos: " +
-                            "COV (capa), COV2 (verso), LAB (lombada), ICO, LGO, SCR, SCR2 e BG. Renomeie ou use \"Escolher artes\".", file));
+                        issues.Add(new(CheckSeverity.Warning, CheckArea.Art, TextFormat.With(Texts.DriveChecker_CheckArt4, name),
+                            Texts.DriveChecker_CheckArt5, file));
                         continue;
                     }
                 }
@@ -507,28 +580,27 @@ public static partial class DriveChecker
             var keep = Path.Combine(root, ArtRepair.FolderName,
                 (o.Today ?? DateOnly.FromDateTime(DateTime.Now)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
             issues.Add(new(CheckSeverity.Warning, CheckArea.Art,
-                notShown.Count == 1 ? "Uma arte que o OPL atual não mostra." : $"{notShown.Count} artes que o OPL atual não mostra.",
-                "O OPL novo só abre imagem PNG colorida de até 1024 pontos de lado. Corrigir converte para PNG no tamanho certo e guarda as " +
-                $"originais em {ArtRepair.FolderName}, no próprio pendrive. " + Names(notShown), dir,
+                notShown.Count == 1 ? Texts.DriveChecker_CheckArt6 : TextFormat.With(Texts.DriveChecker_CheckArt7, notShown.Count),
+                TextFormat.With(Texts.DriveChecker_CheckArt8, ArtRepair.FolderName) + Names(notShown), dir,
                 new CheckFix(FixKind.ConvertArt, dir, keep,
-                    (notShown.Count == 1 ? "Converter 1 arte" : $"Converter {notShown.Count} artes") + $" para PNG e guardar as originais em {Rel(root, keep)}", notShown)));
+                    (notShown.Count == 1 ? Texts.DriveChecker_ConvertOneArt : TextFormat.With(Texts.DriveChecker_ConvertArts, notShown.Count)) + TextFormat.With(Texts.DriveChecker_CheckFix26, Rel(root, keep)), notShown)));
         }
         if (unreadable.Count > 0)
             issues.Add(new(CheckSeverity.Warning, CheckArea.Art,
-                unreadable.Count == 1 ? "Uma arte que não consegui ler." : $"{unreadable.Count} artes que não consegui ler.",
-                "Arquivo estragado, ou que não é imagem PNG nem JPG. Escolha a arte de novo em \"Escolher artes\". " + Names(unreadable), dir));
+                unreadable.Count == 1 ? Texts.DriveChecker_CheckFix27 : TextFormat.With(Texts.DriveChecker_CheckFix28, unreadable.Count),
+                Texts.DriveChecker_CheckFix29 + Names(unreadable), dir));
 
         if (orphanArt.Count > 0)
             issues.Add(new(CheckSeverity.Tip, CheckArea.Art,
-                orphanArt.Count == 1 ? "Uma arte de jogo que não está no pendrive." : $"{orphanArt.Count} artes de jogos que não estão no pendrive.",
-                "Não atrapalham o OPL, só ocupam espaço. Para apagar, use \"Limpar sobras…\" na tela Jogos. " +
+                orphanArt.Count == 1 ? Texts.DriveChecker_CheckFix30 : TextFormat.With(Texts.DriveChecker_CheckFix31, orphanArt.Count),
+                Texts.DriveChecker_CheckFix32 +
                 string.Join(", ", orphanArt.Take(5)) + (orphanArt.Count > 5 ? "…" : ""), dir));
 
         var noCover = seen.Select(s => s.Code).Distinct(StringComparer.OrdinalIgnoreCase).Where(c => !withCover.Contains(c)).Order(StringComparer.Ordinal).ToList();
         if (noCover.Count > 0)
             issues.Add(new(CheckSeverity.Tip, CheckArea.Art,
-                noCover.Count == 1 ? $"O jogo {noCover[0]} está sem capa." : $"{noCover.Count} jogos sem capa.",
-                "O jogo funciona, só aparece sem imagem no OPL. Use \"Completar artes\" na tela Jogos para baixar. " +
+                noCover.Count == 1 ? TextFormat.With(Texts.DriveChecker_CheckFix33, noCover[0]) : TextFormat.With(Texts.DriveChecker_CheckFix34, noCover.Count),
+                Texts.DriveChecker_CheckFix35 +
                 (noCover.Count > 1 ? string.Join(", ", noCover.Take(8)) + (noCover.Count > 8 ? "…" : "") : "")));
     }
 

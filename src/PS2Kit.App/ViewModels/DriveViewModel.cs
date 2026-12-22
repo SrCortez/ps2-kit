@@ -42,6 +42,12 @@ public sealed partial class DriveViewModel : ObservableObject
     /// </summary>
     public bool ShowTestFolder { get; init; }
 
+    /// <summary>
+    /// The network library as an item of the list (stage 12), read off the screen thread; null while the function is hidden
+    /// or no folder is kept. It always goes last and is only chosen by a click.
+    /// </summary>
+    public Func<DriveChoice?>? NetworkItem { get; init; }
+
     public ObservableCollection<DriveChoice> Drives { get; } = new();
 
     /// <summary>Set by <see cref="MainViewModel"/>: receives the chosen drive (null when none).</summary>
@@ -165,7 +171,11 @@ public sealed partial class DriveViewModel : ObservableObject
         IReadOnlyList<DriveChoice>? found = null;
         try
         {
-            found = await Task.Run(_drives.GetDrives);
+            found = await Task.Run(() =>
+            {
+                var drives = _drives.GetDrives();
+                return NetworkItem?.Invoke() is { } library ? [.. drives, library] : drives;
+            });
         }
         catch (Exception)
         {
@@ -196,7 +206,7 @@ public sealed partial class DriveViewModel : ObservableObject
         }
         finally { _updatingList = false; }
 
-        Message = found.Count == 0 && keepFolder is null ? (ShowTestFolder ? Strings.Drive_NoneFoundOrFolder : Strings.Drive_NoneFound) : null;
+        Message = !found.Any(d => !d.IsNetworkLibrary) && keepFolder is null ? (ShowTestFolder ? Strings.Drive_NoneFoundOrFolder : Strings.Drive_NoneFound) : null;
         Reselect(previous);
     }
 

@@ -27,8 +27,12 @@ public abstract record FormatOutcome
 public interface IFormatClient
 {
     /// <summary>Formats one disk through the elevated process. Failures come as <see cref="FormatOutcome"/>.</summary>
+    /// <param name="eraseApaMark">
+    /// The <see cref="DiskFailure.ApaMark"/> of a refusal for the classic PS2 format, when the person checked the box to
+    /// erase it; see <see cref="DiskFormatter.Run"/>.
+    /// </param>
     /// <exception cref="OperationCanceledException">Cancelled in time: nothing was erased.</exception>
-    Task<FormatOutcome> RunAsync(DiskIdentity disk, ProfileId profile, IProgress<FormatProgress> progress, CancellationToken ct);
+    Task<FormatOutcome> RunAsync(DiskIdentity disk, ProfileId profile, IProgress<FormatProgress> progress, CancellationToken ct, string? eraseApaMark = null);
 }
 
 /// <param name="Connect">From the "yes" of the user to the first valid contact.</param>
@@ -53,6 +57,7 @@ public sealed class FormatClient : IFormatClient
     private readonly string? _exe;
     private readonly FormatClientTimes _times;
     private readonly string? _testRoot;
+    private readonly PendingFeatures _pending;
 
     /// <summary>Workers of this session that ended without an answer, until the same disk is formatted well.</summary>
     private readonly List<(DiskIdentity Disk, LaunchedWorker Worker)> _vanished = [];
@@ -67,11 +72,17 @@ public sealed class FormatClient : IFormatClient
     public FormatClient(IDiskCatalog catalog, Func<ProtectedPaths> paths)
         : this(catalog, paths, new ElevatedLauncher(), Environment.ProcessPath) { }
 
+    /// <param name="pending">What this start of the program shows (<see cref="PendingFeatures.For"/>): the same the screens got.</param>
+    public FormatClient(IDiskCatalog catalog, Func<ProtectedPaths> paths, PendingFeatures pending)
+        : this(catalog, paths, new ElevatedLauncher(), Environment.ProcessPath, pending: pending) { }
+
     /// <param name="testRoot">Only for tests whose "drive" is a folder: the one root accepted besides a drive letter.</param>
+    /// <param name="pending">What is built but hidden (<see cref="PendingFeatures.InternalHdd"/>); the build's own when null.</param>
     internal FormatClient(
         IDiskCatalog catalog, Func<ProtectedPaths> paths, IWorkerLauncher launcher, string? exe, FormatClientTimes? times = null,
-        string? testRoot = null)
+        string? testRoot = null, PendingFeatures? pending = null)
     {
+        _pending = pending ?? PendingFeatures.Current;
         _testRoot = testRoot;
         _catalog = catalog;
         _paths = paths;
@@ -81,13 +92,13 @@ public sealed class FormatClient : IFormatClient
     }
 
     public async Task<FormatOutcome> RunAsync(
-        DiskIdentity disk, ProfileId profile, IProgress<FormatProgress> progress, CancellationToken ct)
+        DiskIdentity disk, ProfileId profile, IProgress<FormatProgress> progress, CancellationToken ct, string? eraseApaMark = null)
     {
         ct.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(_exe) || Path.GetFileNameWithoutExtension(_exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-            return NotStarted(Strings.Elevation_NoExeWhat, Strings.Elevation_NoExeDo, $"ProcessPath: {_exe ?? "(vazio)"}");
+            return NotStarted(Strings.Elevation_NoExeWhat, Strings.Elevation_NoExeDo, $"ProcessPath: {_exe ?? Strings.Elevation_Empty}");
 
-        var (request, refusal) = await Task.Run(() => Prepare(disk, profile), CancellationToken.None).ConfigureAwait(false);
+        var (request, refusal) = await Task.Run(() => Prepare(disk, profile, eraseApaMark), CancellationToken.None).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (request is null) return refusal!;
 
@@ -141,7 +152,7 @@ public sealed class FormatClient : IFormatClient
             deadline.CancelAfter(_times.Connect);
             Forget(ShortenWhenDead(worker, deadline));
             if (!await AcceptWorkerAsync(pipe, connection, worker, request.Token, deadline.Token).ConfigureAwait(false))
-                return await VanishedAsync(disk, worker, null, "O processo que formata não se conectou.").ConfigureAwait(false);
+                return await VanishedAsync(disk, worker, null, Strings.Elevation_NoConnect).ConfigureAwait(false);
 
             var outcome = await ListenAsync(pipe, disk, worker, progress, ct).ConfigureAwait(false);
             if (outcome is FormatOutcome.Ready) _vanished.RemoveAll(v => v.Disk.MayBeSameStick(disk));
@@ -150,20 +161,29 @@ public sealed class FormatClient : IFormatClient
     }
 
     /// <summary>The same refusals the worker will repeat, made here so that Windows never asks about a refused disk.</summary>
-    private (FormatRequest? Request, FormatOutcome? Refusal) Prepare(DiskIdentity expected, ProfileId profile)
+    private (FormatRequest? Request, FormatOutcome? Refusal) Prepare(DiskIdentity expected, ProfileId profile, string? eraseApaMark)
     {
         try
         {
+            if (!Enum.IsDefined(profile))
+                return (null, NotStarted(Strings.Elevation_RequestWhat, Strings.Elevation_RequestDo, $"ProfileId {(int)profile}"));
+            // A goal still hidden is refused here, whoever asked (the Formatar screen, the stick update, a saved job): the
+            // elevated process takes any goal it knows. Before any disk is read and before Windows asks anything.
+            if (profile == ProfileId.Ps2HddExFat && !_pending.InternalHdd)
+                return (null, NotStarted(Strings.Elevation_HiddenWhat, Strings.Elevation_HiddenDo, Strings.Elevation_HiddenDetails));
+            var goal = FormatProfile.Of(profile);
+
             var same = _catalog.List().Where(d => d.Number == expected.Number).ToList();
             if (same.Count != 1 || same[0].Identity != expected)
-                return (null, NotStarted(Strings.Elevation_SwappedWhat, Strings.Elevation_SwappedDo, $"Discos com o número {expected.Number}: {same.Count}"));
+                return (null, NotStarted(Strings.Elevation_SwappedWhat, Strings.Elevation_SwappedDo, string.Format(Format.Culture, Strings.Elevation_SameNumber, expected.Number, same.Count)));
 
+            // With the size limit of the goal, as the worker will check it; the buses are the same for every goal.
             var paths = _paths();
-            if (DiskPolicy.WhyNot(same[0], paths) is { } refusal)
+            if (DiskPolicy.WhyNot(same[0], paths, goal) is { } refusal)
                 return (null, NotStarted(refusal, Strings.Elevation_RefusedDo, "DiskPolicy"));
 
             // Read back with the worker's own rules: what it would not understand is refused before the prompt.
-            var request = FormatRequest.Create(expected, profile, paths.AllRoots);
+            var request = FormatRequest.Create(expected, profile, paths.AllRoots, eraseApaMark);
             return FormatRequest.TryParse(request.ToArgument())?.Disk == expected
                 ? (request, null)
                 : (null, NotStarted(Strings.Elevation_RequestWhat, Strings.Elevation_RequestDo, $"ProfileId {(int)profile}"));
@@ -270,13 +290,13 @@ public sealed class FormatClient : IFormatClient
                     case PipeMessage.Cancelled:
                         throw new OperationCanceledException(ct);
                     case var other:
-                        throw new InvalidDataException($"Mensagem fora de hora: {other.GetType().Name}.");
+                        throw new InvalidDataException(string.Format(Format.Culture, Strings.Elevation_OutOfTurn, other.GetType().Name));
                 }
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or InvalidOperationException)
         {
-            return await VanishedAsync(disk, worker, last, $"Última etapa: {last?.ToString() ?? "nenhuma"}. {Technical(e)}").ConfigureAwait(false);
+            return await VanishedAsync(disk, worker, last, string.Format(Format.Culture, Strings.Elevation_LastStage, last?.ToString() ?? Strings.Elevation_NoStage, Technical(e))).ConfigureAwait(false);
         }
     }
 
@@ -291,8 +311,8 @@ public sealed class FormatClient : IFormatClient
         return new FormatOutcome.Failed(new(
             Strings.Elevation_VanishedWhat,
             gone ? Strings.Elevation_VanishedGone : Strings.Elevation_VanishedUnsure,
-            ended ? todo : Strings.Elevation_StillRunning + char.ToLower(todo[0], Format.PtBr) + todo[1..],
-            details + (ended ? $" O processo terminou com o código {worker.Exited!.Result?.ToString() ?? "desconhecido"}." : " O processo pode estar aberto.")));
+            ended ? todo : Strings.Elevation_StillRunning + char.ToLower(todo[0], Format.Culture) + todo[1..],
+            details + (ended ? string.Format(Format.Culture, Strings.Elevation_ExitCode, worker.Exited!.Result?.ToString() ?? Strings.Elevation_Unknown) : Strings.Elevation_MayBeOpen)));
     }
 
     /// <summary>A dead worker will not connect: what it already sent gets one more second, instead of the whole wait.</summary>
@@ -313,7 +333,7 @@ public sealed class FormatClient : IFormatClient
         if (_vanished.Any(v => v.Worker.Exited is not { IsCompletedSuccessfully: true }))
         {
             safe += " " + Strings.Elevation_PreviousWriting;
-            todo = Strings.Elevation_PreviousWritingDo + char.ToLower(todo[0], Format.PtBr) + todo[1..];
+            todo = Strings.Elevation_PreviousWritingDo + char.ToLower(todo[0], Format.Culture) + todo[1..];
         }
         else if (_vanished.Count > 0)
         {

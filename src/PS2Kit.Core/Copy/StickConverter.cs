@@ -24,13 +24,11 @@ public sealed record StickConversion(InstalledGame Game, bool ToZso, long IsoByt
 public static class StickConverter
 {
     private const int BufferSize = 4 * 1024 * 1024;
-    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+    private static CultureInfo PtBr => TextFormat.Culture;
 
-    public const string MismatchMessage =
-        "A conversão não conferiu com o original; nada mudou no pendrive. Tente de novo; se repetir, copie o jogo de novo.";
+    public static string MismatchMessage => Texts.StickConverter_MismatchMessage;
 
-    public const string OldFileKeptWarning =
-        "O jogo foi convertido, mas não consegui apagar o arquivo antigo. Feche os programas que estejam usando o pendrive e apague o arquivo antigo à mão; o novo está pronto para usar.";
+    public static string OldFileKeptWarning => Texts.StickConverter_OldFileKeptWarning;
 
     /// <summary>Null when the game can be converted; otherwise a pt-BR explanation.</summary>
     public static string? WhyCannotConvert(DriveTarget target, InstalledGame game) =>
@@ -39,12 +37,13 @@ public static class StickConverter
     /// <summary>Looks at one game and says what its conversion needs and why it cannot be done. Reads only.</summary>
     public static StickConversion Plan(DriveTarget target, InstalledGame game)
     {
+        if (game.Storage == GameStorage.Ul) return Ul.UlToIso.Plan(target, game);
         var toZso = !Path.GetExtension(game.Path).Equals(".zso", StringComparison.OrdinalIgnoreCase);
         var problem = WhyNeverConverts(target, game, out var isoBytes);
         if (problem is not null) return new StickConversion(game, toZso, isoBytes, problem, null);
         var needed = isoBytes + CopyPlanner.SpareBytes;
         return new StickConversion(game, toZso, isoBytes, null, target.FreeBytes >= needed ? null
-            : $"Falta espaço: a conversão precisa de {Gb(needed)} GB livres e o pendrive tem {Gb(target.FreeBytes)} GB. Libere espaço ou escolha outro pendrive.");
+            : TextFormat.With(Texts.StickConverter_Plan, Gb(needed), Gb(target.FreeBytes)));
     }
 
     private static string? WhyNeverConverts(DriveTarget target, InstalledGame game, out long isoBytes)
@@ -52,24 +51,22 @@ public static class StickConverter
         isoBytes = game.SizeBytes;
         switch (game.Storage)
         {
-            case GameStorage.Ul:
-                return "Jogos gravados em partes (OPL antigo) não podem ser convertidos. Copie o jogo de novo sem a opção \"OPL antigo\".";
             case GameStorage.Ps1:
-                return "Jogos de PS1 não podem ser convertidos: eles ficam como estão (o OPL lê PS1 em um formato que não tem versão comprimida).";
+                return Texts.StickConverter_WhyNeverConverts;
         }
 
         var ext = Path.GetExtension(game.Path).ToLowerInvariant();
         if (ext is not (".iso" or ".zso"))
-            return "Este arquivo não é uma ISO nem um ZSO, então não dá para converter.";
+            return Texts.StickConverter_WhyNeverConverts2;
         if (!IsInside(target.Root, game.Path))
-            return "Este jogo não está no pendrive escolhido, então não dá para converter.";
+            return Texts.StickConverter_WhyNeverConverts3;
         if (!File.Exists(game.Path))
-            return "O arquivo do jogo não foi encontrado no pendrive. Clique em Atualizar e tente de novo.";
+            return Texts.StickConverter_WhyNeverConverts4;
 
         bool toZso = ext == ".iso";
         var newPath = NewPathOf(game.Path, toZso);
         if (File.Exists(newPath))
-            return $"Já existe um arquivo chamado {Path.GetFileName(newPath)} na mesma pasta. Apague ou renomeie esse arquivo antes de converter.";
+            return TextFormat.With(Texts.StickConverter_WhyNeverConverts5, Path.GetFileName(newPath));
 
         if (!toZso)
         {
@@ -81,11 +78,10 @@ public static class StickConverter
             catch (InvalidZsoException e) { return e.Message; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return "Não consegui ler este jogo. Feche os programas que estejam usando o pendrive e tente de novo.";
+                return Texts.StickConverter_WhyNeverConverts6;
             }
             if (target.FileSystem == TargetFileSystem.Fat32 && isoBytes > CopyPlanner.Fat32MaxFileBytes)
-                return "Este jogo descomprimido passa de 4 GB e o pendrive é FAT32, que não aceita arquivos desse tamanho. " +
-                       "Mantenha o jogo como ZSO ou use um pendrive exFAT.";
+                return Texts.StickConverter_WhyNeverConverts7;
         }
         return null;
     }
@@ -98,6 +94,8 @@ public static class StickConverter
     internal static async Task<ConvertResult> ConvertAsync(DriveTarget target, InstalledGame game,
         IProgress<CopyProgress>? progress, CancellationToken ct, Func<string, string>? alterReadBackMd5)
     {
+        // A game in parts becomes an ISO through its own path (it has no file of its own to delete).
+        if (game.Storage == GameStorage.Ul) return await Ul.UlToIso.ConvertAsync(target, game, progress, ct);
         var why = WhyCannotConvert(target, game);
         if (why is not null) throw new InvalidOperationException(why);
 
@@ -169,29 +167,25 @@ public static class StickConverter
     /// (see <see cref="IsAlreadyExists"/>). False (the stick): a leftover <c>.part</c> of this program is written over.
     /// </param>
     /// <param name="created">Called once <paramref name="destination"/> was opened by this call: from then on the file is ours.</param>
+    /// <param name="stage">What the progress says (joining parts reads no ZSO); null: "Descomprimindo o jogo".</param>
     internal static async Task<string> WriteIsoAsync(Stream iso, string destination, IProgress<CopyProgress>? progress, CancellationToken ct,
-        bool createNew = false, Action? created = null)
+        bool createNew = false, Action? created = null, string? stage = null)
     {
         long total = iso.Length;
-        var report = new GameCopier.ThrottledProgress(total, "Descomprimindo o jogo", progress);
-        var buffer = new byte[BufferSize];
+        var report = new GameCopier.ThrottledProgress(total, stage ?? Texts.StickConverter_Unpacking, progress);
         long done = 0;
         using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
         await using var dst = new FileStream(destination, createNew ? FileMode.CreateNew : FileMode.Create, FileAccess.Write, FileShare.None,
             BufferSize, FileOptions.Asynchronous);
         created?.Invoke();
         dst.SetLength(total);   // reserve the space up front, like the copy
-        int got;
-        while ((got = await iso.ReadAsync(buffer.AsMemory(), ct)) > 0)
+        await PipelinedCopy.CopyAsync(iso, dst, BufferSize, (buf, n) => md5.AppendData(buf, 0, n), n =>
         {
-            ct.ThrowIfCancellationRequested();
-            md5.AppendData(buffer, 0, got);
-            await dst.WriteAsync(buffer.AsMemory(0, got), ct);
-            done += got;
+            done += n;
             report.Report(done);
-        }
+        }, ct);
         if (done != total)
-            throw new EndOfStreamException("O arquivo mudou durante a conversão. Feche programas que possam estar usando o pendrive e tente de novo.");
+            throw new EndOfStreamException(Texts.StickConverter_WriteIsoAsync);
         dst.Flush(true);
         return Convert.ToHexStringLower(md5.GetHashAndReset());
     }
@@ -200,13 +194,17 @@ public static class StickConverter
     internal static bool IsAlreadyExists(IOException e) =>
         e.HResult is unchecked((int)0x80070050) or unchecked((int)0x800700B7);   // ERROR_FILE_EXISTS, ERROR_ALREADY_EXISTS
 
-    /// <summary>MD5 of the ISO bytes of a file, which is a ZSO when <paramref name="asZso"/> (the ".part" name hides the kind).</summary>
+    /// <summary>
+    /// MD5 of the ISO bytes of a file, read from the device and not from the Windows cache; the file is a ZSO when
+    /// <paramref name="asZso"/> (the ".part" name hides the kind).
+    /// </summary>
     internal static async Task<string> Md5OfIsoAsync(string path, bool asZso, IProgress<CopyProgress>? progress, CancellationToken ct)
     {
-        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-            BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        // Straight from the device: Windows would answer a file just written from memory, and a stick that did not keep
+        // the bytes (fake or failing) would pass, with the original deleted right after.
+        await using var file = new Capacity.UncachedSeekStream(path);
         await using Stream iso = asZso ? new ZsoReadStream(file, leaveOpen: true) : file;
-        var report = new GameCopier.ThrottledProgress(iso.Length, "Conferindo o jogo", progress);
+        var report = new GameCopier.ThrottledProgress(iso.Length, Texts.StickConverter_Md5OfIsoAsync, progress);
         var buffer = new byte[BufferSize];
         long done = 0;
         using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);

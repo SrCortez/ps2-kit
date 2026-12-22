@@ -96,6 +96,266 @@ public sealed class GamesToolsTests
         Assert.False(window.IsRunning);
     }
 
+    // ---- Conferir cópia: the Redump list (every list here is made up by the test)
+
+    private const string Md5Known = "0123456789abcdef0123456789abcdef";
+
+    private static PS2Kit.Core.Redump.RedumpList List(string system = "Sony - PlayStation 2") =>
+        PS2Kit.Core.Redump.RedumpList.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes($"""
+            <datafile><header><name>{system}</name><version>2026-12-17 04-20-45</version></header>
+            <game name="Jogo Inventado (Brasil)"><rom name="a.iso" size="1" md5="{Md5Known}"/></game>
+            <game name="Outro (Europa)"><rom name="b.iso" size="1" md5="fedcba9876543210fedcba9876543210"/></game>
+            </datafile>
+            """)));
+
+    [Fact]
+    public async Task Without_a_list_the_window_says_how_to_get_one()
+    {
+        var vm = await WithSelectedGame();
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.StartsWith("Dá para comparar também com a lista do Redump", w.RedumpText);
+        Assert.Contains("Baixar a lista", w.RedumpText);
+        Assert.False(w.HasRedumpList);
+        Assert.Equal("Escolher a lista…", w.ChooseListText);
+        Assert.True(w.DownloadListCommand.CanExecute(null));
+        Assert.Equal("Não achei este jogo no acervo para comparar.", w.ResultText);
+    }
+
+    [Fact]
+    public async Task Baixar_a_lista_downloads_it_and_compares_at_once()
+    {
+        var vm = await WithSelectedGame();
+        _backend.OnHash = (_, _) => Task.FromResult(Md5Known);
+        _backend.DownloadedRedump = List();
+        await vm.HashCommand.ExecuteAsync(null);
+        var w = _dialogs.HashWindows.Single();
+
+        await w.DownloadListCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _backend.RedumpDownloads);
+        Assert.True(w.HasRedumpList);
+        Assert.Contains("igual a uma cópia conhecida", w.RedumpText);
+    }
+
+    [Fact]
+    public async Task A_failed_download_says_to_try_again_or_choose_a_file()
+    {
+        var vm = await WithSelectedGame();
+        await vm.HashCommand.ExecuteAsync(null);
+        var w = _dialogs.HashWindows.Single();
+
+        await w.DownloadListCommand.ExecuteAsync(null);
+
+        Assert.False(w.HasRedumpList);
+        Assert.Contains("Confira a internet e tente de novo", w.RedumpText);
+    }
+
+    [Fact]
+    public async Task A_known_copy_is_named()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.OnHash = (_, _) => Task.FromResult(Md5Known);
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Redump: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", w.RedumpText);
+        Assert.Equal("Lista de 2026-12-17 04-20-45, com 2 discos.", w.RedumpListText);
+        Assert.True(w.HasRedumpList);
+        Assert.Equal("Trocar a lista…", w.ChooseListText);
+    }
+
+    [Fact]
+    public async Task A_different_copy_never_sounds_broken()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Redump: esta cópia é diferente de todas as conhecidas na lista. Isso é normal em jogo traduzido ou modificado, " +
+                     "porque qualquer mudança altera o MD5. Não quer dizer que o jogo não funciona.", w.RedumpText);
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(LayoutTests.AppSource(), "Strings.resx"));
+        var redumpTexts = resx.Root!.Elements("data").Where(d => ((string)d.Attribute("name")!).StartsWith("Hash_Redump", StringComparison.Ordinal))
+            .Select(d => (string)d.Element("value")!).ToList();
+        Assert.NotEmpty(redumpTexts);
+        foreach (var text in redumpTexts)
+            foreach (var word in new[] { "estragad", "corromp", "danificad", "defeit", "ruim" })
+                Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_cd_says_it_cannot_be_compared()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.ImageSize = 600_000_000;
+        await vm.HashCommand.ExecuteAsync(null);
+
+        Assert.Equal("Redump: não dá para comparar. A lista guarda os jogos de CD em outro formato, e a soma nunca bate com a de uma ISO.",
+            _dialogs.HashWindows.Single().RedumpText);
+    }
+
+    [Fact]
+    public async Task When_the_library_copy_differs_both_are_looked_up()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.OnHash = (_, _) => Task.FromResult("ffff0000ffff0000ffff0000ffff0000");
+        _backend.LibraryMatch = @"C:\acervo\God Hand.iso";
+        _backend.OnHashFile = (_, _) => Task.FromResult(Md5Known.ToUpperInvariant());
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("A cópia no pendrive é diferente da do acervo. Apague o jogo do pendrive e copie de novo.", w.ResultText);
+        var lines = w.RedumpText.Split(Environment.NewLine);
+        Assert.Equal(2, lines.Length);
+        Assert.StartsWith("Redump, cópia do pendrive: esta cópia é diferente de todas as conhecidas", lines[0]);
+        Assert.Equal("Redump, cópia do acervo: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", lines[1]);
+    }
+
+    [Fact]
+    public async Task When_both_copies_are_the_same_it_says_it_once()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.OnHash = (_, _) => Task.FromResult(Md5Known);
+        _backend.LibraryMatch = @"C:\acervo\God Hand.iso";
+        _backend.OnHashFile = (_, _) => Task.FromResult(Md5Known);
+        await vm.HashCommand.ExecuteAsync(null);
+
+        Assert.Equal("Redump: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", _dialogs.HashWindows.Single().RedumpText);
+    }
+
+    [Fact]
+    public async Task Choosing_a_list_compares_without_hashing_again()
+    {
+        var vm = await WithSelectedGame();
+        int hashes = 0;
+        _backend.OnHash = (_, _) => { hashes++; return Task.FromResult(Md5Known); };
+        _backend.OnImportRedump = _ => List();
+        _dialogs.Files.Enqueue(@"C:\Downloads\Sony - PlayStation 2.zip");
+        _dialogs.OnShowHash = w => w.ChooseListCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var window = _dialogs.HashWindows.Single();
+        Assert.Equal(1, hashes);
+        Assert.Equal([@"C:\Downloads\Sony - PlayStation 2.zip"], _backend.RedumpImports);
+        Assert.Equal("Lista do Redump (*.dat;*.xml;*.zip)|*.dat;*.xml;*.zip|Todos os arquivos (*.*)|*.*", _dialogs.FilePicks.Single().Filter);
+        Assert.Equal("Redump: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", window.RedumpText);
+        Assert.True(window.HasRedumpList);
+    }
+
+    [Fact]
+    public async Task A_bad_list_shows_its_message_and_keeps_the_hash_result()
+    {
+        var vm = await WithSelectedGame();
+        _backend.OnImportRedump = _ => throw new PS2Kit.Core.Redump.RedumpListException(
+            "Esta lista é de outro videogame (Sega - Dreamcast). Escolha a lista do PlayStation 2.");
+        _dialogs.Files.Enqueue(@"C:\Downloads\dc.dat");
+        _dialogs.OnShowHash = w => w.ChooseListCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var window = _dialogs.HashWindows.Single();
+        Assert.Equal("Esta lista é de outro videogame (Sega - Dreamcast). Escolha a lista do PlayStation 2.", window.RedumpText);
+        Assert.Equal("Não achei este jogo no acervo para comparar.", window.ResultText);
+        Assert.Equal("aaaa", window.Md5);
+    }
+
+    [Fact]
+    public async Task A_saved_list_that_no_longer_reads_says_to_choose_again()
+    {
+        var vm = await WithSelectedGame();
+        _backend.RedumpLoadError = new PS2Kit.Core.Redump.RedumpListException(PS2Kit.Core.Redump.RedumpListException.SavedUnreadableText);
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Não consegui ler a lista guardada. Baixe a lista de novo ou escolha o arquivo dela.", w.RedumpText);
+        Assert.Equal("Não achei este jogo no acervo para comparar.", w.ResultText);
+        Assert.True(w.ChooseListCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_cancelled_hash_says_nothing_about_redump()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.OnHash = async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return ""; };
+        _dialogs.OnShowHash = w => w.CancelCommand.Execute(null);
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Conferência cancelada.", w.ResultText);
+        Assert.Equal("", w.RedumpText);
+    }
+
+    [Fact]
+    public async Task Without_a_library_match_the_stick_copy_is_still_compared()
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.LibraryMatch = null;
+        _backend.OnHash = (_, _) => Task.FromResult(Md5Known);
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Não achei este jogo no acervo para comparar.", w.ResultText);
+        Assert.Equal("Redump: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", w.RedumpText);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("unreadable")]
+    [InlineData("library hash fails")]
+    public async Task A_library_problem_keeps_the_redump_result(string problem)
+    {
+        var vm = await WithSelectedGame();
+        _backend.SavedRedump = List();
+        _backend.OnHash = (_, _) => Task.FromResult(Md5Known);
+        switch (problem)
+        {
+            case "missing": _backend.LibraryError = new StickEditException("Não achei a pasta do acervo. Conecte a unidade do acervo e tente de novo."); break;
+            case "unreadable": _backend.LibraryError = new InvalidOperationException("qualquer"); break;
+            default:
+                _backend.LibraryMatch = @"C:\acervo\God Hand.iso";
+                _backend.OnHashFile = (_, _) => Task.FromException<string>(new IOException("sumiu"));
+                break;
+        }
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.NotEqual("", w.ResultText); // the library problem is still said
+        Assert.True(w.HasRedumpList);
+        Assert.Equal("Trocar a lista…", w.ChooseListText);
+        Assert.Equal("Redump: esta cópia é igual a uma cópia conhecida: Jogo Inventado (Brasil).", w.RedumpText);
+    }
+
+    [Fact]
+    public async Task A_disk_error_reading_the_kept_list_keeps_the_md5_result()
+    {
+        var vm = await WithSelectedGame();
+        _backend.RedumpLoadError = new IOException("disco");
+        await vm.HashCommand.ExecuteAsync(null);
+
+        var w = _dialogs.HashWindows.Single();
+        Assert.Equal("Não achei este jogo no acervo para comparar.", w.ResultText);
+        Assert.StartsWith("Não consegui ler a lista guardada.", w.RedumpText);
+    }
+
+    [Fact]
+    public void The_redump_buttons_are_off_while_it_runs()
+    {
+        var w = new HashViewModel("Jogo") { ChooseListAction = () => Task.CompletedTask, DownloadListAction = () => Task.CompletedTask };
+        w.IsRunning = true;
+        Assert.False(w.ChooseListCommand.CanExecute(null));
+        Assert.False(w.DownloadListCommand.CanExecute(null));
+        w.IsRunning = false;
+        Assert.True(w.ChooseListCommand.CanExecute(null));
+        Assert.True(w.DownloadListCommand.CanExecute(null));
+    }
+
     [Fact]
     public async Task Hash_cancel_says_cancelled()
     {
@@ -519,7 +779,7 @@ public sealed class GamesToolsTests
     private static InstalledGameViewModel Row(GamesViewModel vm, string title) => vm.Installed.Single(g => g.Title == title);
 
     [Fact]
-    public async Task Convert_enabled_only_for_cd_dvd_games()
+    public async Task Convert_enabled_for_ps2_games_also_split_ones()
     {
         var cd = new InstalledGame(new GameCode("SCES_500.01"), "Cd Game", GameStorage.IsoCd, Path.Combine(Root, "CD", "Cd Game.iso"), 500, []);
         var vm = await WithGames(Ps2("Dvd Game"), cd, Ul("Ul Game"), Ps1("Ps One"));
@@ -529,7 +789,7 @@ public sealed class GamesToolsTests
         vm.Selected = Row(vm, "Cd Game");
         Assert.True(vm.ConvertCommand.CanExecute(null));
         vm.Selected = Row(vm, "Ul Game");
-        Assert.False(vm.ConvertCommand.CanExecute(null));
+        Assert.True(vm.ConvertCommand.CanExecute(null)); // "Voltar para ISO…"
         vm.Selected = Row(vm, "Ps One");
         Assert.False(vm.ConvertCommand.CanExecute(null));
     }

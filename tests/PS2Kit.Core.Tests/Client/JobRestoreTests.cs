@@ -535,6 +535,33 @@ public sealed class JobRestoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Art_borrowed_from_another_code_says_where_it_came_from()
+    {
+        MakeStick();
+        var plan = KeepPlan() with { ArtToFill = [CodeA] };
+        _art.Fill = (_, missing) => new ArtResult(missing.ToList(), [], []) { BorrowedFrom = "capas de Final Fantasy X (SLPS_250.88)" };
+
+        var report = Assert.IsType<JobOutcome.Finished>(await Runner().StartAsync(plan, Drive, _format, null, default)).Report;
+
+        Assert.Empty(report.Failures);
+        Assert.Equal("Final Fantasy X", Assert.Single(_art.Titles));   // the name the job knows goes along, to find the other code
+        Assert.Equal([("Final Fantasy X", "capas de Final Fantasy X (SLPS_250.88)")], report.ArtBorrowed);
+    }
+
+    [Fact]
+    public async Task Art_made_for_the_mod_says_where_it_came_from()
+    {
+        MakeStick();
+        var plan = KeepPlan() with { ArtToFill = [CodeA] };
+        _art.Fill = (_, missing) => new ArtResult(missing.ToList(), [], []) { MadeFor = "capas feitas para Final Fantasy X, por Fulano" };
+
+        var report = Assert.IsType<JobOutcome.Finished>(await Runner().StartAsync(plan, Drive, _format, null, default)).Report;
+
+        Assert.Empty(report.ArtBorrowed);
+        Assert.Equal([("Final Fantasy X", "capas feitas para Final Fantasy X, por Fulano")], report.ArtMadeFor);
+    }
+
+    [Fact]
     public async Task Backup_art_that_does_not_come_back_keeps_the_backup()
     {
         MakeStick();

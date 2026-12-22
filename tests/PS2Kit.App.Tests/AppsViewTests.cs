@@ -35,7 +35,7 @@ public sealed class AppsViewTests
         Assert.Contains("App do computador…", buttons);
         Assert.Contains("Montar Kit do OPL no pendrive…", buttons);
         Assert.Contains("Procurar versões novas", buttons);
-        Assert.Single(Ui.All<DataGrid>(view).Single().Items.Cast<StickAppRow>());
+        Assert.Single(Ui.All<DataGrid>(view).Single(g => g.Name == "StickGrid").Items.Cast<StickAppRow>());
         Assert.Contains(Ui.All<CheckBox>(view), c => c.IsVisible && Equals(c.Content, "Com o idioma português"));
     });
 }

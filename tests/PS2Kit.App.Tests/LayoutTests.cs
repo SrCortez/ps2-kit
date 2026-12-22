@@ -13,7 +13,7 @@ namespace PS2Kit.App.Tests;
 /// <summary>Layout for small screens: the bar of "Jogos" stays in sight, windows stay in the work area, no nested scrolling.</summary>
 public sealed class LayoutTests
 {
-    private static string AppSource()
+    internal static string AppSource()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PS2Kit.sln"))) dir = dir.Parent;
@@ -80,6 +80,37 @@ public sealed class LayoutTests
         && (element.Elements().Any(c => c.Name.LocalName == element.Name.LocalName + ".Template")
             || element.Attributes().Any(a => a.Name.LocalName == "PassWheelToParent.Enabled" && (string)a == "True"));
 
+    /// <summary>
+    /// A folder of Super Nintendo ROMs can hold thousands of files. A list with no scroll of its own grows with its rows and draws
+    /// every one of them at once: with 2,105 ROMs the Apps tab froze for seconds at every turn of the wheel (test of 19/12/2026).
+    /// The list keeps a height limit and its own scroll, so only the rows in sight are drawn.
+    /// </summary>
+    [Fact]
+    public void The_list_of_rom_files_scrolls_by_itself_so_a_big_folder_does_not_freeze_the_screen()
+    {
+        var doc = XDocument.Load(Path.Combine(AppSource(), "Views", "AppsView.xaml"));
+        var grid = doc.Descendants().Single(e => e.Name.LocalName == "DataGrid"
+            && e.Attributes().Any(a => a.Name.LocalName == "Name" && (string)a == "SnesGrid"));
+        string? Attr(string name) => (string?)grid.Attributes().FirstOrDefault(a => a.Name.LocalName == name);
+        Assert.NotEqual("Disabled", Attr("ScrollViewer.VerticalScrollBarVisibility"));
+        Assert.True(double.TryParse(Attr("MaxHeight"), System.Globalization.CultureInfo.InvariantCulture, out var max) && max is > 0 and <= 600);
+        Assert.NotEqual("False", Attr("VirtualizingPanel.IsVirtualizing"));
+    }
+
+    /// <summary>
+    /// The library list of "Atualizar pendrive" shows long lines under each game ("Cópia diferente da do disco original: …").
+    /// With the sideways scroll of a ListBox the lines never wrap and are cut at the edge (test of 19/12/2026); without it they
+    /// wrap to the width of the list.
+    /// </summary>
+    [Fact]
+    public void The_library_list_wraps_long_lines_instead_of_scrolling_sideways()
+    {
+        var doc = XDocument.Load(Path.Combine(AppSource(), "Views", "ClientView.xaml"));
+        var list = doc.Descendants().Single(e => e.Name.LocalName == "ListBox"
+            && e.Attributes().Any(a => a.Name.LocalName == "AutomationProperties.Name" && ((string)a).Contains("Client_ChooseLibrary")));
+        Assert.Equal("Disabled", (string?)list.Attributes().FirstOrDefault(a => a.Name.LocalName == "ScrollViewer.HorizontalScrollBarVisibility"));
+    }
+
     [Fact]
     public void No_screen_has_a_scroll_viewer_inside_another()
     {
@@ -144,7 +175,8 @@ public sealed class LayoutTests
         {
             Strings.Apps_RemoveButton2, Strings.Apps_RemoveButton, Strings.Games_Apagar, Strings.Delete_Confirm, Strings.Leftovers_Delete,
             Strings.Client_CleanupDelete, Strings.Games_ApagarSobras, Strings.Settings_DeleteZsoLeftoversButton, Strings.Format_Button,
-            Strings.Client_FormatAgain, Strings.Cheats_Delete, Strings.Config_Remove,
+            Strings.Client_FormatAgain, Strings.Cheats_Delete, Strings.Config_Remove, Strings.Snes_Remove, Strings.Snes_RemoveButton,
+            Strings.Snes_RestoreButton,
         }, text => Assert.DoesNotContain('_', text));
 
         var app = File.ReadAllText(Path.Combine(AppSource(), "App.xaml.cs"));
@@ -278,6 +310,7 @@ public sealed class LayoutTests
     [InlineData("SettingsView.xaml", "OrganizeMessage")]
     [InlineData("ArtPickerView.xaml", "Message")]
     [InlineData("HashDialog.xaml", "ResultText")]
+    [InlineData("HashDialog.xaml", "RedumpText")]
     [InlineData("DriveBarView.xaml", "Message")]
     [InlineData("DriveBarView.xaml", "LockedText")]
     public void Result_texts_are_spoken(string file, string property)

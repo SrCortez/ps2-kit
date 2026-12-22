@@ -39,7 +39,7 @@ public static class FragmentationChecker
             int err = ok ? 0 : Marshal.GetLastWin32Error();
             if (err == ErrorHandleEof) return total;
             if (!ok && err != ErrorMoreData)
-                throw new IOException($"Não consegui conferir a fragmentação do arquivo (erro do Windows {err}).");
+                throw new IOException(TextFormat.With(Texts.FragmentationChecker_CountExtents, err));
 
             int count = BinaryPrimitives.ReadInt32LittleEndian(output);
             total += count;

@@ -23,6 +23,12 @@ public interface IAppsBackend
 
     void Remove(string root, StickApp app);
 
+    /// <summary>The folder the catalog app <paramref name="appId"/> left in the root of the stick (NHDDL's <c>nhddl</c>); null when there is none.</summary>
+    LeftoverFound? FindLeftover(string root, string appId);
+
+    /// <summary>Deletes that folder; throws <see cref="PS2Kit.Core.Client.StickEditException"/> when it may not or could not be deleted.</summary>
+    void RemoveLeftover(string root, string appId);
+
     /// <summary>
     /// Writes the <c>KIT-OPL</c> folder; the text to show the user. <paramref name="progress"/> gets 0..1 of the whole job.
     /// <see cref="TestedGoneException"/> and <paramref name="newestIfTestedGone"/> as in <see cref="InstallAsync"/>.

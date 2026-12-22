@@ -231,7 +231,7 @@
                                 <Button Content="{x:Static app:Strings.Client_FixSkip}" Command="{Binding SkipFixCommand}" Margin="0,0,10,0" />
                                 <Button Content="{x:Static app:Strings.Client_FixAll}" Command="{Binding FixAllCommand}" Style="{StaticResource PrimaryButton}" />
                             </StackPanel>
-                            <TextBlock Text="{Binding FixCount, StringFormat={x:Static app:Strings.Client_FixFound}}" Style="{StaticResource SectionTitle}"
+                            <TextBlock Text="{Binding FixFoundText}" Style="{StaticResource SectionTitle}"
                                        Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </DockPanel>
 
@@ -602,6 +602,7 @@
 
                                 <Grid>
                                 <ListBox ItemsSource="{Binding Results}" ItemContainerStyle="{StaticResource RowItem}" BorderThickness="0" Background="Transparent"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          AutomationProperties.Name="{x:Static app:Strings.Client_ChooseLibrary}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -628,6 +629,18 @@
                                                                    Visibility="{Binding Problem, Converter={StaticResource NullToCollapsed}}" />
                                                         <TextBlock Text="{Binding Note}" Foreground="{DynamicResource BrushWarning}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
                                                                    Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}" />
+                                                        <TextBlock Text="{Binding CopyText}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap"
+                                                                   Visibility="{Binding CopyText, Converter={StaticResource NullToCollapsed}}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding CopyIsDifferent}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource BrushWarning}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
                                                 </Grid>

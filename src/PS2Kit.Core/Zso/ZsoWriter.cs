@@ -22,7 +22,7 @@ public static class ZsoWriter
     {
         long total = iso.Length;
         if (total % B != 0)
-            throw new InvalidDataException("A ISO tem um tamanho que não é múltiplo de 2048 bytes; ela pode estar cortada. Use outra cópia do jogo.");
+            throw new InvalidDataException(Texts.ZsoWriter_WriteAsync);
         ct.ThrowIfCancellationRequested();
 
         long blocks = total / B;

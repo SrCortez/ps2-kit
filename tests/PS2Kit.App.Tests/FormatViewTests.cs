@@ -56,7 +56,7 @@ public sealed class FormatViewTests
     [InlineData(nameof(Strings.Format_DontUnplug))]
     public void Warnings_cover_removing_and_swapping_sticks_and_cards(string name)
     {
-        var text = Strings.ResourceManager.GetString(name)!;
+        var text = Strings.ResourceManager.GetString(name, System.Globalization.CultureInfo.InvariantCulture)!;
         Assert.Contains("não tire nem troque o pendrive ou o cartão", text, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -188,4 +188,53 @@ public sealed class FormatViewTests
 
         Assert.Contains(Ui.All<TextBlock>(view), t => t.Text == Strings.Format_LockedNotice);
     });
+
+    // ---- Goal "HD interno do PS2" (stage 11)
+
+    private static bool Shows(FormatView view, string text) =>
+        Ui.All<TextBlock>(view).Any(t => t.Text == text && t.IsVisible) || Ui.All<Button>(view).Any(b => Equals(b.Content, text) && b.IsVisible);
+
+    [Fact]
+    public void Hdd_warning_link_and_box_show_only_with_the_hdd_goal() => Ui.Run(async () =>
+    {
+        var vm = Screen(_dialogs, _catalog, _client, pending: new PendingFeatures(MemoryCardWrites: true, InternalHdd: true));
+        await vm.RefreshAsync();
+        vm.Selected = vm.Disks[0];
+        vm.Objective = vm.Objectives.Single(o => o.Profile.Id == ProfileId.Ps2ExFat);
+        await (vm.RefreshCommand.ExecutionTask ?? Task.CompletedTask);
+        vm.Selected = vm.Disks[0];
+        var view = new FormatView { DataContext = vm };
+        Ui.Host(view);
+        await Ui.Settle();
+        Assert.False(Shows(view, Strings.Format_HddWarning));
+        Assert.False(Shows(view, Strings.Format_HddHelp));
+        Assert.False(Shows(view, Strings.Format_KnowsAll)); // a small removable stick
+
+        vm.Objective = vm.Objectives.Single(o => o.Profile.Id == ProfileId.Ps2HddExFat);
+        await (vm.RefreshCommand.ExecutionTask ?? Task.CompletedTask);
+        vm.Selected = vm.Disks[0];
+        await Ui.Settle();
+        Assert.True(Shows(view, Strings.Format_HddWarning));
+        Assert.True(Shows(view, Strings.Format_HddHelp));
+        Assert.True(Shows(view, Strings.Format_KnowsAll));
+        Assert.False(Shows(view, Strings.Format_EraseApa)); // only after a refusal for the classic format
+        Assert.Contains(Ui.All<CheckBox>(view), c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == Strings.Format_KnowsAll);
+    });
+
+    [Fact]
+    public void Erase_apa_box_follows_the_offer()
+    {
+        var xaml = File.ReadAllText(Path.Combine(Source(), "Views", "FormatView.xaml"));
+        var box = xaml[..xaml.IndexOf("Strings.Format_EraseApa}", StringComparison.Ordinal)];
+        box = box[box.LastIndexOf("<CheckBox", StringComparison.Ordinal)..];
+        Assert.Contains("IsChecked=\"{Binding EraseApa}\"", box);
+        Assert.Contains("Visibility=\"{Binding OffersEraseApa, Converter={StaticResource BoolToVisible}}\"", box);
+    }
+
+    private static string Source()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PS2Kit.sln"))) dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "PS2Kit.App");
+    }
 }

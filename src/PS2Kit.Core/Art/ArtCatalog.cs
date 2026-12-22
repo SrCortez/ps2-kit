@@ -135,6 +135,36 @@ public sealed class ArtCatalog
         return new Lookup(map, unreachable);
     }
 
+    /// <summary>
+    /// The art made for a mod (<see cref="ModArt"/>) as options of <paramref name="code"/>: one per file, with the SHA-256 and size it
+    /// must have. Nothing is asked of the network here; the download checks each file. The cache file is in the folder of
+    /// <paramref name="code"/>, named with the start of the SHA-256, so art changed in the list never uses the old file.
+    /// </summary>
+    public Lookup OwnArt(GameCode code, ModArt art)
+    {
+        var dir = GameCacheDir(_cacheDir, code);
+        var map = art.Files.ToDictionary(f => f.Type, f => (IReadOnlyList<ArtOption>)
+        [
+            new ArtOption(f.Type, ModArtList.ArtUri(art.Folder, f.Type), Path.Combine(dir, $"mod-{f.Type}-{f.Sha256[..16]}.png"))
+            {
+                Sha256 = f.Sha256,
+                Bytes = f.Bytes,
+            },
+        ]);
+        return new Lookup(map, new HashSet<ArtType>());
+    }
+
+    /// <summary>
+    /// The cover of a game of another console (<see cref="OtherConsoleCovers"/>) as the option of COV; no option when the names break a
+    /// rule or the configuration has no such base. Nothing is asked of the network here.
+    /// </summary>
+    public Lookup OtherConsoleArt(OtherConsoleCover cover)
+    {
+        var map = new Dictionary<ArtType, IReadOnlyList<ArtOption>>();
+        if (OtherConsoleCovers.Option(_config, _cacheDir, cover) is { } option) map[ArtType.COV] = [option];
+        return new Lookup(map, new HashSet<ArtType>());
+    }
+
     private static Dictionary<string, Entry> LoadCache(string file)
     {
         try

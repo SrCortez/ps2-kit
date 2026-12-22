@@ -134,6 +134,38 @@ public sealed class BinCueSourceTests : IDisposable
     }
 
     [Fact]
+    public void Ps2_cue_with_the_wrong_name_opens_the_bin()
+    {
+        var iso = File.ReadAllBytes(NewIso());
+        File.WriteAllBytes(Path.Combine(_tmp, "g.bin"), Wrap(iso, 2));
+        var cue = WriteCue("g.cue", "FILE \"C:\\rips\\velho.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n");
+
+        var image = BinCueSource.Resolve(cue);
+
+        Assert.Equal(Path.Combine(_tmp, "g.bin"), image.BinPath);
+        using var s = GameSource.OpenIso(cue);
+        Assert.Equal(iso, ReadAll(s));
+    }
+
+    [Fact]
+    public void Ps2_cue_in_doubt_keeps_the_old_message()
+    {
+        File.WriteAllBytes(Path.Combine(_tmp, "a.bin"), new byte[2352 * 4]);
+        File.WriteAllBytes(Path.Combine(_tmp, "b.bin"), new byte[2352 * 4]);
+        var cue = WriteCue("g.cue", "FILE \"velho.bin\" BINARY\n TRACK 01 MODE2/2352\n  INDEX 01 00:00:00\n");
+        var e = Assert.Throws<InvalidIsoException>(() => BinCueSource.Resolve(cue));
+        Assert.Equal("O .cue não aponta para um .bin que exista na mesma pasta. Deixe os dois juntos e tente de novo.", e.Message);
+    }
+
+    [Fact]
+    public void Ps2_cue_of_2048_byte_sectors_is_not_corrected()
+    {
+        File.WriteAllBytes(Path.Combine(_tmp, "g.bin"), new byte[2048 * 4]);
+        var cue = WriteCue("g.cue", "FILE \"velho.bin\" BINARY\n TRACK 01 MODE1/2048\n  INDEX 01 00:00:00\n");
+        Assert.Throws<InvalidIsoException>(() => BinCueSource.Resolve(cue));
+    }
+
+    [Fact]
     public void Cue_missing_bin_is_clear_error()
     {
         var cue = WriteCue("g.cue", "FILE \"nao-existe.bin\" BINARY\n TRACK 01 MODE2/2352\n  INDEX 01 00:00:00\n");

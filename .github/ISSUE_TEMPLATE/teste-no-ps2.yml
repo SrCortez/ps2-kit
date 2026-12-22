@@ -1,0 +1,74 @@
+name: Resultado de teste no PS2
+description: Testei o pendrive feito pelo PS2 Kit no console e quero contar como foi, deu certo ou não
+title: "Teste no PS2: "
+labels: [teste-no-ps2]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por testar! Conte também quando **tudo deu certo**: isso vale tanto quanto achar um erro.
+        Não mande jogos, BIOS nem links para eles. Se o programa mostrou uma janela de erro, use também o botão "Copiar detalhes".
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do PS2 Kit
+      description: Está em Configurações, na seção Sobre.
+      placeholder: "0.14.1"
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: Modelo do PS2
+      description: Está na etiqueta embaixo do console e começa com SCPH.
+      placeholder: "SCPH-90010 (Slim)"
+    validations:
+      required: true
+  - type: input
+    id: opl
+    attributes:
+      label: Versão do OPL e como ele abre
+      description: A versão aparece no próprio OPL. Diga também como você abre o OPL (FreeMcBoot, OpenTuna, disco...).
+      placeholder: "OPL 1.2.0 Beta 2271, aberto pelo FreeMcBoot"
+    validations:
+      required: true
+  - type: input
+    id: pendrive
+    attributes:
+      label: Pendrive ou HD
+      description: Marca, tamanho e se foi formatado em exFAT ou FAT32 (pelo PS2 Kit ou por outro programa).
+      placeholder: "Pendrive Kingston 32 GB, exFAT, formatado pelo PS2 Kit"
+    validations:
+      required: true
+  - type: checkboxes
+    id: deu-certo
+    attributes:
+      label: O que funcionou no PS2
+      description: Marque só o que você testou e funcionou.
+      options:
+        - label: Os jogos apareceram na lista do OPL
+        - label: As capas apareceram
+        - label: Os jogos que testei abriram e jogaram
+        - label: Jogo maior que 4 GB (ou dividido em partes) abriu
+        - label: Tema instalado pelo programa apareceu
+        - label: Tela larga (cheat de widescreen) funcionou
+        - label: Jogo de PS1 abriu pelo POPStarter
+        - label: App instalado pela aba Apps abriu (wLaunchELF, por exemplo)
+  - type: textarea
+    id: nao-deu
+    attributes:
+      label: O que não funcionou
+      description: O que você fez, o que esperava e o que aconteceu. Se nada deu errado, escreva "nada".
+    validations:
+      required: true
+  - type: textarea
+    id: jogos
+    attributes:
+      label: Jogos testados (opcional)
+      description: Nome do jogo e o código, se souber (ex.: SLUS_210.59). Ajuda a saber quais jogos já foram vistos funcionando.
+  - type: textarea
+    id: detalhes
+    attributes:
+      label: Texto de "Copiar detalhes" (se o programa deu erro)
+      description: Na janela de erro, clique em "Copiar detalhes" e cole aqui. Confira antes se não tem nada pessoal.
+      render: text

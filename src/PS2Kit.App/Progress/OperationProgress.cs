@@ -34,7 +34,7 @@ public sealed class OperationProgress
     public double? BytesPerSecond => _eta.BytesPerSecond;
 
     /// <summary>"Falta cerca de 2 min", or null while the time is not known.</summary>
-    public string? RemainingText => Remaining is { } r ? string.Format(Format.PtBr, Strings.Progress_Remaining, ProgressEta.Text(r)) : null;
+    public string? RemainingText => Remaining is { } r ? string.Format(Format.Culture, Strings.Progress_Remaining, ProgressEta.Text(r)) : null;
 
     /// <summary>Done, cancelled or stopped by the user: the button goes back to plain.</summary>
     public void Finish() => _lease.Clear();

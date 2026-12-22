@@ -42,9 +42,9 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
 
         // Not a cache fallback on purpose: the release itself lacks the file, so an older cached version would not be what GitHub published.
         var asset = release.Assets.FirstOrDefault(a => a.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase))
-            ?? throw new AppDownloadException($"O pacote do {recipe.Title} não traz {recipe.Asset}. Tente de novo mais tarde.");
+            ?? throw new AppDownloadException(TextFormat.With(Texts.AppDownloader_EnsureAsync, recipe.Title, recipe.Asset));
         if (string.IsNullOrEmpty(asset.Sha256))
-            throw new AppDownloadException($"O GitHub não informou a soma de conferência de {asset.Name}, então não usei o arquivo. Tente de novo mais tarde.");
+            throw new AppDownloadException(TextFormat.With(Texts.AppDownloader_EnsureAsync2, asset.Name));
 
         // The version name alone is not enough (wLaunchELF's is a date: two builds on one day): the digest must be the same too.
         var folder = FolderFor(recipe.Id, release.Version, asset.Sha256);
@@ -84,7 +84,7 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
             {
                 var path = Path.Combine(tmp, name);
                 if (name.EndsWith(".elf", StringComparison.OrdinalIgnoreCase) && !AppArchive.IsElf(path))
-                    throw new AppDownloadException($"O arquivo {name} baixado não é um programa do PS2 e foi apagado. Tente de novo mais tarde.");
+                    throw new AppDownloadException(TextFormat.With(Texts.AppDownloader_EnsureAsync3, name));
             }
 
             var info = new VersionInfo
@@ -96,8 +96,7 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
             };
             File.WriteAllText(Path.Combine(tmp, VersionFile), JsonSerializer.Serialize(info, Json), new UTF8Encoding(false));
 
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
-            Directory.Move(tmp, folder);
+            Swap(tmp, folder);
         }
         catch
         {
@@ -110,15 +109,41 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
     }
 
     /// <summary>
+    /// Puts the new folder in the place of the old one without a moment with neither: the old one steps aside, the new one
+    /// comes in, and only then the old one goes. If the new one cannot come in, the old one returns to its place.
+    /// </summary>
+    internal static void Swap(string fresh, string folder, Action<string, string>? move = null)
+    {
+        move ??= Directory.Move;
+        if (!Directory.Exists(folder))
+        {
+            move(fresh, folder);
+            return;
+        }
+        var aside = folder + ".tmp-antiga-" + Guid.NewGuid().ToString("N");
+        Directory.Move(folder, aside);
+        try
+        {
+            move(fresh, folder);
+        }
+        catch
+        {
+            if (!Directory.Exists(folder)) Directory.Move(aside, folder);
+            throw;
+        }
+        TryDeleteDir(aside);
+    }
+
+    /// <summary>
     /// The file is not the announced one. With a checksum that GitHub gives at each lookup, waiting helps (a build being replaced);
     /// with one fixed in the recipe it never does: the source changed the file and only a newer PS2 Kit knows the new one.
     /// </summary>
     private static AppDownloadException NotExpected(AppRecipe recipe, ReleaseAsset asset) =>
         recipe.IsTestedPin
-            ? TestedGone(recipe, $"O arquivo {asset.Name} baixado não é o da versão testada e foi apagado.", mismatch: true)
+            ? TestedGone(recipe, TextFormat.With(Texts.AppDownloader_NotExpected, asset.Name), mismatch: true)
             : new AppDownloadException(recipe.ReleaseApi is null
-                ? $"O arquivo {asset.Name} baixado não é o esperado e foi apagado. {FixedSourceChangedText}"
-                : $"O arquivo {asset.Name} baixado não é o esperado e foi apagado. Tente de novo daqui a alguns minutos.")
+                ? TextFormat.With(Texts.AppDownloader_NotExpected2, asset.Name, FixedSourceChangedText)
+                : TextFormat.With(Texts.AppDownloader_NotExpected3, asset.Name))
             {
                 ChecksumMismatch = true,
             };
@@ -127,7 +152,7 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
         new($"{what} {TestedGoneText(recipe)}", [new TestedGoneApp(recipe.Title, recipe.Version ?? "")]) { ChecksumMismatch = mismatch };
 
     /// <summary>The box of Configurações that makes "Instalar" bring the newest build; the texts below send the user to it by this name.</summary>
-    public const string NewestOptionName = "Instalar a versão mais nova do OPL e do wLaunchELF";
+    public static string NewestOptionName => Texts.AppDownloader_NewestOptionName;
 
     /// <summary>
     /// What to do when the tested build is not at its address any more (the project publishes each new build over the old
@@ -135,13 +160,14 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
     /// whoever cannot ask.
     /// </summary>
     public static string TestedGoneText(AppRecipe recipe) =>
-        $"O mais provável é que o projeto do {recipe.Title} tenha publicado outra versão no lugar da testada ({recipe.Version}). "
-        + $"Para instalar a que está publicada agora, marque \"{NewestOptionName}\" em Configurações > Apps e tente de novo; "
-        + "ou procure uma versão mais nova do PS2 Kit, que traz outra versão testada.";
+        TextFormat.With(Texts.AppDownloader_TestedGoneText, recipe.Title, recipe.Version, NewestOptionName);
+
+    /// <summary>What to say when a file whose address is fixed in the program is gone from it (404 or 410) and this computer has no copy.</summary>
+    public static string FixedSourceGoneText(AppRecipe recipe) =>
+        TextFormat.With(Texts.AppDownloader_FixedSourceGoneText, recipe.Title);
 
     /// <summary>What to do when a file whose checksum is fixed in the program does not match: waiting never fixes it.</summary>
-    public const string FixedSourceChangedText =
-        "Se a internet deste computador está funcionando, a fonte mudou o arquivo: procure uma versão mais nova do PS2 Kit.";
+    public static string FixedSourceChangedText => Texts.AppDownloader_FixedSourceChangedText;
 
     /// <summary>Runs the callback on the thread that reports (no hop to another context), so the order of the reports is kept.</summary>
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
@@ -160,7 +186,7 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
         if (!isArchive)
         {
             if (recipe.Files.Count != 1)
-                throw new InvalidOperationException($"A receita de {recipe.Title} está errada: um arquivo solto só pode ter um nome, reinstale o PS2 Kit.");
+                throw new InvalidOperationException(TextFormat.With(Texts.AppDownloader_Build, recipe.Title));
             var target = recipe.Files[0];
             File.WriteAllBytes(Path.Combine(tmp, target), body);
             return;
@@ -202,22 +228,24 @@ public sealed class AppDownloader(IHttpSource http, string cacheRoot)
 
         var (reason, error) = kind switch
         {
-            FallbackKind.RateLimited => (ReleaseClient.LimitedText + " Usei a versão guardada neste computador.", ReleaseClient.LimitedText),
+            FallbackKind.RateLimited => (ReleaseClient.LimitedText + Texts.AppDownloader_Offline, ReleaseClient.LimitedText),
             FallbackKind.GitHubError =>
-                (ReleaseClient.GitHubTrouble(status) + " Usei a versão guardada neste computador.",
+                (ReleaseClient.GitHubTrouble(status) + Texts.AppDownloader_Offline,
                  ReleaseClient.GitHubErrorText(status)),
-            _ => ("Sem internet: usei a versão guardada neste computador.",
-                  $"Não consegui baixar o {recipe.Title}. Confira a internet deste computador e tente de novo."),
+            _ => (Texts.AppDownloader_Offline2,
+                  TextFormat.With(Texts.AppDownloader_Offline3, recipe.Title)),
         };
         // The tested build has one checksum: its own copy was already looked for, and any other cached build is not it.
         // Gone (404/410) is not network trouble: the caller may offer the newest. Anything else stays the error it is.
         if (recipe.IsTestedPin)
             throw httpStatus is 404 or 410
-                ? TestedGone(recipe, $"A versão testada do {recipe.Title} não está mais no endereço de onde o PS2 Kit baixa.", mismatch: false)
+                ? TestedGone(recipe, TextFormat.With(Texts.AppDownloader_Offline4, recipe.Title), mismatch: false)
                 : new AppDownloadException(error);
         foreach (var (folder, info) in Entries(recipe.Id))
             if (TryCached(recipe, folder) is { } hit && hit.Version == info.Version)
                 return hit with { FromCache = true, FallbackReason = reason, Kind = kind, HttpStatus = status };
+        // An address fixed in the program with nothing there any more: waiting never helps, only a newer PS2 Kit knows the new one.
+        if (recipe.ReleaseApi is null && httpStatus is 404 or 410) throw new AppDownloadException(FixedSourceGoneText(recipe));
         throw new AppDownloadException(error);
     }
 

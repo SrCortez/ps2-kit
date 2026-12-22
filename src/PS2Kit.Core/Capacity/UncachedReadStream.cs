@@ -49,7 +49,7 @@ internal sealed class UncachedReadStream : Stream
         {
             int error = Marshal.GetLastPInvokeError();
             if (error == ErrorHandleEof) return 0;
-            throw new IOException($"{Marshal.GetPInvokeErrorMessage(error)} (erro do Windows {error})",
+            throw new IOException(TextFormat.With(Texts.UncachedReadStream_Read, Marshal.GetPInvokeErrorMessage(error), error),
                 unchecked((int)0x80070000) | error);
         }
         // Marshal.Copy only fills arrays; going through one keeps this project free of unsafe code.

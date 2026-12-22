@@ -1,5 +1,73 @@
 # Novidades do PS2 Kit
 
+## 0.15.0 — 21/12/2026 (versão de testes)
+
+### Mais segurança
+- **Converter no pendrive:** ao converter um jogo (ISO para ZSO, ZSO para ISO ou juntar as partes numa ISO), o programa
+  confere o arquivo novo lendo direto do pendrive. Num pendrive falso ou com defeito, a conferência falha e o jogo original
+  fica como estava.
+- **Formatar:** antes de apagar, o programa lê o começo do disco. Se ele estiver no formato clássico do PS2 (o do HDLoader,
+  que o Windows mostra como vazio mesmo cheio de jogos), a formatação para sem apagar nada. Quem quer mesmo começar do zero
+  marca **Apagar também o formato clássico do PS2** na tela Formatar.
+- **Formatar** deixa de oferecer o disco que guarda outras pastas suas que o programa usa, como já fazia com a pasta de jogos.
+- **Downloads:** um servidor lento demais não segura mais o download para sempre, e as listas só valem quando vieram mesmo
+  do endereço pedido.
+
+### Conferir as cópias do acervo
+- Em **Configurações**, **Conferir as cópias…** lê os jogos da pasta de jogos (PS2 e PS1) e diz quais são iguais ao disco
+  original. Cópia diferente é normal em tradução ou mod, mas pode ser cópia com defeito. Na segunda vez, só os jogos novos
+  ou mudados são lidos.
+- **Baixar a lista com um clique:** o programa oferece baixar a lista dos jogos originais na hora. Só baixa quando você diz
+  Sim. Quem já tem o arquivo da lista continua podendo escolhê-lo.
+- A lista do **Atualizar pendrive** mostra o resultado em cada jogo.
+
+### Jogos
+- **Mais formatos:** a aba Jogos aceita `.cso` e ISO dentro de `.zip` ou `.7z`, lida direto do pacote, sem extrair no
+  computador.
+- **Opções de gravação mais simples:** duas perguntas no lugar das três caixas: **Como gravar o jogo** (inteiro, compactado
+  ou em partes) e **Nome do arquivo**. O recomendado já vem marcado.
+- **Recuperar jogos em partes:** partes `ul.…` que estão no pendrive mas sumiram da lista do OPL podem voltar pelo botão
+  **Recuperar jogos…**. A lista antiga fica guardada no pendrive, e **Devolver o ul.cfg antigo…** desfaz.
+- **Voltar para ISO…** junta um jogo em partes numa ISO conferida, e só então apaga as partes.
+- **Apagar sobras** nunca apaga um jogo em partes inteiro.
+- **Cópia mais rápida** em HD externo e pendrive bom. Num pendrive USB 2.0 comum não muda.
+- **Tentar de novo só o que falhou:** depois de uma conversão com falhas, o programa pergunta se repete só os jogos que
+  falharam.
+- Com a janela estreita, os títulos e o código do jogo não são mais cortados.
+
+### PlayStation 1
+- **Configurar…** na aba Jogos vale também para jogo de PS1, com os modos do POPStarter. O arquivo original fica guardado
+  como `CHEATS.TXT.bak` na primeira mudança.
+- Jogo de PS1 em `.ccd` + `.img` é aceito, e `.cue` que aponta para um `.bin` com outro nome é corrigido na leitura.
+- Cancelar no fim da gravação não deixa mais o jogo sem nome na lista do OPL.
+
+### Memory cards do pendrive
+- Botão **Memory cards…** na aba Jogos: lista os saves de cada memory card virtual do pendrive. **Exportar save…** guarda um
+  save no computador (`.psu`) e **Levar para o PCSX2…** guarda uma cópia do cartão para o emulador. O cartão do pendrive só
+  é lido.
+
+### Capas
+- **Traduções e mods de fãs:** quando um mod troca o código do disco, o programa descobre qual é o jogo original e usa as
+  capas dele, e diz de onde a capa veio. Qualquer pessoa pode sugerir um mod pelo GitHub.
+- **Escolher artes:** a imagem do computador aparece na prévia já como vai para o pendrive.
+
+### Apps
+- **wLaunchELF ISR** (lê pendrive em exFAT) e **NHDDL**, outra forma de abrir jogos do pendrive, com o Neutrino junto.
+- As abas **Apps** e **Temas** não ficam mais com a lista vazia ao escolher a unidade.
+
+### Atualizar pendrive
+- **Seguir sem arrumar** agora vai para o passo 3 e desfaz as escolhas do passo 2.
+- A pasta `KIT-OPL` que o próprio programa monta não aparece mais entre os arquivos para apagar.
+- Depois de gravar pelas abas Jogos, Apps ou Temas, a aba lê o pendrive de novo sozinha.
+- Frases e nomes longos da lista do acervo não saem mais cortados.
+
+### Versão nova
+- O botão **Ver o que mudou** do aviso de versão nova abre a página **Atualizar** do site do PS2 Kit, com o que mudou e
+  como atualizar sem perder as configurações.
+
+**Ainda não conferido num PS2:** as novidades de PS1, o NHDDL e a recuperação de jogos em partes foram testados só no
+computador. Se algo der errado, avise.
+
 ## 0.14.1 — 14/12/2026 (versão de testes)
 
 ### Jogos que sumiam da lista do OPL

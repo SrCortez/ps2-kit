@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PS2Kit.App.Errors;
 using PS2Kit.App.Services;
 using PS2Kit.Core.Art;
 
@@ -17,6 +18,9 @@ public sealed partial class ArtSlotViewModel : ObservableObject
     private readonly bool _canDelete;
     private int _index = -1;
     private int _previewVersion;
+    // The preview of LocalPath: being made, then made. Kept, so coming back to the image does not make it again.
+    private Task<LocalArtPreview>? _localPrepare;
+    private LocalArtPreview? _localPreview;
 
     public ArtSlotViewModel(ArtType slot, IReadOnlyList<ArtOption> options, string? currentPath,
         IArtService art, Func<string?> pickImage, CancellationToken ct, bool canDelete = false)
@@ -91,20 +95,33 @@ public sealed partial class ArtSlotViewModel : ObservableObject
 
     public string Caption =>
         IsMarkedForDelete ? Strings.Art_WillDelete
-        : _index >= 0 ? string.Format(Format.PtBr, Strings.Art_Position, _index + 1, Count)
-        : LocalPath is not null ? WithOptionCount(Strings.Art_FromComputer)
+        : _index >= 0 ? string.Format(Format.Culture, Strings.Art_Position, _index + 1, Count)
+        : LocalPath is not null ? WithOptionCount(LocalCaption())
         : CurrentPath is not null ? WithOptionCount(Strings.Art_OnDrive)
         : Strings.Art_None;
 
     /// <summary>What a screen reader announces for the slot (WPF uses ToString for it).</summary>
     public override string ToString() => $"{Label}, {Caption}";
 
+    /// <summary>"do computador, ajustada para 140 × 200 (cortei as beiradas)": what the stick will get from the image.</summary>
+    private string LocalCaption()
+    {
+        if (_localPreview?.Conversion is not { Fit: not ArtFit.Untouched } c) return Strings.Art_FromComputer;
+        var text = string.Format(Format.Culture, Strings.Art_FromComputerSized, c.Width, c.Height);
+        return c.Fit switch
+        {
+            ArtFit.Cropped => $"{text} {Strings.Art_FitCropped}",
+            ArtFit.Padded => $"{text} {Strings.Art_FitPadded}",
+            _ => text,
+        };
+    }
+
     /// <summary>"no pendrive · 3 opções": tells the user the arrows lead to downloadable alternatives.</summary>
     private string WithOptionCount(string where) => Count switch
     {
         0 => where,
         1 => $"{where} · {Strings.Art_OneOption}",
-        _ => $"{where} · {string.Format(Format.PtBr, Strings.Art_Options, Count)}",
+        _ => $"{where} · {string.Format(Format.Culture, Strings.Art_Options, Count)}",
     };
 
     /// <summary>Initial position: <paramref name="preferred"/> when valid, else the extra image, else the first option.</summary>
@@ -118,6 +135,8 @@ public sealed partial class ArtSlotViewModel : ObservableObject
     internal void UseLocal(string path)
     {
         LocalPath = path;
+        _localPreview = null;
+        _localPrepare = PrepareAsync(path);
         Show(-1);
         Previous.NotifyCanExecuteChanged();
         Next.NotifyCanExecuteChanged();
@@ -171,14 +190,58 @@ public sealed partial class ArtSlotViewModel : ObservableObject
         PreviewError = null;
         if (index < 0)
         {
+            if (LocalPath is { } local && _localPreview is null && _localPrepare is { } prepare)
+            {
+                PreviewPath = null;
+                IsLoadingPreview = true;
+                PreviewLoad = ShowLocalAsync(local, prepare, version);
+                return;
+            }
             IsLoadingPreview = false;
-            PreviewPath = LocalPath ?? CurrentPath;
+            PreviewPath = _localPreview?.Path ?? LocalPath ?? CurrentPath;
             PreviewLoad = Task.CompletedTask;
             return;
         }
         PreviewPath = null;
         IsLoadingPreview = true;
         PreviewLoad = LoadPreviewAsync(Options[index], version);
+    }
+
+    // Awaited, so that a service that throws at once still comes back as a failed task.
+    private async Task<LocalArtPreview> PrepareAsync(string path) => await _art.PrepareLocalAsync(Slot, path, _ct);
+
+    /// <summary>
+    /// Shows the picture the stick would get. An image that cannot be used is dropped (Salvar leaves the slot as it was) and
+    /// the reason takes the place of the preview.
+    /// </summary>
+    private async Task ShowLocalAsync(string path, Task<LocalArtPreview> prepare, int version)
+    {
+        LocalArtPreview? preview = null;
+        string? error;
+        try
+        {
+            preview = await prepare;
+            error = null;
+        }
+        catch (OperationCanceledException) { return; }
+        catch (ArtConvertException e) { error = ErrorReporter.DoText(e); }   // our own text, which says what to do
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = Strings.Art_LocalUnreadable; }
+        if (LocalPath != path) return;   // another image was picked meanwhile
+        if (preview is not null) _localPreview = preview;
+        else
+        {
+            LocalPath = null;
+            _localPrepare = null;
+            OnPropertyChanged(nameof(ShowsLocal));
+            OnPropertyChanged(nameof(IsEmpty));
+            Previous.NotifyCanExecuteChanged();
+            Next.NotifyCanExecuteChanged();
+        }
+        OnPropertyChanged(nameof(Caption));
+        if (version != _previewVersion) return;   // the user already moved on
+        IsLoadingPreview = false;
+        PreviewPath = preview?.Path;
+        PreviewError = error;
     }
 
     private async Task LoadPreviewAsync(ArtOption option, int version)

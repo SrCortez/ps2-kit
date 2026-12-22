@@ -123,6 +123,10 @@ A UI mostra rotulos "Mode 1".."Mode 6" (labels `MODE1`..`MODE6`) e, ao seleciona
 ---------------------------------------------------------------------------
 ## 4. VMC (memory card virtual) para jogos de PS2
 
+> O formato **de dentro** do cartão (superbloco, FAT, entradas, ECC, `.psu`, arquivo do PCSX2) e o que o programa faz
+> com ele estão em documento interno do projeto e
+> `docs/memory-card-por-dentro.md` (Etapa 7).
+
 ### Pasta, nome, extensao [V]
 - Arquivo: `<prefixo BDM>VMC/<nome>.bin` (`sysCheckVMC`, system.c:1044-1048: `"%sVMC%s%s.bin"`; bdmsupport.c:358 `"%sVMC/%s.bin"`). `$VMC_n` guarda so `<nome>`, sem `.bin`, ate 31 chars (buffers de 32).
 - Nome padrao sugerido pela UI: `<grupo>_<slot>` (slot 0/1), ex. `SLUS_123.45_0`; ou o ID de GRUPO se o jogo estiver em `src/vmc_groups.c` (291 grupos, ex. `XEBP_100.01`, funcao `getGroupIdForTitleId`, guigame.c:217). Botao "Use Generic" grava `generic_0` / `generic_1` (guigame.c ~ 296-327). Ou seja, o compartilhamento e o fluxo previsto.

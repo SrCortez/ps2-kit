@@ -44,6 +44,12 @@ passos 3 e 4 viraram um só):
 4. **Conferir e fazer:** resumo em blocos, escolha da unidade de backup (só em "Manter alguns") e o botão **Começar**
    (ver "A tela Conferir e fazer").
 
+**Conserto do `ul.cfg` parado no meio** (`StickReading.UlRepairInterrupted`, revisão de 17/12/2026): os dois modos recusam
+antes de mexer em qualquer coisa (é um problema do plano, e `ClientJobRunner.StartAsync` confere de novo antes do primeiro
+passo) e mandam usar "Devolver o ul.cfg antigo…" no Verificar pendrive. Sem o registro do conserto, as metades de um jogo
+renomeado pareceriam sobras. A tela Formatar continua possível. Sem conserto parado, a pasta `PS2KIT` (cópias do
+`ul.cfg` guardadas pelo conserto) vem marcada para ficar em "Manter alguns" (`StrayEntry.KeepByDefault`).
+
 Até apertar **Começar** nada é gravado no pendrive. Só os dados do próprio programa (configurações, índice do
 acervo, cache de títulos e de artes) vão para a pasta `dados`.
 
@@ -370,7 +376,7 @@ Código: `src/PS2Kit.Core/Ps1/`.
 ### Como usar
 
 1. Em **Configurações**, escolha a **pasta dos jogos de PS1** (separada da pasta dos jogos de PS2).
-2. Em **Escolher**, marque os jogos de PS1 que devem entrar. Aceita `.cue` (com os `.bin`), `.zip` com o CUE e os BINs,
+2. Em **Escolher**, marque os jogos de PS1 que devem entrar. Aceita `.cue` (com os `.bin`), `.ccd` (com o `.img`), `.zip` com o CUE e os BINs,
    e `.vcd` pronto. Jogo de vários discos aparece como **um jogo só**.
 3. **Começar** como sempre. Os jogos de PS1 são gravados **depois** dos de PS2, no estágio "Jogos de PS1"; as artes vão
    no estágio de artes. A tela mostra "Convertendo <nome> para o PS2… 43%".
@@ -380,6 +386,35 @@ Código: `src/PS2Kit.Core/Ps1/`.
 
 O programa converte o CUE em VCD sozinho. A fragmentação do VCD é conferida **também em exFAT**; VCD fragmentado não
 derruba o jogo, só entra na lista "fragmentados" com o aviso de que pode não abrir.
+
+### `.cue` com o nome errado, `.ccd` e retomada (etapa 10, 17/12/2026)
+
+Nada disto foi testado num PS2.
+
+- **`.cue` que aponta para o `.bin` errado** (renomeado, ou com o caminho do computador de outra pessoa): o programa
+  procura o `.bin` certo **só na pasta do `.cue`**, e só quando o **nome** prova a ligação: o nome final escrito no
+  `.cue`; o `.bin` (ou `.img`) com o mesmo nome do `.cue`; ou, com várias faixas, os `.bin` com o nome do `.cue` e
+  "(Track N)". Um `.bin` de outro nome nunca é usado, mesmo sendo o único da pasta (um `.cue` que sobrou de um jogo
+  pegaria o `.bin` de outro). Também precisa fechar a conta (tamanhos múltiplos de 2352 e todas as faixas dentro dos
+  arquivos). A linha do jogo diz qual arquivo foi usado: "O .cue aponta para um arquivo com outro nome. Usei
+  "Jogo.bin", que está junto dele; o seu .cue não foi mudado." Com dúvida, nada é adivinhado e a linha ensina a
+  saída: deixar o `.bin` com o mesmo nome do `.cue`. Dentro de um `.zip`, que é um jogo só, vale também a única imagem
+  do pacote, se não houver outro `.cue`, `.ccd` ou outra imagem; o mesmo nome em duas pastas do `.zip` é dúvida. Uma
+  imagem nunca serve a dois jogos da lista. O `.cue` nunca é alterado. A lista, a leitura do código e a gravação usam
+  a mesma regra (`src/PS2Kit.Core/Ps1/CueFiles.cs`), e o `.bin`/`.cue` de jogo de PS2 também. `.cue` ou `.ccd` acima
+  de 256 KB é recusado com texto próprio.
+- **`.ccd` + `.img`** entram como um `.cue` + `.bin`, só com o `.img` do mesmo nome do `.ccd`. Com um `.cue` de mesmo
+  nome na pasta, vale o `.cue` e aparece uma linha só (o `.img` não aparece como solto). O `.sub` não é usado: jogo
+  europeu com proteção LibCrypt pode não abrir. `.ccd` sem `[TRACK]` (programa antigo), sem `.img` ou malformado tem
+  texto próprio, com o que fazer. `.img` solto: "Para usar um .img de PS1, deixe junto o .ccd ou o .cue com o mesmo
+  nome." `.iso` de PS1 continua recusado, com texto.
+- **`.zip` trocado ou danificado depois de entrar na lista:** a gravação confere a soma (CRC) de cada arquivo e para com
+  o texto que manda atualizar a lista ou baixar o jogo de novo.
+- **Retomada depois de uma queda:** para cada jogo de PS1 gravado antes da queda, o programa olha os VCDs no pendrive e
+  descobre de novo o código (para as artes, inclusive de jogo em `.zip`), a fragmentação e se o jogo ficou sem capa. O
+  arquivo do trabalho não mudou; um trabalho que caiu numa versão antiga também é retomado assim. VCD que não dá para
+  ler não para o trabalho.
+- O índice guardado da pasta de PS1 passou à versão 2: na primeira vez, a pasta é lida de novo inteira.
 
 ### O que é gravado no pendrive
 
@@ -418,10 +453,9 @@ Os quatro arquivos são baixados uma vez e guardados em `dados` (ver `docs/licen
 
 ### Lacunas pequenas conhecidas
 
-- Retomar um trabalho depois de uma queda perde o aviso de fragmentação dos jogos de PS1 gravados antes da queda.
-- Um jogo de PS1 em `.zip` gravado antes de uma queda também fica sem artes na retomada (o código lido do `.zip` não é
-  guardado no trabalho).
-- Sem suporte a `.7z`, `.rar`, `.chd`, `PREGAP`/`POSTGAP` do CUE nem `PATCH`/`CHEATS` (fora desta fase).
+- As duas lacunas da retomada (aviso de fragmentação e artes do `.zip`) foram fechadas na etapa 10 (ver acima).
+- Sem suporte a `.7z`, `.rar`, `.chd`, `.ecm`, `.pbp`, `.bin` sem `.cue`, `PREGAP`/`POSTGAP` do CUE nem `PATCH_x.BIN`.
+  O `CHEATS.TXT` de cada jogo se edita na aba Jogos (ver `docs/config-vmc-cheats.md`).
 - CUE com números fora do formato (faixa fora de 01 a 99, segundo acima de 59, quadro acima de 74, mais de 99 faixas,
   número grande demais) é recusado como "CUE malformado", com a frase que manda gerar o CUE de novo.
 
@@ -515,3 +549,75 @@ Decisões tomadas durante a construção, registradas para quem for mexer nesta 
 - A janela real de limpeza (`BackupCleanupDialog.ShowDialog`) e a abertura do Explorer ("Ver o backup") nunca rodaram;
   os testes usam dublês de `IDialogService`.
 - Formatação real, UAC real e retomada no meio da formatação num disco de verdade não foram exercitados.
+
+## Conferir as cópias do acervo (19/12/2026)
+
+Em **Configurações**, o botão **Conferir as cópias…** lê cada ISO da pasta de jogos e calcula o MD5. Depois compara com
+a lista do PlayStation 2 do Redump que a pessoa baixou no site e escolheu (o programa não baixa a lista: o `robots.txt` do
+Redump pede que robôs não baixem; ver a avaliação interna do projeto). A lista é a mesma do "Conferir cópia"
+da aba Jogos, guardada em `dados\redump\ps2.dat`.
+
+- **Só lê.** Os resultados ficam em `dados\conferencia-acervo.json`, nunca na pasta do acervo. Cada jogo é guardado assim
+  que termina de ser lido; Cancelar e fechar o programa não perdem o que já foi lido.
+- **Segunda vez:** um jogo com o mesmo caminho, tamanho e data não é lido de novo. A comparação com a lista é feita na
+  hora de mostrar, então trocar a lista não exige ler os jogos de novo.
+- **Resultado:** quantos são iguais a uma cópia conhecida, os nomes dos diferentes (normal em tradução ou mod; num jogo
+  que deveria ser original, pode ser cópia com defeito) e quantos são de CD, que a lista guarda em outro formato e não dá
+  para comparar.
+- **Na lista do Atualizar pendrive:** cada jogo de PS2 conferido mostra "Cópia igual à do disco original" ou, em
+  amarelo, "Cópia diferente…".
+- Enquanto lê, organizar nomes, converter ZSO e trocar a pasta esperam. As outras telas continuam livres.
+- **Falta:** conferir um acervo de verdade inteiro (a leitura das listas reais já foi conferida, ver abaixo). Jogos de CD
+  de PS2.
+
+### Listas baixadas do libretro, PS1 e Super Nintendo (19/12/2026)
+
+O dono do projeto perguntou se a lista não podia ficar guardada em algum lugar, para ninguém precisar baixar à mão. O projeto
+libretro (do RetroArch) mantém no GitHub uma cópia das listas do Redump e do No-Intro, em formato texto "clrmamepro",
+com licença CC BY-SA 4.0. O `robots.txt` do Redump vale para o site deles, não para o GitHub. A avaliação ficou registrada nas notas internas do projeto.
+
+- **Onde:** `RomListKind` (em `Redump/RedumpList.cs`) tem as três listas: `ps2.dat` e `ps1.dat` (Redump) e `snes.dat`
+  (No-Intro), todas em `dados\redump`. O endereço é o arquivo "raw" do repositório `libretro/libretro-database`.
+- **Quando baixa:** só quando a pessoa diz Sim na pergunta "Baixar a lista agora?" ou clica em **Baixar a lista**. Não
+  escolhe outro arquivo. A lista é lida inteira antes de ser guardada (`.part` trocado só depois), então um download
+  ruim nunca troca uma lista boa.
+- **Leitura:** `RedumpList.Read` reconhece sozinho o XML do site do Redump e o texto do libretro. Cada lista só aceita o
+  próprio console ("Sony - PlayStation" não passa por "PlayStation 2", e vice-versa).
+- **Uma lista para o programa todo:** `RomLists` (no App) é uma só, usada pelas Configurações, pela janela Conferir cópia
+  e pela seção Super Nintendo. Ela lê de novo só quando o arquivo muda, o que resolveu o "Conferir cópia" que via a lista
+  velha até abrir o programa de novo.
+- **PS1:** a lista do Redump guarda, para cada disco, só a faixa de dados (Track 01, ou o `.bin` único). O programa lê o
+  `.cue` e calcula o MD5 do primeiro arquivo quando ele tem só a faixa 1. Um disco em `.zip`, `.vcd`, `.ccd` ou com todas
+  as faixas num arquivo só fica de fora. Um jogo de vários discos só aparece como "igual" quando todos os discos
+  comparáveis batem; um disco diferente basta para "diferente".
+- **Super Nintendo:** o programa já calculava o CRC-32 de cada ROM sem o cabeçalho de copiadora, que é como o No-Intro
+  guarda. Conferir é instantâneo e não lê as ROMs de novo. Com uma lista guardada, a pasta já abre marcada.
+- **Crédito:** na tela Sobre ("Listas dos discos e cartuchos originais") e no texto da pergunta.
+- **Conferido com as listas reais** (baixadas em 19/12/2026, versão 2026.11.14, num programa de teste fora do projeto):
+  PS2 com 11.110 discos, PS1 com 10.102 e Super Nintendo com 3.742 cartuchos, cada uma lida em menos de 0,2 s. Cada lista
+  recusou ser lida como a de outro console. Na pasta `D:\Jogos SNES` do dono, quase todas as ROMs saíram iguais ao
+  original. As "diferentes" foram as de amostra, protótipo ou marcadas `[b]`. Nada disso foi gravado no programa nem no
+  repositório.
+- **Teste no programa (19/12/2026, build Debug, internet de verdade):**
+  - **Super Nintendo**, pasta `D:\Jogos SNES` (2.105 `.sfc` entre quase 13 mil arquivos, com subpastas): "Conferir com a
+    lista…" fez a pergunta, o Sim baixou a lista em poucos segundos e a coluna Situação se encheu. Resumo: "Das 2103 ROMs,
+    2056 são iguais a um cartucho original (lista do No-Intro). 47 são diferentes…".
+  - **Erro achado e corrigido:** com milhares de ROMs a aba Apps travava por vários segundos a cada giro da roda do mouse.
+    A lista de ROMs não tinha rolagem própria, então crescia com as linhas e desenhava todas de uma vez. Agora ela tem
+    altura máxima (420) e rolagem própria, e desenha só as linhas à vista (a roda passa para a página quando a lista chega
+    ao fim). Teste novo em `LayoutTests`. Ler a pasta inteira leva cerca de 1 minuto.
+  - **PS2**, Configurações > "Conferir as cópias…" com a pasta de jogos (110 jogos): o Sim baixou a lista e a leitura
+    começou ("Conferindo 3 de 110…, falta cerca de 36 min"). Cancelar no jogo 9 mostrou o relatório parcial (8 lidos, 6
+    iguais, 1 diferente, 1 CD sem comparação) e o aviso de que o lido fica guardado. Pedir de novo recomeçou em "1 de
+    102", sem perguntar pela lista outra vez. Fim, em cerca de 35 min: 110 jogos, 33 iguais ao disco original, 72
+    diferentes (quase todos com "BR" ou "Dublado" no nome, ou seja, traduções) e 5 CDs sem comparação.
+  - **Janela Conferir cópia** (aba Jogos, com a pasta de teste `demo-facebook`, só leitura), sem lista guardada: o botão
+    **Baixar a lista** baixou e já mostrou "Lista de 2026.11.14, com 11.110 discos", trocando o botão de escolher por
+    "Trocar a lista…". Os jogos dessa pasta são de mentira (2 MB), então o programa os trata como CD ("não dá para
+    comparar"): é a regra do tamanho, certa para jogos de verdade.
+  - **Atualizar pendrive**, passo 3: cada jogo do acervo mostra "Cópia igual à do disco original (Redump)" ou "Cópia
+    diferente…". **Segundo erro achado e corrigido:** a lista do acervo rolava para o lado, então a frase longa do
+    "diferente" (e nomes longos) não quebrava linha e saía cortada na borda. Agora a lista não rola para o lado e o texto
+    quebra. Teste novo em `LayoutTests`.
+  - **PS1:** não há jogo de PS1 em `.cue`/`.bin` neste PC (só `.VCD`, que não se comparam), então a conferência de PS1
+    ficou só nos testes automáticos.

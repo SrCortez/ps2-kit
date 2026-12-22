@@ -14,10 +14,11 @@ public sealed record Ps1Disc(int Number, Ps1SourceKind Kind, string Path, long V
 /// <summary>
 /// A PS1 game of the library, with its discs in order. <see cref="Key"/> is the full path of disc 1. A row that
 /// cannot be used (for example a .7z or a .bin without .cue) has a <see cref="Problem"/>, its file as the key and,
-/// when it is not a disc at all, no discs.
+/// when it is not a disc at all, no discs. <see cref="Note"/> is a remark that does not stop the game (for example a
+/// .cue whose .bin names were corrected); it comes last and is optional, so a job saved before it still loads.
 /// </summary>
 public sealed record Ps1Game(string Key, string Name, string OplTitle, IReadOnlyList<Ps1Disc> Discs, GameCode? Code,
-    string? Problem)
+    string? Problem, string? Note = null)
 {
     public long SizeBytes => Discs.Sum(d => d.VcdBytes);
     public bool MultiDisc => Discs.Count > 1;

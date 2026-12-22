@@ -68,7 +68,7 @@ public static class LibraryNames
         {
             if (game.Code is not { } code || game.Problem is not null)
             {
-                skipped.Add(new LibrarySkip(game.Path, "Não li o código deste disco."));
+                skipped.Add(new LibrarySkip(game.Path, Texts.LibraryNames_Plan));
                 continue;
             }
 
@@ -82,7 +82,7 @@ public static class LibraryNames
             }
             if (string.IsNullOrEmpty(title))
             {
-                skipped.Add(new LibrarySkip(game.Path, "Não achei um título para este jogo."));
+                skipped.Add(new LibrarySkip(game.Path, Texts.LibraryNames_Plan2));
                 continue;
             }
             var standard = StandardMarks(title);
@@ -93,7 +93,7 @@ public static class LibraryNames
             var newPath = Path.Combine(Path.GetDirectoryName(game.Path) ?? "", newName);
             if (newPath.Length > MaxPathLength)
             {
-                skipped.Add(new LibrarySkip(game.Path, "O nome ficaria grande demais para o Windows."));
+                skipped.Add(new LibrarySkip(game.Path, Texts.LibraryNames_Plan3));
                 continue;
             }
 
@@ -112,12 +112,12 @@ public static class LibraryNames
         {
             if (collisions.Contains(game.Path))
             {
-                skipped.Add(new LibrarySkip(game.Path, "Dois jogos desta pasta ficariam com o mesmo nome."));
+                skipped.Add(new LibrarySkip(game.Path, Texts.LibraryNames_Plan4));
                 continue;
             }
             if (fileExists(newPath) && !string.Equals(newPath, game.Path, StringComparison.OrdinalIgnoreCase))
             {
-                skipped.Add(new LibrarySkip(game.Path, "Já existe um arquivo com esse nome na pasta."));
+                skipped.Add(new LibrarySkip(game.Path, Texts.LibraryNames_Plan5));
                 continue;
             }
             var folder = Path.GetRelativePath(libraryFolder, Path.GetDirectoryName(game.Path) ?? "");
@@ -133,12 +133,12 @@ public static class LibraryNames
     {
         var parts = new List<string>();
         var leading = GameTitle.LeadingCodeOf(currentName);
-        if (leading is null) parts.Add("põe o código");
+        if (leading is null) parts.Add(Texts.LibraryNames_ReasonFor);
         else if (!string.Equals(Alnum(leading), Alnum(code.Value), StringComparison.OrdinalIgnoreCase))
-            parts.Add("o código do nome não é o do disco");
-        if (fromDatabase) parts.Add("põe o nome do jogo");
-        if (!string.Equals(standard, title, StringComparison.Ordinal)) parts.Add("escreve a marca do jeito padrão");
-        if (parts.Count == 0) parts.Add("tira espaços e símbolos");
+            parts.Add(Texts.LibraryNames_ReasonFor2);
+        if (fromDatabase) parts.Add(Texts.LibraryNames_ReasonFor3);
+        if (!string.Equals(standard, title, StringComparison.Ordinal)) parts.Add(Texts.LibraryNames_ReasonFor4);
+        if (parts.Count == 0) parts.Add(Texts.LibraryNames_ReasonFor5);
         return string.Join("; ", parts);
     }
 

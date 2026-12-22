@@ -421,6 +421,31 @@ public class TestedVersionTests : IDisposable
     }
 
     [Fact]
+    public async Task The_isr_tested_build_has_the_version_and_date_the_lookup_gives()
+    {
+        // The release "latest" of wLaunchELF ISR as GitHub listed it on 17/12/2026 (two of its ~40 files): the version is the date of
+        // BOOT-EXFAT.ELF, since no file name carries a number. Equal values mean the tested and the newest ways share one cache folder.
+        var isr = AppRecipeSet.LoadDefault().Get("wlaunchelf-isr");
+        const string json = """
+            {"assets":[
+             {"name":"BOOT-EXFAT-DS34.ELF","size":371092,"digest":"sha256:182bc402c22f4e49ca42e1dbac857e2b062ab7494f3f7c5197a1af0bb5a67ae9",
+              "updated_at":"2026-01-14T03:21:59Z","browser_download_url":"https://github.com/israpps/wLaunchELF_ISR/releases/download/latest/BOOT-EXFAT-DS34.ELF"},
+             {"name":"BOOT-EXFAT.ELF","size":356052,"digest":"sha256:2254d5684904d42088421fc6ef6cf46299faa8c85e5764a3789de7108180a6d7",
+              "updated_at":"2026-01-14T03:22:06Z","browser_download_url":"https://github.com/israpps/wLaunchELF_ISR/releases/download/latest/BOOT-EXFAT.ELF"}]}
+            """;
+        var http = new FakeHttpSource().Respond(isr.ReleaseApi!, 200, json);
+        var check = await new ReleaseClient(http, Path.Combine(_dir, "releases.json"), () => Now).GetAsync(isr, false, default);
+
+        var release = check.Release!;
+        Assert.Equal(isr.Tested!.Version, release.Version);
+        Assert.Equal(isr.Tested.Date, release.Date);
+        var asset = release.Assets.Single(a => a.Name == isr.Asset);
+        Assert.Equal(isr.Tested.Sha256, asset.Sha256);
+        Assert.Equal(isr.Tested.Size, asset.Size);
+        Assert.Equal(isr.Tested.Url, asset.Url.ToString());
+    }
+
+    [Fact]
     public void A_recipe_that_is_fixed_already_stays_as_it_is()
     {
         var cheat = AppRecipeSet.LoadDefault().Get("cheatdevice");

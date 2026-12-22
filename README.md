@@ -10,6 +10,13 @@ OPL antigo e instala ou atualiza os aplicativos do PS2.
 
 *A aba Jogos. A captura foi feita com uma pasta de teste e jogos de nomes inventados.*
 
+## In English
+
+PS2 Kit is a free Windows program that prepares the USB drive or external hard drive of a PS2 (and the USB drive of a PS3)
+for Open PS2 Loader (OPL): it formats the drive, gives the games the right names, downloads covers and installs PS2 apps.
+For now the program is only in Portuguese. English screens are written, but they stay hidden until someone who reads
+English well has reviewed them.
+
 ## Baixar
 
 Página de versões: <https://github.com/SrCortez/ps2-kit/releases>.

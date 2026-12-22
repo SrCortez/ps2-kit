@@ -11,8 +11,8 @@ public static class OplKit
 {
     public const string FolderName = "KIT-OPL";
 
-    private const string OutsideText = "A pasta do kit não fica dentro do pendrive escolhido, então não gravei nada. Clique em Atualizar e tente de novo.";
-    private const string WriteFailText = "Não consegui gravar o KIT-OPL. Feche as janelas que estejam abertas no pendrive e tente de novo.";
+    private static string OutsideText => Texts.OplKit_OutsideText;
+    private static string WriteFailText => Texts.OplKit_WriteFailText;
 
     private const string ReadmeName = "LEIA-ME-ATUALIZAR.txt";
     private const string ConfApps = "uLaunchelf=mc0:/BOOT/BOOT2.ELF\n";
@@ -32,6 +32,27 @@ public static class OplKit
 
     public static bool Exists(string root) => Directory.Exists(Path.Combine(root, FolderName));
 
+    /// <summary>
+    /// True when <c>KIT-OPL</c> at <paramref name="root"/> is the kit this program builds: its how-to and
+    /// <c>BOOT\BOOT.ELF</c> are there and nothing else sits beside <c>BOOT</c>, <c>OPL</c> and the how-to. A folder of the
+    /// person with the same name and other things inside is not the kit.
+    /// </summary>
+    public static bool IsKit(string root)
+    {
+        var kit = Path.Combine(root, FolderName);
+        try
+        {
+            if (!File.Exists(Path.Combine(kit, ReadmeName)) || !File.Exists(Path.Combine(kit, "BOOT", "BOOT.ELF"))) return false;
+            return Directory.EnumerateFileSystemEntries(kit).Select(Path.GetFileName)
+                .All(n => n is not null && (n.Equals("BOOT", StringComparison.OrdinalIgnoreCase) || n.Equals("OPL", StringComparison.OrdinalIgnoreCase)
+                    || n.Equals(ReadmeName, StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public static async Task WriteAsync(string root, AppPackage opl, AppPackage wlaunchelf, AppPackage lang, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
@@ -40,8 +61,8 @@ public static class OplKit
 
         var oplElf = Need(opl, "OPNPS2LD.ELF", "Open PS2 Loader");
         var wlElf = Need(wlaunchelf, "BOOT.ELF", "wLaunchELF");
-        var lng = Need(lang, "lang_Portuguese_BR.lng", "Português do Brasil");
-        var font = Need(lang, "font_Portuguese_BR.ttf", "Português do Brasil");
+        var lng = Need(lang, "lang_Portuguese_BR.lng", Texts.OplKit_WriteAsync);
+        var font = Need(lang, "font_Portuguese_BR.ttf", Texts.OplKit_WriteAsync);
 
         SweepLeftovers(root);
         var staging = kit + ".novo-" + Guid.NewGuid().ToString("N");
@@ -98,7 +119,7 @@ public static class OplKit
     private static string Need(AppPackage package, string name, string title) =>
         package.Files.TryGetValue(name, out var path) && File.Exists(path)
             ? path
-            : throw new AppDownloadException($"O pacote do {title} está incompleto e não foi usado. Tente de novo mais tarde.");
+            : throw new AppDownloadException(TextFormat.With(Texts.OplKit_Need, title));
 
     private static async Task CopyAsync(string source, string target, CancellationToken ct)
     {

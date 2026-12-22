@@ -1,6 +1,7 @@
 using System.Text;
 using PS2Kit.Core.Client;
 using PS2Kit.Core.Games;
+using PS2Kit.Core.Sharing;
 
 namespace PS2Kit.Core.GameConfig;
 
@@ -16,10 +17,13 @@ public sealed class GameConfigStore(VmcStore vmcs)
 {
     private const string CfgFolder = "CFG";
     private const string ChtFolder = "CHT";
-    private const string ReadFailedText = "Não consegui ler a configuração deste jogo. Clique em Atualizar e tente de novo.";
-    private const string WriteFailedText = "Não deu para gravar no pendrive. Confira se ele está conectado e sem proteção contra gravação e tente de novo.";
+    private static string ReadFailedText => Texts.GameConfigStore_ReadFailedText;
+    private static string WriteFailedText => Texts.GameConfigStore_WriteFailedText;
 
-    internal const string BackupFailedText = "Não consegui guardar a cópia das cheats antigas, então não mudei nada. Confira se o pendrive tem espaço e não está travado para escrita.";
+    /// <summary>How a file of this root is removed or replaced: for good on a pendrive, to the Recycle Bin in the network library.</summary>
+    public Func<string, ITargetFiles> FilesFor { get; init; } = _ => PermanentFiles.Instance;
+
+    internal static string BackupFailedText => Texts.GameConfigStore_BackupFailedText;
 
     public GameConfigData Load(string root, GameCode code)
     {
@@ -42,12 +46,12 @@ public sealed class GameConfigStore(VmcStore vmcs)
             var cfg = File.Exists(path) ? OplCfgFile.Parse(File.ReadAllBytes(path)) : new OplCfgFile();
             OldCfgUpgrade.Apply(cfg);
             settings.ApplyTo(cfg);
-            if (cfg.IsEmpty) DeleteFile(path);
-            else WriteAtomic(path, cfg.ToBytes());
+            if (cfg.IsEmpty) DeleteFile(root, path);
+            else WriteAtomic(root, path, cfg.ToBytes());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new StickEditException(WriteFailedText);
+            throw WriteFailed(e);
         }
     }
 
@@ -55,10 +59,10 @@ public sealed class GameConfigStore(VmcStore vmcs)
     {
         var path = CfgPath(root, code);
         RequireStick(root);
-        try { DeleteFile(path); }
+        try { DeleteFile(root, path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new StickEditException(WriteFailedText);
+            throw WriteFailed(e);
         }
     }
 
@@ -93,14 +97,14 @@ public sealed class GameConfigStore(VmcStore vmcs)
             {
                 var old = File.ReadAllBytes(path);
                 if (bytes is not null && old.AsSpan().SequenceEqual(bytes)) return;
-                KeepCopy(path, old);
+                KeepCopy(root, path, old);
             }
-            if (bytes is null) DeleteFile(path);
-            else WriteAtomic(path, bytes);
+            if (bytes is null) DeleteFile(root, path);
+            else WriteAtomic(root, path, bytes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new StickEditException(WriteFailedText);
+            throw WriteFailed(e);
         }
     }
 
@@ -139,12 +143,12 @@ public sealed class GameConfigStore(VmcStore vmcs)
                 if (!File.Exists(path)) continue;
                 var cfg = OplCfgFile.Parse(File.ReadAllBytes(path));
                 if (!OldCfgUpgrade.Apply(cfg)) continue;
-                WriteAtomic(path, cfg.ToBytes());
+                WriteAtomic(root, path, cfg.ToBytes());
                 changed++;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                throw new StickEditException(WriteFailedText);
+                throw WriteFailed(e);
             }
         }
         return changed;
@@ -174,32 +178,35 @@ public sealed class GameConfigStore(VmcStore vmcs)
             throw new StickEditException(StickGameEdits.StickMissingText);
     }
 
-    private static void KeepCopy(string path, byte[] old)
+    /// <summary>The pt-BR error of a failed write; a refusal of the network library keeps its own text.</summary>
+    private static StickEditException WriteFailed(Exception e) =>
+        e is NetworkLibraryException ? new StickEditException(e.Message, e) : new StickEditException(WriteFailedText);
+
+    private void KeepCopy(string root, string path, byte[] old)
     {
-        try { WriteAtomic(path + ".bak", old); }
+        try { WriteAtomic(root, path + ".bak", old); }
+        catch (NetworkLibraryException) { throw; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new StickEditException(BackupFailedText);
         }
     }
 
-    private static void DeleteFile(string path)
-    {
-        if (File.Exists(path)) File.Delete(path);
-    }
+    private void DeleteFile(string root, string path) => FilesFor(root).Delete(path);
 
-    private static void WriteAtomic(string path, byte[] bytes)
+    private void WriteAtomic(string root, string path, byte[] bytes)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var part = path + ".part";
+        var files = FilesFor(root);
+        files.CreateFolder(Path.GetDirectoryName(path)!);
+        var part = files.NewFile(path + ".part");
         try
         {
             File.WriteAllBytes(part, bytes);
-            File.Move(part, path, overwrite: true);
+            files.Replace(part, path);
         }
         catch
         {
-            try { File.Delete(part); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { files.DeletePart(part); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // own .part
             throw;
         }
     }

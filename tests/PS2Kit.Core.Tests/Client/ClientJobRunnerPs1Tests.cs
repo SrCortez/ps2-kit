@@ -227,6 +227,155 @@ public sealed class ClientJobRunnerPs1Tests : IDisposable
         Assert.Equal(["XX.Crash Bandicoot (USA).ELF", "XX.Spyro the Dragon (USA).ELF"], _ps1.Art.Select(a => a.ArtKey));
     }
 
+    /// <summary>Runs <paramref name="plan"/> until <paramref name="doneKey"/> is saved as done, then "crashes".</summary>
+    private async Task CrashAfter(ClientPlan plan, string doneKey)
+    {
+        var crashed = false;
+        await Assert.ThrowsAsync<SimulatedCrash>(() => Runner(s =>
+        {
+            if (!crashed && s.Done.Contains(doneKey))
+            {
+                crashed = true;
+                throw new SimulatedCrash();
+            }
+        }).StartAsync(plan, null, null, null, default));
+    }
+
+    private async Task<JobReport> ResumeAsync() =>
+        Assert.IsType<JobOutcome.Finished>(await Runner().ResumeAsync(Stick, null, null, default)).Report;
+
+    [Fact]
+    public async Task Resume_gives_the_zip_game_its_art()
+    {
+        var crash = Ps1("Crash Bandicoot (USA)", null);   // a .zip: the code is read only while writing
+        var code = new GameCode("SCUS_944.26");
+        _ps1.Install = g => new Ps1Written(Ps1Names.ElfName(g), Path.Combine(Stick, "APPS", g.OplTitle), code, false);
+        await CrashAfter(Plan([], crash, Spyro), "ps1:" + crash.Key);
+        _ps1.Inspections[crash.Key] = new Ps1Inspection(code, false, true);
+
+        var report = await ResumeAsync();
+
+        Assert.Equal([crash.Key], _ps1.InspectCalls);
+        Assert.Contains(_ps1.Art, a => a.Code == code && a.ArtKey == Ps1Names.ElfName(crash));
+        Assert.DoesNotContain("Crash Bandicoot", report.ArtMissing);
+    }
+
+    [Fact]
+    public async Task Resume_keeps_the_fragmented_warning()
+    {
+        var crash = Crash;
+        _ps1.Install = g => new Ps1Written(Ps1Names.ElfName(g), Path.Combine(Stick, "APPS", g.OplTitle), g.Code, Fragmented: true);
+        await CrashAfter(Plan([], crash, Spyro), "ps1:" + crash.Key);
+        _ps1.Install = null;
+        _ps1.Inspections[crash.Key] = new Ps1Inspection(crash.Code, true, true);
+
+        var report = await ResumeAsync();
+
+        Assert.Equal(["Crash Bandicoot (PS1)"], report.Fragmented);
+    }
+
+    [Fact]
+    public async Task Resume_after_the_art_still_says_there_is_no_cover()
+    {
+        var crash = Crash;
+        _ps1.FillArt = (_, _) => new ArtResult([ArtType.ICO], [], []);   // no cover found for it
+        await CrashAfter(Plan([], crash), "ps1arte:" + crash.Key);
+        _ps1.Inspections[crash.Key] = new Ps1Inspection(crash.Code, false, false);
+        _ps1.Art.Clear();
+
+        var report = await ResumeAsync();
+
+        Assert.Empty(_ps1.Art);   // the art is not fetched twice
+        Assert.Equal(["Crash Bandicoot"], report.ArtMissing);
+    }
+
+    [Fact]
+    public async Task Resume_after_the_art_with_a_cover_says_nothing()
+    {
+        var crash = Crash;
+        await CrashAfter(Plan([], crash), "ps1arte:" + crash.Key);
+
+        var report = await ResumeAsync();
+
+        Assert.Empty(report.ArtMissing);
+        Assert.Empty(report.Fragmented);
+    }
+
+    private sealed class InlineProgress(Action<JobProgress> report) : IProgress<JobProgress>
+    {
+        public void Report(JobProgress value) => report(value);
+    }
+
+    [Fact]
+    public async Task Resume_with_nothing_readable_finishes()
+    {
+        var crash = Ps1("Crash Bandicoot (USA)", null);
+        await CrashAfter(Plan([], crash, Spyro), "ps1:" + crash.Key);
+        _ps1.Inspections[crash.Key] = new Ps1Inspection(null, false, false);
+        _ps1.Art.Clear();
+
+        var report = await ResumeAsync();
+
+        Assert.Empty(report.Failures);
+        Assert.Contains("Crash Bandicoot", report.ArtMissing);
+        Assert.DoesNotContain(_ps1.Art, a => a.ArtKey == Ps1Names.ElfName(crash));
+    }
+
+    [Fact]
+    public async Task First_run_never_inspects()
+    {
+        await RunAsync(Plan([], Crash, Spyro));
+        Assert.Empty(_ps1.InspectCalls);
+    }
+
+    [Fact]
+    public async Task Resume_without_the_stick_stops_before_inspecting()
+    {
+        var crash = Crash;
+        await CrashAfter(Plan([], crash, Spyro), "ps1:" + crash.Key);
+
+        // Another stick shows up at the letter once the PS1 stage starts again (told in the same thread, at once).
+        var swap = new InlineProgress(p => { if (p.Stage == JobStage.AddingPs1) _volumes.Serial = 0x0BAD_0BAD; });
+        var outcome = await Runner().ResumeAsync(Stick, null, swap, default);
+
+        Assert.IsType<JobOutcome.Stopped>(outcome);
+        Assert.Empty(_ps1.InspectCalls);
+        Assert.Equal([crash.Key], _ps1.Installed);
+    }
+
+    [Fact]
+    public async Task Resume_with_every_ps1_game_written_does_not_inspect_another_stick()
+    {
+        // Every PS1 game was written before the crash: no "Jogos de PS1" stage, but the VCDs are still looked at. Another
+        // stick shows up at the letter just when the PS1 step checks it (the check is the read made from that step).
+        var crash = Crash;
+        await CrashAfter(Plan([], crash, Spyro), "ps1:" + Spyro.Key);
+        var stages = new List<JobStage>();
+        var progress = new InlineProgress(p => stages.Add(p.Stage));
+        _volumes.BeforeRead = () =>
+        {
+            if (new System.Diagnostics.StackTrace().ToString().Contains("AddPs1Async", StringComparison.Ordinal))
+                _volumes.Serial = 0x0BAD_0BAD;
+        };
+
+        var outcome = await Runner().ResumeAsync(Stick, null, progress, default);
+
+        Assert.DoesNotContain(JobStage.AddingPs1, stages);
+        Assert.Equal(0x0BAD_0BADu, _volumes.Serial);   // the PS1 step did look at the stick
+        Assert.IsType<JobOutcome.Stopped>(outcome);
+        Assert.Empty(_ps1.InspectCalls);
+    }
+
+    [Fact]
+    public async Task Resume_with_every_ps1_game_written_inspects_the_same_stick()
+    {
+        await CrashAfter(Plan([], Crash, Spyro), "ps1:" + Spyro.Key);
+
+        await ResumeAsync();
+
+        Assert.Equal([Crash.Key, Spyro.Key], _ps1.InspectCalls);
+    }
+
     [Fact]
     public async Task FragmentedPs1Reported()
     {
@@ -340,5 +489,42 @@ public sealed class ClientJobRunnerPs1Tests : IDisposable
         Assert.DoesNotContain(_saved, s => s.Stage == JobStage.AddingPs1);
         Assert.Empty(report.Ps1Added);
         Assert.False(report.Ps1NeedsMemoryCardCopy);
+    }
+
+    // ---- conserto do ul.cfg parado no meio
+
+    private void StopARepair()
+    {
+        var folder = Path.Combine(Stick, "PS2KIT", "ul", "20261217-102030");
+        Directory.CreateDirectory(folder);
+        PS2Kit.Core.Ul.UlRepairUndo.WriteRecord(folder, new PS2Kit.Core.Ul.UlRepairRecord(1, PS2Kit.Core.Ul.UlRepairRecord.Writing,
+            DateTime.UtcNow, false, null, PS2Kit.Core.Ul.UlRepairUndo.Sha([1]), []));
+    }
+
+    [Theory]
+    [InlineData(ClientMode.AddOnly)]
+    [InlineData(ClientMode.KeepSome)]
+    public void Plan_with_a_repair_stopped_in_the_middle_has_a_problem(ClientMode mode)
+    {
+        StopARepair();
+        var reading = StickReader.Read(Stick, _volumes, new FakeTitles(), _ => 1, default);
+
+        var plan = ClientPlanner.Build(new ClientChoices(mode, reading) { NewGames = [Ps2Game()] });
+
+        Assert.Contains(plan.Problems, x => x.Contains("Devolver o ul.cfg antigo"));
+    }
+
+    [Fact]
+    public async Task Start_refuses_when_a_repair_stopped_after_the_plan()
+    {
+        var plan = Plan([Ps2Game()]);
+        StopARepair();
+
+        var stop = Assert.IsType<JobOutcome.Stopped>(await Runner().StartAsync(plan, null, null, null, default));
+
+        Assert.Contains("Devolver o ul.cfg antigo", stop.Message);
+        Assert.Empty(_log);
+        Assert.Empty(_saved);
+        Assert.False(File.Exists(Path.Combine(Stick, @"DVD\SLUS_212.34.Jogo Novo.iso")));
     }
 }

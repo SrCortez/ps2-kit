@@ -13,7 +13,7 @@ public sealed class BackupCleanupViewModel
     public BackupCleanupViewModel(IReadOnlyList<BackupEntry> entries)
     {
         Rows = entries.Select(e => new BackupCleanupRow(e)).ToList();
-        HeaderText = string.Format(Format.PtBr, Strings.Client_CleanupHeader, Format.Backups(entries.Count), Format.Size(entries.Sum(e => e.SizeBytes)));
+        HeaderText = string.Format(Format.Culture, Strings.Client_CleanupHeader, Format.Backups(entries.Count), Format.Size(entries.Sum(e => e.SizeBytes)));
     }
 
     public IReadOnlyList<BackupCleanupRow> Rows { get; }
@@ -31,8 +31,8 @@ public sealed partial class BackupCleanupRow(BackupEntry entry) : ObservableObje
     public BackupEntry Entry { get; } = entry;
 
     /// <summary>"01/12/2026 10:00 · PS2 · 3 jogos · 2,0 GB" (local time).</summary>
-    public string Text { get; } = string.Format(Format.PtBr, Strings.Client_CleanupRow,
-        entry.CreatedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Format.PtBr), entry.StickLabel, Format.Games(entry.Games), Format.Size(entry.SizeBytes));
+    public string Text { get; } = string.Format(Format.Culture, Strings.Client_CleanupRow,
+        entry.CreatedUtc.ToLocalTime().ToString(Strings.Format_DateTime, Format.Culture), entry.StickLabel, Format.Games(entry.Games), Format.Size(entry.SizeBytes));
 
     [ObservableProperty] public partial bool Checked { get; set; }
 }

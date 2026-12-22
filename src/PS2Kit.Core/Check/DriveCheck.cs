@@ -17,12 +17,18 @@ public enum FixKind
     MoveFolder,
     /// <summary>Converts each art of <see cref="CheckFix.Files"/> to PNG, with the originals copied to <see cref="CheckFix.Target"/> first (see <c>ArtRepair</c>).</summary>
     ConvertArt,
+    /// <summary>Opens the repair of the list of games in parts (<c>UlRepair</c>); <see cref="CheckFix.Target"/> is the ul.cfg path.</summary>
+    RepairUl,
+    /// <summary>Joins the game in parts <see cref="CheckFix.Code"/> into one ISO (<c>UlToIso</c>), asked on the Games screen.</summary>
+    UlToIso,
 }
 
 /// <summary>A safe change for one finding. Paths are full paths inside the checked root.</summary>
 /// <param name="Description">What will happen, in pt-BR, shown in the confirmation ("Renomear X para Y").</param>
 /// <param name="Files">The files of <see cref="FixKind.ConvertArt"/> (full paths); null for the other kinds.</param>
-public sealed record CheckFix(FixKind Kind, string? Source, string Target, string Description, IReadOnlyList<string>? Files = null);
+/// <param name="Code">Only for <see cref="FixKind.UlToIso"/>: the game to turn into an ISO.</param>
+public sealed record CheckFix(FixKind Kind, string? Source, string Target, string Description, IReadOnlyList<string>? Files = null,
+    Games.GameCode? Code = null);
 
 /// <summary>One finding of the check, in pt-BR.</summary>
 /// <param name="Title">Short line: what is wrong.</param>

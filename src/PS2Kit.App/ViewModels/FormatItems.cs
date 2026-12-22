@@ -56,7 +56,7 @@ public sealed class DiskChoice
     /// <summary>What a screen reader announces for the list item (WPF uses ToString for it).</summary>
     public override string ToString() => $"{Name}, {LettersText}";
 
-    public static string NameOf(DiskInfo disk) => string.Format(Format.PtBr, Strings.Format_DiskName,
+    public static string NameOf(DiskInfo disk) => string.Format(Format.Culture, Strings.Format_DiskName,
         string.IsNullOrWhiteSpace(disk.Model) ? Strings.Format_NoModel : disk.Model, Format.Size(disk.SizeBytes));
 
     /// <summary>Every drive letter of the disk, as <c>G:</c>.</summary>
@@ -79,8 +79,8 @@ public sealed class DiskChoice
         var letters = string.Join(", ", LettersOf(v));
         var place = letters.Length > 0 ? letters : Strings.Format_NoLetter;
         var label = string.IsNullOrWhiteSpace(v.Label) ? Strings.Drive_NoLabel : v.Label;
-        if (UsedBytes(v) is not { } used) return string.Format(Format.PtBr, Strings.Format_VolumeUnread, place, label);
-        return string.Format(Format.PtBr, Strings.Format_Volume, place, label, v.FileSystem,
+        if (UsedBytes(v) is not { } used) return string.Format(Format.Culture, Strings.Format_VolumeUnread, place, label);
+        return string.Format(Format.Culture, Strings.Format_Volume, place, label, v.FileSystem,
             used < Mib ? Strings.Format_UnderOneMb : Format.Size(used), Format.Size(v.SizeBytes));
     }
 }
@@ -102,6 +102,7 @@ public sealed partial class ObjectiveChoice(FormatProfile profile, Action<Object
     {
         ProfileId.Ps2ExFat => Strings.Format_PhrasePs2ExFat,
         ProfileId.Ps2Fat32 => Strings.Format_PhrasePs2Fat32,
+        ProfileId.Ps2HddExFat => Strings.Format_PhrasePs2Hdd,
         _ => Strings.Format_PhrasePs3Fat32,
     } + (Profile.ConfirmedOnConsole ? "" : " " + Strings.Format_NotConfirmed);
 
@@ -113,4 +114,7 @@ public sealed partial class ObjectiveChoice(FormatProfile profile, Action<Object
     }
 
     internal void Show(bool chosen) => SetProperty(ref _isChosen, chosen, nameof(IsChosen));
+
+    /// <summary>What the screen reader says for the item, instead of the type name.</summary>
+    public override string ToString() => Phrase;
 }

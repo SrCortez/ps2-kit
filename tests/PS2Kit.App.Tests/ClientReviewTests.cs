@@ -189,7 +189,7 @@ public sealed class ClientReviewTests
         await vm.NextCommand.ExecuteAsync(null);
         Assert.Same(Dados, vm.SelectedBackup);
         Assert.Equal("", vm.Typed);                        // the confirmation is never carried over
-        Assert.Equal(string.Format(Format.PtBr, Strings.Format_Instruction, "E:"), vm.Instruction);
+        Assert.Equal(string.Format(Format.Culture, Strings.Format_Instruction, "E:"), vm.Instruction);
         Assert.False(vm.StartCommand.CanExecute(null));
         vm.Typed = "G:";
         Assert.False(vm.StartCommand.CanExecute(null));   // not the letter shown
@@ -594,9 +594,9 @@ public sealed class ClientReviewTests
         var vm = await Finished(new JobReport([Ffx, Gow], ["God of War", "Crash Bandicoot (PS1)"], [], [], null) { Ps1Added = ["Crash Bandicoot"] });
 
         var ps2 = Assert.Single(vm.ResultLines, l => l.StartsWith("Gravados em pedaços"));
-        Assert.Equal(string.Format(Format.PtBr, Strings.Client_ResultFragmented, "God of War"), ps2);
+        Assert.Equal(string.Format(Format.Culture, Strings.Client_ResultFragmented, "God of War"), ps2);
         var ps1 = Assert.Single(vm.ResultLines, l => l.Contains("Crash Bandicoot") && l.Contains("desfragmente"));
-        Assert.Equal(string.Format(Format.PtBr, Strings.Client_ResultPs1Fragmented, "Crash Bandicoot"), ps1);
+        Assert.Equal(string.Format(Format.Culture, Strings.Client_ResultPs1Fragmented, "Crash Bandicoot"), ps1);
         Assert.Contains("pode não abrir no PS2", ps1);
     }
 
@@ -606,9 +606,36 @@ public sealed class ClientReviewTests
         // The "Jogos" screen has no PS1 games: its advice must not reach a PS1 game without a cover.
         var vm = await Finished(new JobReport([Ffx, Gow], [], [], ["God of War", "Crash Bandicoot"], null) { Ps1Added = ["Crash Bandicoot"] });
 
-        Assert.Contains(string.Format(Format.PtBr, Strings.Client_ResultArtMissing, "God of War"), vm.ResultLines);
-        Assert.Contains(string.Format(Format.PtBr, Strings.Client_ResultPs1ArtMissing, "Crash Bandicoot"), vm.ResultLines);
+        Assert.Contains(string.Format(Format.Culture, Strings.Client_ResultArtMissing, "God of War"), vm.ResultLines);
+        Assert.Contains(string.Format(Format.Culture, Strings.Client_ResultPs1ArtMissing, "Crash Bandicoot"), vm.ResultLines);
         Assert.Contains("sem capa", Strings.Client_ResultPs1ArtMissing);
+    }
+
+    [Fact]
+    public async Task ResultSaysWhereBorrowedCoversCameFrom()
+    {
+        var vm = await Finished(new JobReport([Ffx], [], [], [], null)
+        {
+            ArtBorrowed = [("Battle Stadium D.O.N (BR)", "capas de Battle Stadium D.O.N. (SLPS_256.75)")],
+        });
+
+        Assert.Contains(string.Format(Format.Culture, Strings.Client_ResultArtBorrowed,
+            "Battle Stadium D.O.N (BR) (capas de Battle Stadium D.O.N. (SLPS_256.75))"), vm.ResultLines);
+        Assert.Contains("dois cliques", Strings.Client_ResultArtBorrowed);
+    }
+
+    [Fact]
+    public async Task ResultSaysWhichCoversWereMadeForTheMod()
+    {
+        var vm = await Finished(new JobReport([Ffx], [], [], [], null)
+        {
+            ArtMadeFor = [("Mario no PS2", "capas feitas para Mario no PS2, por Fulano")],
+        });
+
+        Assert.Contains(string.Format(Format.Culture, Strings.Client_ResultArtMadeFor,
+            "Mario no PS2 (capas feitas para Mario no PS2, por Fulano)"), vm.ResultLines);
+        Assert.DoesNotContain(vm.ResultLines, l => l.Contains("jogo original"));
+        Assert.Contains("dois cliques", Strings.Client_ResultArtMadeFor);
     }
 
     [Fact]
@@ -617,7 +644,7 @@ public sealed class ClientReviewTests
         var vm = await Finished(new JobReport([Ffx], ["Crash Bandicoot (PS1)"], [], [], null) { Ps1Added = ["Crash Bandicoot"] });
 
         Assert.DoesNotContain(vm.ResultLines, l => l.StartsWith("Gravados em pedaços"));
-        Assert.Contains(vm.ResultLines, l => l == string.Format(Format.PtBr, Strings.Client_ResultPs1Fragmented, "Crash Bandicoot"));
+        Assert.Contains(vm.ResultLines, l => l == string.Format(Format.Culture, Strings.Client_ResultPs1Fragmented, "Crash Bandicoot"));
     }
 }
 

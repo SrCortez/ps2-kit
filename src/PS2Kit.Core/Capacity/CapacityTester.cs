@@ -140,9 +140,7 @@ public sealed class CapacityTester
     {
         if (_store.HasUserFiles)
             throw new InvalidOperationException(
-                "O teste de capacidade só pode ser feito em pendrive vazio, e este tem arquivos (ou pastas que não consegui ler). " +
-                "Nada foi gravado, e nenhum arquivo seu foi apagado. " +
-                "O que fazer: copie o que for importante para o computador, formate o pendrive e faça o teste de novo.");
+                Texts.CapacityTester_RefuseUserFiles);
     }
 
     /// <summary>Everything that must hold before the first write.</summary>
@@ -152,14 +150,12 @@ public sealed class CapacityTester
 
         // Without the serial number there is no way to notice another drive on the same letter in the middle of the test.
         c.Serial = _store.VolumeSerial ?? throw new InvalidOperationException(
-            "Não consegui identificar o pendrive (número de série do volume), então o teste não começou. Nada foi gravado. " +
-            "O que fazer: desconecte e conecte o pendrive; se continuar, formate o pendrive e repita o teste.");
+            Texts.CapacityTester_Prepare);
 
         long total = _store.TotalBytes;
         if (total <= 0)
             throw new InvalidOperationException(
-                "Não consegui saber o tamanho total do pendrive, então o teste não começou. Nada foi gravado. " +
-                "O que fazer: formate o pendrive e repita o teste.");
+                Texts.CapacityTester_Prepare2);
 
         long free = _store.FreeBytes;
         long minimumFree = Math.Min(total - total / 20, total - FileSystemAllowanceBytes);
@@ -167,10 +163,7 @@ public sealed class CapacityTester
         c.Planned = (free - _marginBytes) / BlockBytes;
         if (free < minimumFree || c.Planned <= 0 || c.Planned * BlockBytes < c.MinimumBytes)
             throw new InvalidOperationException(
-                "O pendrive tem pouco espaço livre para um teste confiável: é preciso que ele esteja praticamente todo livre, " +
-                "senão um pendrive ruim poderia passar por bom. Nada foi gravado. " +
-                "O que fazer: formate o pendrive e repita o teste. " +
-                $"Detalhes técnicos: {free} bytes livres de {total}.");
+                TextFormat.With(Texts.CapacityTester_Prepare3, free, total));
 
         RefuseUserFiles();   // again, now with the drive identified and right before writing
     }
@@ -260,7 +253,7 @@ public sealed class CapacityTester
     {
         var now = _store.VolumeSerial;
         if (now != c.Serial)
-            throw new VolumeChangedException($"Número de série do volume: {c.Serial:X8} no início, {now?.ToString("X8") ?? "ilegível"} agora.");
+            throw new VolumeChangedException(TextFormat.With(Texts.CapacityTester_RequireSameVolume, c.Serial, now?.ToString("X8") ?? Texts.CapacityTester_Unreadable));
     }
 
     private static void FlushToDevice(Stream stream)
@@ -355,9 +348,7 @@ public sealed class CapacityTester
         }
         catch (Exception e)
         {
-            return "Não consegui apagar os arquivos do teste (pasta _teste_ps2kit no pendrive). " +
-                   "O que fazer: conecte o pendrive e repita o teste, que apaga essas sobras, ou apague a pasta pelo " +
-                   $"Explorador de Arquivos. Detalhes técnicos: {e.Message}";
+            return TextFormat.With(Texts.CapacityTester_Clean, e.Message);
         }
     }
 
@@ -400,18 +391,16 @@ public sealed class CapacityTester
     private IOException NoVerdict(Exception e)
     {
         var (what, action) = IsDiskFull(e)
-            ? ("o espaço livre acabou antes da hora", "feche outros programas que usem o pendrive, formate-o e faça o teste de novo.")
+            ? (Texts.CapacityTester_NoVerdict, Texts.CapacityTester_NoVerdict2)
             : e is VolumeChangedException
-                ? ("o pendrive foi trocado ou deixou de ser identificado durante o teste", "conecte só o pendrive que quer testar e repita o teste.")
+                ? (Texts.CapacityTester_NoVerdict3, Texts.CapacityTester_NoVerdict4)
             : Win32Code(e) is 1005 or 1006
-                ? ("o Windows deixou de reconhecer o pendrive", "desconecte e conecte o pendrive; se o Windows pedir, formate-o, e repita o teste.")
+                ? (Texts.CapacityTester_NoVerdict5, Texts.CapacityTester_NoVerdict6)
             : IsGone(e)
-                ? ("o pendrive foi desconectado ou parou de responder", "conecte o pendrive de novo, de preferência em outra porta USB, e repita o teste.")
-                : ("o Windows não deixou continuar", "feche outros programas que usem o pendrive, veja se ele não está protegido contra gravação e repita o teste.");
+                ? (Texts.CapacityTester_NoVerdict7, Texts.CapacityTester_NoVerdict8)
+                : (Texts.CapacityTester_NoVerdict9, Texts.CapacityTester_NoVerdict10);
         return new IOException(
-            $"O teste terminou sem veredito: {what}. " +
-            "Isso não diz se o pendrive é bom ou ruim. O computador não foi afetado, e no pendrive o PS2 Kit só mexeu nos arquivos do próprio teste. " +
-            $"O que fazer: {action} Detalhes técnicos: {e.Message} (0x{e.HResult:X8})", e);
+            TextFormat.With(Texts.CapacityTester_NoVerdict11, what, action, e.Message, e.HResult), e);
     }
 
     /// <summary>Reports at most four times a second, with the speed since the last report.</summary>

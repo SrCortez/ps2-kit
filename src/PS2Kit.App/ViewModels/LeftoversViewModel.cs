@@ -35,8 +35,8 @@ public sealed class LeftoversViewModel : ObservableObject
             var chosen = Rows.Where(r => r.Checked).ToList();
             var size = SizeOf(chosen.Sum(r => r.Item.SizeBytes));
             return chosen.Count == 1
-                ? string.Format(Format.PtBr, Strings.Leftovers_TotalOne, size)
-                : string.Format(Format.PtBr, Strings.Leftovers_TotalMany, chosen.Count, size);
+                ? string.Format(Format.Culture, Strings.Leftovers_TotalOne, size)
+                : string.Format(Format.Culture, Strings.Leftovers_TotalMany, chosen.Count, size);
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class LeftoversViewModel : ObservableObject
 
     /// <summary>Like <see cref="Format.Size"/>, but small files (the art) show in KB instead of "0 MB".</summary>
     internal static string SizeOf(long bytes) =>
-        bytes < 1024 * 1024 ? (bytes / 1024.0).ToString("0", Format.PtBr) + " KB" : Format.Size(bytes);
+        bytes < 1024 * 1024 ? (bytes / 1024.0).ToString("0", Format.Culture) + " KB" : Format.Size(bytes);
 }
 
 /// <summary>One line of the window.</summary>

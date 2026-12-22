@@ -17,6 +17,9 @@ public sealed record ScanResult(IReadOnlyList<InstalledGame> Games, int Partials
 {
     /// <summary>There are ul parts but ul.cfg is missing or has no usable record: they are probably whole games (see <see cref="UlCfgFile.IsListLost"/>).</summary>
     public bool UlListLost { get; init; }
+
+    /// <summary>A repair of the list stopped in the middle (see <see cref="UlRepairUndo.Latest"/>): nothing may be recovered or deleted before it is undone.</summary>
+    public bool UlRepairInterrupted { get; init; }
 }
 
 /// <summary>Reads what is already on an OPL drive. Writes nothing except cleaning leftover <c>.part</c> files.</summary>
@@ -28,15 +31,17 @@ public static partial class DriveScanner
     [GeneratedRegex(@"^(?<code>[A-Z]{4}_\d{3}\.\d{2})_(?<type>[A-Z0-9]+)\.(jpg|png)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ArtName();
 
-    public static IReadOnlyList<InstalledGame> Scan(string root) => ScanWithCleanup(root).Games;
+    /// <param name="files">The door of the target for the <c>.part</c> cleanup; plain deletes when null (a pendrive).</param>
+    public static IReadOnlyList<InstalledGame> Scan(string root, Sharing.ITargetFiles? files = null) => ScanWithCleanup(root, files).Games;
 
-    public static ScanResult ScanWithCleanup(string root)
+    /// <param name="files">The door of the target for the <c>.part</c> cleanup; plain deletes when null (a pendrive).</param>
+    public static ScanResult ScanWithCleanup(string root, Sharing.ITargetFiles? files = null)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
             return new ScanResult([], 0, []);
 
         int removed;
-        try { removed = GameCopier.CleanupPartials(root); }
+        try { removed = GameCopier.CleanupPartials(root, files); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { removed = 0; }
         var art = ReadArt(root);
         var games = new List<InstalledGame>();
@@ -64,7 +69,7 @@ public static partial class DriveScanner
             listLost = UlCfgFile.IsListLost(root);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { orphans = []; }
-        return new ScanResult(games, removed, orphans) { UlListLost = listLost };
+        return new ScanResult(games, removed, orphans) { UlListLost = listLost, UlRepairInterrupted = UlRepairUndo.HasInterrupted(root) };
     }
 
     /// <summary>Codes present in two or more installed games (any storage), sorted.</summary>
@@ -75,6 +80,35 @@ public static partial class DriveScanner
              .Select(g => new GameCode(g.Key))
              .OrderBy(c => c.Value, StringComparer.Ordinal)
              .ToList();
+
+    /// <summary>
+    /// What <see cref="CodeInside"/> found in a file without code in the name, by path, size and date: the list of the stick is
+    /// read again after each action, and opening every such ISO each time is slow on USB 2.0. Only for this run.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, long Bytes, long Ticks), GameCode?> KnownCodes = new();
+
+    private const int MaxKnownCodes = 5000;
+
+    /// <summary>The code written inside the disc image; null when it has none or cannot be read now (then it is asked again).</summary>
+    private static GameCode? CodeInside(string file)
+    {
+        (string, long, long) key;
+        try
+        {
+            var info = new FileInfo(file);
+            key = (file.ToUpperInvariant(), info.Length, info.LastWriteTimeUtc.Ticks);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        if (KnownCodes.TryGetValue(key, out var known)) return known;
+
+        GameCode? code = null;
+        try { code = DiscInspector.Inspect(file).Code; }
+        catch (Exception e) when (e is NotPs2GameException or InvalidIsoException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }   // not kept: the next reading tries again
+        if (KnownCodes.Count >= MaxKnownCodes) KnownCodes.Clear();
+        KnownCodes[key] = code;
+        return code;
+    }
 
     private static void AddFiles(List<InstalledGame> games, string root, string dir, GameStorage storage, Dictionary<string, SortedSet<string>> art)
     {
@@ -99,8 +133,7 @@ public static partial class DriveScanner
             }
             else
             {
-                try { code = DiscInspector.Inspect(file).Code; }
-                catch (Exception e) when (e is NotPs2GameException or InvalidIsoException or IOException or UnauthorizedAccessException) { }
+                code = CodeInside(file);
             }
 
             long size = SafeLength(file);

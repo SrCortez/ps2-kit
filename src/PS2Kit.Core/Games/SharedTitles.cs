@@ -1,3 +1,5 @@
+using PS2Kit.Core.Art;
+using PS2Kit.Core.Cache;
 using PS2Kit.Core.Net;
 
 namespace PS2Kit.Core.Games;
@@ -18,7 +20,11 @@ public sealed class SharedTitles
     private TitleDatabase? _titles;
     private (TitleDatabase Empty, DateTimeOffset At)? _failed;
 
-    public SharedTitles(IHttpSource http) : this(ct => TitleDatabase.LoadAsync(http, ct), () => DateTimeOffset.UtcNow) { }
+    public SharedTitles(IHttpSource http) : this(ct => LoadAsync(http, AppPaths.CacheDir, ct), () => DateTimeOffset.UtcNow) { }
+
+    /// <summary>The titles, with the list of mods behind them: that one is only downloaded when a game without art asks for it.</summary>
+    internal static async Task<TitleDatabase> LoadAsync(IHttpSource http, string cacheDir, CancellationToken ct) =>
+        (await TitleDatabase.LoadAsync(http, cacheDir, ct).ConfigureAwait(false)).WithMods(c => ModArtList.LoadAsync(http, cacheDir, c));
 
     public SharedTitles(Func<CancellationToken, Task<TitleDatabase>> load, Func<DateTimeOffset> now)
     {

@@ -17,8 +17,8 @@ public sealed partial class ErrorViewModel(ErrorInfo info, string logFolder, ISh
     public bool HasSafe => !string.IsNullOrWhiteSpace(info.Safe);
 
     /// <summary>The four parts with their titles and the program version, as put on the clipboard.</summary>
-    public string CopyText => string.Format(Format.PtBr, Strings.Failure_CopyText, info.What, info.Safe, info.Do, info.Details)
-        + Environment.NewLine + string.Format(Format.PtBr, Strings.Failure_CopyVersion, AppInfo.Version);
+    public string CopyText => string.Format(Format.Culture, Strings.Failure_CopyText, info.What, info.Safe, info.Do, info.Details)
+        + Environment.NewLine + string.Format(Format.Culture, Strings.Failure_CopyVersion, AppInfo.Version);
 
     [ObservableProperty] public partial string? CopyStatus { get; private set; }
 

@@ -21,18 +21,18 @@ public sealed class StickAppRow(StickApp app)
     {
         AppState.UpToDate => Strings.Apps_StateUpToDate,
         AppState.UpdateAvailable => App.InstalledDate is { } installed && App.NewDate is { } news
-            ? string.Format(Format.PtBr, Strings.Apps_StateUpdate, DateText(installed), DateText(news))
+            ? string.Format(Format.Culture, Strings.Apps_StateUpdate, DateText(installed), DateText(news))
             : Strings.Apps_StateUpdateNoDate,
         AppState.UnknownVersion => Strings.Apps_StateUnknown,
         AppState.OwnApp => Strings.Apps_StateOwn,
         // The tested version is the "new" one of this line: what Reinstalar would bring.
         AppState.NewerThanTested => string.IsNullOrWhiteSpace(App.NewVersion)
             ? Strings.Apps_StateNewerThanTestedNoVersion
-            : string.Format(Format.PtBr, Strings.Apps_StateNewerThanTested, App.NewVersion),
+            : string.Format(Format.Culture, Strings.Apps_StateNewerThanTested, App.NewVersion),
         _ => Strings.Apps_StateOnlyConf,
     };
 
-    private static string DateText(DateTimeOffset date) => date.ToString("dd/MM/yyyy", Format.PtBr);
+    private static string DateText(DateTimeOffset date) => date.ToString("dd/MM/yyyy", Format.Culture);
 
     /// <summary>What a screen reader says for the line: without it, it reads the name of this class.</summary>
     public override string ToString() => $"{Title}, {StateText}";
@@ -59,20 +59,23 @@ public sealed class CatalogRow(CatalogEntry entry, TargetFileSystem? fileSystem 
         {
             if (!string.IsNullOrWhiteSpace(Entry.Latest))
             {
-                var date = Entry.LatestDate?.ToString("dd/MM/yyyy", Format.PtBr);
+                var date = Entry.LatestDate?.ToString("dd/MM/yyyy", Format.Culture);
                 var text = date is null || Entry.Latest.Contains(date, StringComparison.Ordinal)
-                    ? string.Format(Format.PtBr, Strings.Apps_Version, Entry.Latest)
-                    : string.Format(Format.PtBr, Strings.Apps_VersionDated, Entry.Latest, date);
-                return Entry.Tested ? string.Format(Format.PtBr, Strings.Apps_VersionTested, text) : text;
+                    ? string.Format(Format.Culture, Strings.Apps_Version, Entry.Latest)
+                    : string.Format(Format.Culture, Strings.Apps_VersionDated, Entry.Latest, date);
+                return Entry.Tested ? string.Format(Format.Culture, Strings.Apps_VersionTested, text) : text;
             }
-            return string.IsNullOrWhiteSpace(Entry.Version) ? null : string.Format(Format.PtBr, Strings.Apps_Version, Entry.Version);
+            return string.IsNullOrWhiteSpace(Entry.Version) ? null : string.Format(Format.Culture, Strings.Apps_Version, Entry.Version);
         }
     }
 
-    /// <summary>A short warning under the line (Cheat Device on an exFAT stick); null when there is none.</summary>
-    public string? Note => AppId.Equals("cheatdevice", StringComparison.OrdinalIgnoreCase) && fileSystem == TargetFileSystem.ExFat
-        ? Strings.Apps_CheatExFatNote
-        : null;
+    /// <summary>A short warning under the line (Cheat Device on an exFAT stick, what NHDDL does not list); null when there is none.</summary>
+    public string? Note => AppId.ToLowerInvariant() switch
+    {
+        "cheatdevice" when fileSystem == TargetFileSystem.ExFat => Strings.Apps_CheatExFatNote,
+        "nhddl" => Strings.Apps_NhddlNote,
+        _ => null,
+    };
 
     public bool HasNote => Note is not null;
 

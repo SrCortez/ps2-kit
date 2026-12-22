@@ -16,12 +16,12 @@ public sealed record ReleaseCheck(ReleaseInfo? Release, string? Notice, Fallback
 /// <summary>Looks up GitHub releases with a 24 h cache and ETag, without login. Never throws for network trouble.</summary>
 public sealed partial class ReleaseClient(IHttpSource http, string cacheFile, Func<DateTimeOffset> now)
 {
-    public const string LimitedText = "O GitHub limitou as consultas por agora. Tente daqui a uma hora.";
+    public static string LimitedText => Texts.ReleaseClient_LimitedText;
     public static string GitHubTrouble(int? status) => status is { } c
-        ? $"O GitHub não respondeu direito agora (erro {c})."
-        : "O GitHub respondeu de um jeito que o PS2 Kit não entendeu.";
-    public static string GitHubErrorText(int? status) => GitHubTrouble(status) + " Tente de novo mais tarde.";
-    public const string OfflineText = "Sem internet agora: não deu para procurar versões novas. Confira a internet e clique em Procurar versões novas.";
+        ? TextFormat.With(Texts.ReleaseClient_GitHubTrouble, c)
+        : Texts.ReleaseClient_GitHubTrouble2;
+    public static string GitHubErrorText(int? status) => GitHubTrouble(status) + Texts.ReleaseClient_GitHubErrorText;
+    public static string OfflineText => Texts.ReleaseClient_OfflineText;
 
     /// <summary>Ceiling for the answer of a version lookup (a few dozen kB of JSON).</summary>
     public const long MaxAnswerBytes = 4L * 1024 * 1024;
@@ -86,7 +86,7 @@ public sealed partial class ReleaseClient(IHttpSource http, string cacheFile, Fu
     private static ReleaseInfo Fixed(AppRecipe recipe)
     {
         if (string.IsNullOrEmpty(recipe.Url))
-            throw new InvalidOperationException($"apps-sources.json não traz o endereço de {recipe.Id}: reinstale o PS2 Kit.");
+            throw new InvalidOperationException(TextFormat.With(Texts.ReleaseClient_Fixed, recipe.Id));
         var fixedAsset = new ReleaseAsset(recipe.Asset, recipe.Size ?? 0, recipe.Sha256, new Uri(recipe.Url), DateTimeOffset.MinValue);
         return new ReleaseInfo(recipe.Version ?? "", recipe.Tested?.Date, [fixedAsset]);
     }

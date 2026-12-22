@@ -360,7 +360,7 @@ public sealed class FormatViewModelTests
     public void Objectives_promise_nothing_about_consoles()
     {
         var vm = Screen();
-        Assert.Equal(FormatProfile.All, vm.Objectives.Select(o => o.Profile));
+        Assert.Equal(FormatProfile.All.Where(p => p.Id != ProfileId.Ps2HddExFat), vm.Objectives.Select(o => o.Profile));
         Assert.Null(vm.Objective);
         Assert.All(vm.Objectives, o =>
         {
@@ -1133,8 +1133,9 @@ public sealed class FormatViewModelTests
         Assert.True(main.Games.IsLocked);
 
         _capacity.Progress!.Report(new(CapacityStage.Writing, 7 * Gib, 14 * Gib, 10 * 1024 * 1024));
-        await Until(() => vm.Percent == 25);
-        Assert.Contains("10,0 MB/s", vm.StageText);
+        // The text is written a moment after the percentage, on another thread here: wait for the text.
+        await Until(() => vm.StageText?.Contains("10,0 MB/s") == true);
+        Assert.Equal(25, vm.Percent);
         _capacity.Progress.Report(new(CapacityStage.Reading, 7 * Gib, 14 * Gib, 0));
         await Until(() => vm.Percent == 75);
 

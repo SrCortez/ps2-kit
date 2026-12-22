@@ -13,8 +13,31 @@ Formatos conferidos no código do OPL:
 - O jogo precisa de um **memory card só dele** (ou você não quer misturar os saves): crie um memory card virtual.
 - Quer **cheats** (vida infinita etc.): monte a lista na janela Cheats.
 
-Jogo de PS1 e jogo sem código não têm essas janelas (o OPL não guarda configuração nem cheats para eles); o botão fica
-desligado e diz por quê. As colunas **Config** e **Cheats** da lista mostram Sim ou Não (PS1 mostra "—").
+Jogo de PS2 sem código não tem essas janelas (o OPL não guarda configuração nem cheats para ele); o botão fica desligado
+e diz por quê. Jogo de PS1 tem uma janela **Configurar…** própria (ver "Jogos de PS1" abaixo); o **Cheats…** fica
+desligado para ele, com a dica "Para jogos de PS1, use Configurar… e o campo Outros comandos." As colunas **Config** e
+**Cheats** mostram Sim ou Não; no PS1, **Config** diz se o jogo tem `CHEATS.TXT` e **Cheats** mostra "—".
+
+## Jogos de PS1
+
+Desde a etapa 10 (17/12/2026). **Nada foi testado num PS2.** O formato está em
+[formato-cheats-popstarter.md](formato-cheats-popstarter.md).
+
+**Configurar…** num jogo de PS1 abre a janela **Configurar jogo de PS1**, que grava o `CHEATS.TXT` que o POPStarter lê
+na pasta de cada disco (`POPS\<nome do disco>\`). Mexa só se o jogo der problema, uma opção por vez:
+
+- **Som e cenas:** uma escolha só (Normal, três para músicas ou vozes que faltam, e uma para o Resident Evil
+  Director's Cut europeu). O POPStarter não aceita juntar estas; se o arquivo tiver duas, a janela abre sem escolha e o
+  **Salvar** fica desligado até você escolher.
+- **Imagem e abertura:** quatro caixas que podem ficar juntas (imagem lenta ou com falhas, trava ao abrir, TV por
+  componente ou HDMI, suavizar).
+- **Outros comandos:** todo o resto do arquivo, como estava (comentários, códigos, comandos que a tela não conhece). Um
+  por linha, com `$` na frente; a janela avisa quantas linhas não começam com `$`.
+
+O arquivo é mudado no lugar: o que você escreveu à mão continua igual, na mesma ordem. Na primeira vez que o programa
+muda o arquivo de um disco, o original fica como `CHEATS.TXT.bak` na mesma pasta (e não é trocado nas vezes seguintes).
+As opções valem para todos os discos do jogo; cada disco mantém os próprios outros comandos (se forem diferentes entre
+os discos, o campo mostra e muda só os do disco 1, e a janela avisa). Tudo desligado e o campo vazio apagam o arquivo. `POPS\CHEATS.TXT`, que vale para todos os jogos, nunca é mexido; se existe, a janela avisa.
 
 ## Configurar…
 
@@ -52,6 +75,8 @@ mesmo jogo não podem ser o mesmo cartão** (a janela avisa e não deixa salvar)
   pendrive. Na lista, cartões fragmentados ou que não são memory card aparecem cinza, com o motivo, e não dá para escolher.
 - **exFAT:** a janela avisa que o memory card virtual pode não funcionar. Se o OPL reclamar, use um pendrive em FAT32.
 - No PS2, ao abrir o jogo, se o arquivo do VMC não existir o OPL pergunta se segue com o memory card de verdade.
+- Para ver os saves de um cartão, exportar um save (`.psu`) ou levar o cartão para o PCSX2, use **Memory cards…** na
+  aba Jogos: ver [memory-card-por-dentro.md](memory-card-por-dentro.md).
 
 ### Vídeo (GSM)
 
@@ -134,7 +159,8 @@ o OPL novo não usa são limpos. Ao salvar um jogo pela janela Configurar, a con
 
 ## O que fica de fora
 
-- **Jogos de PS1:** o OPL não tem configuração nem cheats para eles; o formato do POPStarter não foi conferido.
+- **Jogos de PS1:** só a janela Configurar (o `CHEATS.TXT` do POPStarter). Não há janela Cheats para eles, nem
+  conversão de GameShark; os códigos vão à mão no campo **Outros comandos**.
 - **CFG-DEV:** essa pasta não existe no OPL (é coisa do OPL Manager).
 - **Configuração geral** (`conf_game.cfg`): o programa só mexe nas configurações **por jogo**.
 - **Baixar outros cheats da internet** (só os de tela larga) e **decifrar** CodeBreaker ou Action Replay.

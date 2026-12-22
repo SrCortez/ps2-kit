@@ -1,0 +1,80 @@
+# Textos de tela ainda soltos no código do Core (etapa 13). Cada número só pode baixar: mova o texto para
+# src/PS2Kit.Core/Texts.resx (e Texts.en.resx) e baixe o número. Arquivo novo conta como zero.
+# Formato: "arquivo: quantos". Teste: tests/PS2Kit.Core.Tests/NoLiteralTextTests.cs.
+# Total por mover: 0
+
+# Ficam no código, porque não são texto de tela: "arquivo | texto | motivo".
+About/Credits.cs | api.github.com | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+About/Credits.cs | raw.githubusercontent.com | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Apps/OplKit.cs | 1. Ligue o PS2 com este pendrive e abra o wLaunchELF. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | 2. Entre em mass:/KIT-OPL/. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | 3. Marque as pastas BOOT e OPL e escolha Copiar. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | 4. Volte, entre em mc0:/ e escolha Colar. Se perguntar, aceite substituir. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | 5. Desligue e ligue o PS2 de novo. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL). | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Como atualizar o OPL do memory card | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Para abrir o wLaunchELF, segure R2 ao ligar o PS2 (vale para o atalho do FreeMcBoot ou do PS2BBL que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente). | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Para o OPL em português: no OPL, vá em Configurações > Idioma. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/ReleaseClient.cs | ^.+-v(?<v>\\d+(?:\\.\\d+)+)(?:-(?<t>[A-Za-z]+))?(?:-(?<b>\\d+))?(?:-[0-9a-f]{7,})?\\.[^.]+$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Art/ArtInstaller.cs | ^[A-Z]{4}_[0-9]{3}\\.[0-9]{2}_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\\.(jpg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Capacity/FolderTestStore.cs | Not a test file name: {name} | já em inglês, só para o registro técnico (não chega à tela)
+Check/DriveChecker.cs | ^(?<code>[A-Z]{4}_\\d{3}\\.\\d{2})(?:\\.(?<rest>.+))?$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Check/DriveChecker.cs | ^(?<code>[A-Z]{4}_\\d{3}\\.\\d{2})_(?<type>[A-Z0-9]+)\\.(jpg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Check/DriveChecker.cs | ^(?<p>[A-Z]{4})[_-]?(?<a>\\d{3})\\.?(?<b>\\d{2})_(?<type>[A-Z0-9]+)\\.(?<ext>jpg|jpeg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Client/BackupWriter.cs | \\.ELF_[A-Z0-9]+\\.(png|jpg)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Client/BackupWriter.cs | _[A-Z0-9]+\\.(png|jpg)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Client/ClientJobRunner.cs | _(?<type>[A-Z0-9]+)\\.(png|jpg)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Client/StickExam.cs | ^[A-Z]{4}_\\d{3}\\.\\d{2}(\\.|$) | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Client/StickExam.cs | ^ul\\.[0-9A-F]{8}\\.[A-Z]{4}_\\d{3}\\.\\d{2}\\.[0-9A-F]{2}$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Copy/GameCopier.cs | ^[A-Z]{4}_\\d{3}\\.\\d{2}_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\\.(png|jpg)\\.part$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Copy/GameCopier.cs | ^ul\\.[0-9A-F]{8}\\.[A-Z]{4}_\\d{3}\\.\\d{2}\\.[0-9A-F]{2}\\.part$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Drive/DriveScanner.cs | ^(?<code>[A-Z]{4}_\\d{3}\\.\\d{2})(?:\\.(?<rest>.+))?$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Drive/DriveScanner.cs | ^(?<code>[A-Z]{4}_\\d{3}\\.\\d{2})_(?<type>[A-Z0-9]+)\\.(jpg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Formatting/DiskFormatter.cs | Conferindo o pendrive | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskFormatter.cs | Format do Windows com Force:  | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskFormatter.cs | cancelado antes de apagar | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskFormatter.cs | Reservando o pendrive | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | Apagando e gravando o FAT32 | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | Gravando a nova tabela de partições | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | Esperando o Windows abrir o pendrive | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | Criando as pastas | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | Conferindo o resultado | registro discos.log: linha fixa da etapa, a tela usa o texto traduzido
+Formatting/DiskFormatter.cs | formato clássico do PS2 encontrado; a pessoa marcou para apagar este bloco 0 | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskFormatter.cs | formato clássico do PS2 encontrado; parou sem gravar | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskLog.cs | {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz} | disco {expected.Number} | {disk?.Model ?? "modelo desconhecido"} | {disk?.SizeBytes ?? expected.SizeBytes} bytes | série {Mask(serial)} | {profile} | {stage} | {result} | registro discos.log (para o mantenedor, fica em português)
+Formatting/DiskNative.cs | EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Formatting/Fat32Writer.cs | NO NAME    FAT32    | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+GameConfig/CheatFile.cs | ^[0-9A-Fa-f]{16}$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+GameConfig/WideCheatFile.cs | ELF[\\s_]*CRC\\s*[=: ]\\s*(?<c>[0-9A-F]{8})\\b | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Games/GameCode.cs | ^([A-Z]{4})[_-](\\d{3})\\.?(\\d{2})$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Games/GameTitle.cs | ^[\\[(]?[A-Za-z]{4}[_-]?\\d{3}\\.?\\d{2}[\\])]?[. \\-_]* | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Games/TitleDatabase.cs | https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS2_LIST.csv | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Library/LibraryNames.cs | (?<![A-Za-z0-9])(?:DUB[ _-]+(?:PT[ -]?)?BR|BR[ _-]+DUB)$ | palavras lidas do nome dos arquivos do acervo (Dublado, PT-BR): não se traduzem
+Library/LibraryNames.cs | (?<![A-Za-z0-9])(?:\\(\\s*(?:PT[ -]?)?BR\\s*\\)|\\[\\s*BR\\s*\\]|(?:PT[ -]?)?BR)$ | palavras lidas do nome dos arquivos do acervo (Dublado, PT-BR): não se traduzem
+Library/LibraryNames.cs | (?<![A-Za-z0-9])(?:\\(\\s*Dublado\\s*\\)|Dublado)$ | palavras lidas do nome dos arquivos do acervo (Dublado, PT-BR): não se traduzem
+Library/LibraryNames.cs | (?<![A-Za-z0-9])\\(\\s*DUB\\s*\\)$ | palavras lidas do nome dos arquivos do acervo (Dublado, PT-BR): não se traduzem
+MemoryCards/McCard.cs | 128 KB: a PS1 card | já em inglês, só para o registro técnico (não chega à tela)
+MemoryCards/McCard.cs | ^[A-Z]{4}-\\d{5} | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+MemoryCards/McLayout.cs | shorter than a page | já em inglês, só para o registro técnico (não chega à tela)
+MemoryCards/MemoryCardStore.Write.cs | no kept card | já em inglês, só para o registro técnico (não chega à tela)
+MemoryCards/PsuFile.cs | entry that is not a file | já em inglês, só para o registro técnico (não chega à tela)
+MemoryCards/PsuFile.cs | no PSU header | já em inglês, só para o registro técnico (não chega à tela)
+ProductInfo.cs | https://api.github.com/repos/SrCortez/ps2-kit/releases?per_page=20 | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+ProductInfo.cs | https://github.com/SrCortez/ps2-kit | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Ps1/Ps1FixRecord.cs | .antes-da-correcao | nome de arquivo gravado no pendrive
+Ps1/Ps1Names.cs | Jogo de PS1 | nome de arquivo gravado no pendrive
+Ps1/Ps1OnStick.cs | ^(?<key>.+)_(?<type>[A-Z0-9]+)\\.(jpg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Redump/RedumpList.cs | https://raw.githubusercontent.com/libretro/libretro-database/master/ | endereço das listas do libretro, não é texto de tela
+Redump/RedumpList.cs | metadat/no-intro/Nintendo - Super Nintendo Entertainment System.dat | caminho do arquivo no repositório do libretro, não é texto de tela
+Themes/ThemePackage.cs | \\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\..*)?\\z | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Ul/UlCfgFile.cs | ^ul\\.(?<crc>[0-9A-F]{8})\\.(?<code>[A-Z]{4}_\\d{3}\\.\\d{2})\\.(?<n>[0-9A-F]{2})\\z | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Updates/ProgramUpdates.cs | \\A[vV]?(?<v>[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5})\\z | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Snes/SnesNames.cs | ^SN_[A-Z0-9_]{1,52}\\.ELF$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Snes/SnesNames.cs | ^[A-Za-z0-9_]{1,60}\\.(sfc|smc|fig|swc|bin)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+ProductInfo.cs | https://raw.githubusercontent.com/SrCortez/ps2-kit/main/listas/artes-de-mods.json | endereço da lista de mods, não é texto de tela
+Art/ModArtList.cs | artes-de-mods.json | nome do arquivo da lista de mods, não é texto de tela
+Art/ModArtList.cs | artes-de-mods/{folder}/{type}.png | endereço de uma arte feita para um mod, não é texto de tela
+ProductInfo.cs | https://raw.githubusercontent.com/SrCortez/traducoes-snes/main/catalogo.json | endereço do catálogo de traduções, não é texto de tela
+Snes/TranslationCatalog.cs | objects.githubusercontent.com | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Snes/TranslationCatalog.cs | release-assets.githubusercontent.com | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
+Snes/TranslationCatalog.cs | raw.githubusercontent.com | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco

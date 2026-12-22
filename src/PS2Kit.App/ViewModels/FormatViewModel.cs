@@ -41,13 +41,26 @@ public sealed partial class FormatViewModel : ObservableObject
     private CapacityStage? _testStage;
     private FormattedVolume? _formatted;
 
-    /// <summary>What this session formatted, with the new <c>LayoutId</c> that the elevated process read back from it.</summary>
-    private sealed record FormattedVolume(DiskIdentity Disk, string Root);
+    /// <summary>What this session formatted, with the new <c>LayoutId</c> that the elevated process read back from it, and the goal used.</summary>
+    private sealed record FormattedVolume(DiskIdentity Disk, string Root, FormatProfile Profile);
+
+    /// <summary>
+    /// The disk that the last formatting refused for having the classic PS2 format: its identity and name as they were
+    /// then, and the mark of its block 0 (<see cref="DiskFailure.ApaMark"/>), the only thing a checked box sends.
+    /// </summary>
+    private sealed record ApaRefusal(DiskIdentity Disk, string Name, string Mark);
+
+    private ApaRefusal? _apa;
+
+    /// <summary>The page "Como usar o HD interno", in the program's own repository.</summary>
+    internal const string HddHelpUrl = PS2Kit.Core.ProductInfo.SourceUrl + "/blob/main/docs/ajuda/hd-interno.md";
 
     /// <param name="driveType">What Windows says of a letter (<c>G:\</c>); called off the UI thread.</param>
     /// <param name="minute">Ends after one minute; replaced only by tests.</param>
+    /// <param name="pending">What is built but hidden: the goal "HD interno do PS2" only shows with <see cref="PendingFeatures.InternalHdd"/>.</param>
     public FormatViewModel(IDiskCatalog catalog, Func<ProtectedPaths> paths, Func<string, DriveType> driveType,
-        IFormatClient client, CapacityRun capacity, IDialogService dialogs, Func<CancellationToken, Task>? minute = null)
+        IFormatClient client, CapacityRun capacity, IDialogService dialogs, Func<CancellationToken, Task>? minute = null,
+        PendingFeatures? pending = null)
     {
         _minute = minute ?? (stop => Task.Delay(TimeSpan.FromMinutes(1), stop));
         _catalog = catalog;
@@ -56,7 +69,9 @@ public sealed partial class FormatViewModel : ObservableObject
         _client = client;
         _capacity = capacity;
         _dialogs = dialogs;
-        Objectives = FormatProfile.All.Select(p => new ObjectiveChoice(p, o => Objective = o)).ToList();
+        ShowInternalHdd = (pending ?? PendingFeatures.Current).InternalHdd;
+        Objectives = FormatProfile.All.Where(p => ShowInternalHdd || p.Id != ProfileId.Ps2HddExFat)
+            .Select(p => new ObjectiveChoice(p, o => Objective = o)).ToList();
         // Concurrent readings are allowed: one that hangs must not block the next.
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy, AsyncRelayCommandOptions.AllowConcurrentExecutions);
     }
@@ -65,6 +80,12 @@ public sealed partial class FormatViewModel : ObservableObject
     public ObservableCollection<RefusedDisk> Refused { get; } = [];
     public IReadOnlyList<ObjectiveChoice> Objectives { get; }
     public IAsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>The goal "HD interno do PS2 (exFAT)" is on the screen (stage 11; hidden in the distributed program).</summary>
+    public bool ShowInternalHdd { get; }
+
+    /// <summary>Opens a page of the program in the browser. Set by the app; nothing happens without it.</summary>
+    public Action<string>? OpenPage { get; set; }
 
     /// <summary>
     /// Set by <see cref="MainViewModel"/>: the disk with these roots (<c>G:\</c>) may no longer hold what it did. The flag
@@ -88,6 +109,8 @@ public sealed partial class FormatViewModel : ObservableObject
         var read = ++_reads;
         IsLoading = true;
         var formatted = _formatted;
+        // The size limit and the words of the goal chosen now; the 2 TB rule when there is none.
+        var goal = Objective?.Profile;
         (List<DiskChoice> Disks, List<RefusedDisk> Refused, DiskInfo? Formatted, bool LooksFormatted)? found = null;
         try
         {
@@ -99,8 +122,8 @@ public sealed partial class FormatViewModel : ObservableObject
                 var refused = new List<RefusedDisk>();
                 foreach (var disk in all)
                 {
-                    if (DiskPolicy.WhyNot(disk, paths) is { } reason)
-                        refused.Add(new RefusedDisk(string.Join(" · ", DiskChoice.LettersOf(disk).Prepend(DiskChoice.NameOf(disk))), reason));
+                    if ((goal is null ? DiskPolicy.WhyNot(disk, paths) : DiskPolicy.WhyNot(disk, paths, goal)) is { } reason)
+                        refused.Add(new RefusedDisk(string.Join(" · ", DiskChoice.LettersOf(disk).Prepend(DiskChoice.NameOf(disk))), WithHint(reason)));
                     else
                         eligible.Add(new DiskChoice(disk, _driveType));
                 }
@@ -116,18 +139,26 @@ public sealed partial class FormatViewModel : ObservableObject
         IsLoading = false;
         if (found is not { } list)
         {
+            _apa = null; // nothing proves the refused disk stayed connected
             ClearList(Strings.Format_ListFailed);
             return;
         }
+
+        // The refused disk left this reading, or came back with another name: it may be another disk now.
+        if (_apa is { } apa && !list.Disks.Any(d => IsRefusedForApa(d.Disk, apa))) _apa = null;
 
         // A disk that is not the very one the confirmation was typed for takes the confirmation away.
         var previous = Selected;
         var again = previous is null ? null : list.Disks.FirstOrDefault(d => d.Disk.Identity == previous.Disk.Identity);
         ShowList(list.Disks, list.Refused, again, keepTyped: again is not null && again.LooksLike(previous!));
         ListMessage = list.Disks.Count == 0 ? Strings.Format_NoneFound : null;
-        TestOffer = list.Formatted is null ? null : string.Format(Format.PtBr, Strings.Test_Offer, formatted!.Root[..2]);
+        TestOffer = list.Formatted is null ? null : string.Format(Format.Culture, Strings.Test_Offer, formatted!.Root[..2]);
         TestMissing = TestOffer is null && list.LooksFormatted ? Strings.Test_NotYet : null;
     }
+
+    /// <summary>Over 2 TB the goal "HD interno do PS2" may be the answer, but only when it is on the screen.</summary>
+    private string WithHint(string reason) =>
+        ShowInternalHdd && reason == DiskPolicy.Over2Tb ? reason + " " + Strings.Format_Over2TbHint : reason;
 
     /// <summary>Forgets the disks on the screen, and any reading still on its way.</summary>
     private void ClearList(string? message)
@@ -153,7 +184,7 @@ public sealed partial class FormatViewModel : ObservableObject
             foreach (var r in refused) Refused.Add(r);
         }
         finally { _updatingList = false; }
-        RefusedHeader = refused.Count == 0 ? null : string.Format(Format.PtBr, Strings.Format_RefusedHeader, refused.Count);
+        RefusedHeader = refused.Count == 0 ? null : string.Format(Format.Culture, Strings.Format_RefusedHeader, refused.Count);
         Selected = selected;
         ClearConfirmation();
         if (keepTyped) (Typed, KnowsAll) = (typed, knows);
@@ -182,9 +213,46 @@ public sealed partial class FormatViewModel : ObservableObject
         get => _objective;
         set
         {
-            if (IsBusy || !SetProperty(ref _objective, value)) return;
+            // Only a goal of the list: a hidden one is never taken.
+            if (IsBusy || (value is not null && !Objectives.Contains(value))) return;
+            var before = _objective?.Profile;
+            if (!SetProperty(ref _objective, value)) return;
             foreach (var o in Objectives) o.Show(ReferenceEquals(o, value));
             AfterChoice();
+            OnPropertyChanged(nameof(IsHddGoal));
+            OpenHddHelpCommand.NotifyCanExecuteChanged();
+            // Another size limit or other words of refusal: the list is read again with them. Not awaited; it never faults.
+            if (RuleOf(before) != RuleOf(value?.Profile)) _ = RefreshCommand.ExecuteAsync(null);
+        }
+    }
+
+    private static (long, bool) RuleOf(FormatProfile? p) => (p?.MaxDiskBytes ?? DiskPolicy.MaxSizeBytes, p?.AllowsGpt ?? false);
+
+    /// <summary>The goal "HD interno do PS2 (exFAT)" is chosen.</summary>
+    public bool IsHddGoal => Objective?.Profile.Id == ProfileId.Ps2HddExFat;
+
+    [RelayCommand(CanExecute = nameof(IsHddGoal))]
+    private void OpenHddHelp() => OpenPage?.Invoke(HddHelpUrl);
+
+    /// <summary>
+    /// The disk chosen is the one the last formatting refused for the classic PS2 format, in any goal, with the same name
+    /// and present in every reading of the list since then: the box "Apagar também o formato clássico do PS2" is offered.
+    /// The elevated process still erases only the block 0 that was refused.
+    /// </summary>
+    public bool OffersEraseApa => _apa is { } apa && Selected is { } chosen && IsRefusedForApa(chosen.Disk, apa);
+
+    private static bool IsRefusedForApa(DiskInfo disk, ApaRefusal apa) => disk.Identity == apa.Disk && DiskChoice.NameOf(disk) == apa.Name;
+
+    private bool _eraseApa;
+
+    /// <summary>Unchecked by itself when the disk, the goal or the list changes. Only checked while it is offered.</summary>
+    public bool EraseApa
+    {
+        get => _eraseApa;
+        set
+        {
+            if (value && !OffersEraseApa) return;
+            SetProperty(ref _eraseApa, value);
         }
     }
 
@@ -195,6 +263,7 @@ public sealed partial class FormatViewModel : ObservableObject
         OnPropertyChanged(nameof(CanConfirm));
         OnPropertyChanged(nameof(NeedsKnowsAll));
         OnPropertyChanged(nameof(Instruction));
+        OnPropertyChanged(nameof(OffersEraseApa));
     }
 
     /// <summary>The same arithmetic the formatting will do: better to refuse before Windows asks for permission.</summary>
@@ -216,6 +285,7 @@ public sealed partial class FormatViewModel : ObservableObject
     {
         Typed = "";
         KnowsAll = false;
+        EraseApa = false;
     }
 
     [ObservableProperty]
@@ -226,9 +296,10 @@ public sealed partial class FormatViewModel : ObservableObject
     /// <summary>Disk and goal chosen, and possible together: time to show what will be erased.</summary>
     public bool CanConfirm => Selected is not null && Objective is not null && PlanProblem is null;
 
-    public bool NeedsKnowsAll => Selected?.NeedsKnowsAll ?? false;
+    /// <summary>Always for the internal PS2 hard disk: one in the classic format looks empty to Windows.</summary>
+    public bool NeedsKnowsAll => Selected is not null && (IsHddGoal || Selected.NeedsKnowsAll);
 
-    public string? Instruction => Selected is null ? null : string.Format(Format.PtBr, Strings.Format_Instruction, Selected.ConfirmText);
+    public string? Instruction => Selected is null ? null : string.Format(Format.Culture, Strings.Format_Instruction, Selected.ConfirmText);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FormatCommand))]
@@ -286,6 +357,7 @@ public sealed partial class FormatViewModel : ObservableObject
         if (!CanFormat()) return; // a command can be executed without being asked first
         var disk = Selected!;
         var profile = Objective!.Profile;
+        var eraseApaMark = OffersEraseApa && EraseApa ? _apa!.Mark : null;
         using var cts = new CancellationTokenSource();
         _running = cts;
         _stage = null;
@@ -304,7 +376,7 @@ public sealed partial class FormatViewModel : ObservableObject
         try
         {
             var progress = new Progress<FormatProgress>(p => ShowStage(cts, p));
-            outcome = await _client.RunAsync(disk.Disk.Identity, profile.Id, progress, cts.Token);
+            outcome = await _client.RunAsync(disk.Disk.Identity, profile.Id, progress, cts.Token, eraseApaMark);
         }
         catch (OperationCanceledException)
         {
@@ -316,7 +388,7 @@ public sealed partial class FormatViewModel : ObservableObject
             // start". What the drive went through is unknown here, so the text is the cautious one.
             var todo = Strings.Elevation_VanishedUnsureDo;
             outcome = new FormatOutcome.Failed(new DiskFailure(Strings.Format_UnexpectedWhat, Strings.Elevation_VanishedUnsure,
-                Strings.Elevation_StillRunning + char.ToLower(todo[0], Format.PtBr) + todo[1..], $"{e.GetType().Name} 0x{e.HResult:X8}: {e.Message}"));
+                Strings.Elevation_StillRunning + char.ToLower(todo[0], Format.Culture) + todo[1..], $"{e.GetType().Name} 0x{e.HResult:X8}: {e.Message}"));
         }
         ended.Cancel();
 
@@ -328,14 +400,22 @@ public sealed partial class FormatViewModel : ObservableObject
             switch (outcome)
             {
                 case FormatOutcome.Ready { Layout: var layout, LayoutId: var id }:
+                    _apa = null;
                     if (id is null) note = Strings.Test_NoTableId;
-                    else _formatted = new FormattedVolume(disk.Disk.Identity with { LayoutId = id }, layout.Root);
+                    else _formatted = new FormattedVolume(disk.Disk.Identity with { LayoutId = id }, layout.Root, profile);
                     _doubtful.RemoveAll(d => d.MayBeSameStick(disk.Disk.Identity));
                     SuccessText = DescribeSuccess(disk, profile, layout);
                     DiskChanged?.Invoke([.. roots, layout.Root], true);
                     break;
 
+                // Nothing was erased: the same disk, chosen again, offers to erase this block 0 too.
+                case FormatOutcome.Failed { Failure: { Kind: FailureKind.ApaFound, Untouched: true } apa }:
+                    _apa = apa.ApaMark is { } mark ? new ApaRefusal(disk.Disk.Identity, DiskChoice.NameOf(disk.Disk), mark) : null;
+                    if (_doubtful.Any(d => d.MayBeSameStick(disk.Disk.Identity))) DiskChanged?.Invoke(roots, false);
+                    break;
+
                 case FormatOutcome.Failed { Failure.Untouched: false }:
+                    _apa = null;
                     // The elevated process may still be writing (the text says so when that is possible): read nothing now.
                     _doubtful.Add(disk.Disk.Identity);
                     DiskChanged?.Invoke(roots, false);
@@ -389,7 +469,7 @@ public sealed partial class FormatViewModel : ObservableObject
                 await _minute(ended);
                 if (_running != run || ended.IsCancellationRequested) return;
                 if (++_silentMinutes >= LongSilence && _silentMinutes % 5 == 0)
-                    SilenceText = string.Format(Format.PtBr, Strings.Format_Silence, _silentMinutes);
+                    SilenceText = string.Format(Format.Culture, Strings.Format_Silence, _silentMinutes);
             }
         }
         catch (OperationCanceledException)
@@ -400,9 +480,10 @@ public sealed partial class FormatViewModel : ObservableObject
 
     private static string DescribeSuccess(DiskChoice disk, FormatProfile profile, ActualLayout layout)
     {
-        var text = string.Format(Format.PtBr, Strings.Format_Success, layout.IsMbr ? "MBR" : "GPT", layout.FileSystem,
+        var text = string.Format(Format.Culture, Strings.Format_Success, layout.IsMbr ? "MBR" : "GPT", layout.FileSystem,
             layout.ClusterBytes / 1024, disk.Name, layout.Root.TrimEnd('\\'));
-        return profile.ConfirmedOnConsole ? text : text + "\n" + Strings.Format_NotConfirmed;
+        if (!profile.ConfirmedOnConsole) text += "\n" + Strings.Format_NotConfirmed;
+        return profile.Id == ProfileId.Ps2HddExFat ? text + "\n" + Strings.Format_HddNext : text;
     }
 
     /// <summary>Reports may arrive late or out of order: the stage never goes back, or "Cancelar" would be offered again.</summary>
@@ -457,7 +538,7 @@ public sealed partial class FormatViewModel : ObservableObject
         return same is [{ Volumes: [var volume] } disk]
             && disk.Identity == wanted.Disk
             && string.Equals(volume.Root, wanted.Root, StringComparison.OrdinalIgnoreCase)
-            && DiskPolicy.WhyNot(disk, paths) is null
+            && DiskPolicy.WhyNot(disk, paths, wanted.Profile) is null
                 ? disk
                 : null;
     }
@@ -509,7 +590,7 @@ public sealed partial class FormatViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            ShowTest(WithCleanup(string.Format(Format.PtBr, Strings.Test_Unexpected, e.Message), e), bad: false);
+            ShowTest(WithCleanup(string.Format(Format.Culture, Strings.Test_Unexpected, e.Message), e), bad: false);
         }
         finally
         {
@@ -534,9 +615,9 @@ public sealed partial class FormatViewModel : ObservableObject
     /// </summary>
     private static string Describe(CapacityResult r, DiskInfo disk, string root) =>
         r.Cancelled ? Strings.Test_Cancelled
-        : r.Genuine ? string.Format(Format.PtBr, Strings.Test_Good, Format.Size(r.GoodBytes), root[..2])
-        : r.WriteStop == WriteStop.WriteError ? string.Format(Format.PtBr, Strings.Test_WriteError, Format.Size(r.GoodBytes))
-        : string.Format(Format.PtBr, Strings.Test_Bad, Format.Size(r.GoodBytes), Format.Size(disk.SizeBytes));
+        : r.Genuine ? string.Format(Format.Culture, Strings.Test_Good, Format.Size(r.GoodBytes), root[..2])
+        : r.WriteStop == WriteStop.WriteError ? string.Format(Format.Culture, Strings.Test_WriteError, Format.Size(r.GoodBytes))
+        : string.Format(Format.Culture, Strings.Test_Bad, Format.Size(r.GoodBytes), Format.Size(disk.SizeBytes));
 
     private void ShowTestStage(CancellationTokenSource run, CapacityProgress p)
     {
@@ -553,7 +634,7 @@ public sealed partial class FormatViewModel : ObservableObject
         if (p.Stage == CapacityStage.Cleaning)
             StageText = Strings.Test_Cleaning;
         else if (!run.IsCancellationRequested)
-            StageText = string.Format(Format.PtBr, p.Stage == CapacityStage.Writing ? Strings.Test_Writing : Strings.Test_Reading,
+            StageText = string.Format(Format.Culture, p.Stage == CapacityStage.Writing ? Strings.Test_Writing : Strings.Test_Reading,
                 Format.Size(p.BytesDone), Format.Size(p.BytesTotal), Format.Speed(p.BytesPerSecond));
         if (first) CancelTestCommand.NotifyCanExecuteChanged();
     }

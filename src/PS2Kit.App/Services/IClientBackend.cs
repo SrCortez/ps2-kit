@@ -51,6 +51,31 @@ public interface IClientBackend
     /// <summary>How many .zso files the library folder holds (0 when it cannot be read). Reads the folder, not the index.</summary>
     int LibraryZsoCount(string folder);
 
+    /// <summary>
+    /// "Conferir as cópias": reads the library and the MD5 of each game not read before (only reads; the sums are kept in the
+    /// program's data folder). Never throws when cancelled: the report says so. Throws a pt-BR <see cref="IOException"/> when the
+    /// folder is missing.
+    /// </summary>
+    Task<LibraryCopyReport> CheckLibraryCopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct);
+
+    /// <summary>The sums already known for these games (only the kept file is read).</summary>
+    IReadOnlyList<LibraryCopySum> KnownLibraryCopies(IReadOnlyList<LibraryGame> games);
+
+    /// <summary>"Conferir as cópias" of the PS1 folder: the data track of each disc that can be compared (only reads).</summary>
+    Task<LibraryCopyReport> CheckPs1CopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct);
+
+    /// <summary>For each PS1 game: how many discs can be compared and the sums already known for them (reads the .cue files).</summary>
+    IReadOnlyList<Ps1CopyState> KnownPs1Copies(IReadOnlyList<Ps1Game> games);
+
+    /// <summary>The list kept for this console; null when none. Throws <see cref="PS2Kit.Core.Redump.RedumpListException"/> when it no longer reads.</summary>
+    PS2Kit.Core.Redump.RedumpList? LoadRomList(PS2Kit.Core.Redump.RomListKind kind);
+
+    /// <summary>Checks the chosen list file and keeps a copy of it. Throws <see cref="PS2Kit.Core.Redump.RedumpListException"/> with the text to show.</summary>
+    PS2Kit.Core.Redump.RedumpList ImportRomList(PS2Kit.Core.Redump.RomListKind kind, string path);
+
+    /// <summary>Downloads the list from libretro-database and keeps it. Throws <see cref="HttpRequestException"/> or <see cref="PS2Kit.Core.Redump.RedumpListException"/>.</summary>
+    Task<PS2Kit.Core.Redump.RedumpList> DownloadRomListAsync(PS2Kit.Core.Redump.RomListKind kind, CancellationToken ct);
+
     /// <summary>Free bytes of the drive that holds <paramref name="folder"/>; -1 when Windows cannot tell.</summary>
     long LibraryFreeBytes(string folder);
 
@@ -103,3 +128,6 @@ public interface IClientBackend
     IReadOnlyList<BackupEntry> BackupsForCleanup();
     BackupCleanupResult DeleteBackups(IReadOnlyList<BackupEntry> chosen);
 }
+
+/// <summary>A PS1 game of the library for "Conferir as cópias": its key, how many of its discs can be compared, the sums known.</summary>
+public sealed record Ps1CopyState(string Key, int Comparable, IReadOnlyList<LibraryCopySum> Sums);

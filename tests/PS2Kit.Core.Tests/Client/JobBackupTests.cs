@@ -297,8 +297,8 @@ public sealed class JobBackupTests : IDisposable
     }
 
     [Theory]
-    [InlineData(TargetFileSystem.Fat32, BackupDrivePolicy.Fat32BigFileText)]
-    [InlineData(TargetFileSystem.Other, BackupDrivePolicy.UnknownFsBigFileText)]
+    [InlineData(TargetFileSystem.Fat32, "Esta unidade é FAT32 e não guarda arquivos maiores que 4 GB. Escolha outra unidade.")]
+    [InlineData(TargetFileSystem.Other, "Não consegui confirmar que esta unidade guarda arquivos maiores que 4 GB. Escolha outra unidade (NTFS ou exFAT).")]
     public async Task Backup_drive_that_cannot_hold_a_big_file_is_refused_before_writing(TargetFileSystem fs, string expected)
     {
         var plan = Plan();
@@ -339,6 +339,7 @@ public sealed class JobBackupTests : IDisposable
     [Theory]
     [InlineData("recusou")]
     [InlineData("falhou sem tocar")]
+    [InlineData("formato clássico")]
     [InlineData("cancelou")]
     public async Task Declined_format_waits_with_backup_kept(string how)
     {
@@ -349,6 +350,11 @@ public sealed class JobBackupTests : IDisposable
             case "recusou": _format.Outcome = new FormatStepOutcome.Declined(); break;
             case "falhou sem tocar":
                 _format.Outcome = new FormatStepOutcome.Failed(new DiskFailure("O Windows não deixou formatar.", "Nada foi apagado.", "Tente de novo.", "") { Untouched = true });
+                break;
+            // The disk has the classic PS2 format: the formatting stopped before writing, as any refusal that touched nothing.
+            case "formato clássico":
+                _format.Outcome = new FormatStepOutcome.Failed(new DiskFailure("O Windows não deixou formatar.", "Nada foi apagado.", "Tente de novo.", "")
+                    { Untouched = true, Kind = FailureKind.ApaFound, ApaMark = new string('A', 64) });
                 break;
             default: _format.Cancel = true; break;
         }
@@ -363,7 +369,7 @@ public sealed class JobBackupTests : IDisposable
             var waiting = Assert.IsType<JobOutcome.WaitingForFormat>(await runner.StartAsync(plan, Drive, _format, null, default));
             Assert.Equal("A formatação não aconteceu e o pendrive não foi alterado. O backup está guardado. Clique em Formatar quando quiser.", waiting.Message);
             // A failure that touched nothing keeps its four parts for the screen; declining has none.
-            if (how == "falhou sem tocar")
+            if (how is "falhou sem tocar" or "formato clássico")
             {
                 Assert.Equal("O Windows não deixou formatar.", waiting.Failure!.What);
                 Assert.Equal("Nada foi apagado.", waiting.Failure.Safe);
@@ -377,6 +383,8 @@ public sealed class JobBackupTests : IDisposable
         Assert.Equal(JobStage.BackupVerified, new JobStore(JobFile).Load()!.Stage);
         AssertSame(original, Snapshot(Stick));
         Assert.NotNull(BackupWriter.ReadManifest(Folder));
+        // The saved job can be taken up again (Formatar) or discarded.
+        Assert.NotNull(runner.Pending);
     }
 
     [Fact]

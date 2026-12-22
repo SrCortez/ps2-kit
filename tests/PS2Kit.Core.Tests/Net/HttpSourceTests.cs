@@ -193,6 +193,36 @@ public class HttpSourceTests
     }
 
     [Fact]
+    public async Task A_body_that_drips_too_slowly_for_too_long_ends_as_a_timeout_failure()
+    {
+        // 10 bytes every 30 ms never trips the idle timeout, but is far under the minimum speed once the grace is over.
+        static Func<CancellationToken, Task<byte[]>> Drip() => async ct =>
+        {
+            await Task.Delay(30, ct);
+            return new byte[10];
+        };
+        var body = new ScriptedStream(Enumerable.Range(0, 200).Select(_ => Drip()).ToArray());
+        var source = new HttpSource(Always(() => Ok(body)), Long, TimeSpan.FromSeconds(5), TimeSpan.Zero, slowGrace: TimeSpan.FromMilliseconds(150));
+
+        var e = await Assert.ThrowsAsync<HttpRequestException>(() => source.GetAsync(Url, default));
+
+        Assert.Equal("Tempo esgotado ao baixar de exemplo.test.", e.Message);
+    }
+
+    [Theory]
+    [InlineData("https://exemplo.test/outro/caminho", true)]
+    [InlineData("https://EXEMPLO.test/x", true)]
+    [InlineData("https://outro.test/lista.csv", false)]
+    [InlineData("http://exemplo.test/lista.csv", false)]
+    [InlineData("https://exemplo.test:8443/lista.csv", false)]
+    public void An_answer_counts_only_when_it_came_from_the_host_asked(string final, bool expected)
+    {
+        var asked = new Uri("https://exemplo.test/lista.csv");
+        Assert.Equal(expected, new HttpResult(200, [1], null, new Uri(final)).CameFrom(asked));
+        Assert.True(new HttpResult(200, [1]).CameFrom(asked));
+    }
+
+    [Fact]
     public async Task A_cancel_while_the_body_is_read_stops_the_reading_and_stays_a_cancel()
     {
         var body = new ScriptedStream(Piece(1000), Piece(1000), Silence());
@@ -269,6 +299,30 @@ public class HttpSourceTests
         IHttpSource fake = new Fakes.FakeHttpSource().Respond(Url.ToString(), 200, new byte[101]);
         await Assert.ThrowsAsync<HttpTooLargeException>(() => fake.GetAsync(Url, 100, default));
         Assert.Equal(101, (await fake.GetAsync(Url, 101, default)).Body!.Length);
+    }
+
+    /// <summary>HttpClient follows redirects by itself: the request of the response is the address that really answered.</summary>
+    [Fact]
+    public async Task The_result_tells_the_address_that_answered_after_redirects()
+    {
+        var elsewhere = new Uri("https://outro-lugar.test/arquivo.bin");
+        var handler = new Handler((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent([1, 2]),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, elsewhere),
+        }));
+        var result = await Source(handler).GetAsync(Url, 100, default);
+        Assert.Equal(elsewhere, result.FinalUri);
+
+        var missing = new Handler((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, elsewhere),
+        }));
+        Assert.Equal(elsewhere, (await Source(missing).GetAsync(Url, default)).FinalUri);
+
+        // Without redirects it is the address asked for.
+        var plain = await Source(Always(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1]) })).GetAsync(Url, default);
+        Assert.Equal(Url, plain.FinalUri);
     }
 
     /// <summary>Runs the callback on the reporting thread, so the order is the order of the reads.</summary>

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using PS2Kit.Core.Apps;
 using PS2Kit.Core.Art;
 using PS2Kit.Core.Drive;
 using PS2Kit.Core.Games;
@@ -15,6 +16,9 @@ public sealed record StrayEntry(string RelativePath, long SizeBytes, bool IsFold
 {
     /// <summary>A ul part without a ul.cfg record: it may belong to a whole game, so "Manter alguns" keeps it unless unmarked.</summary>
     public bool MaybeGame { get; init; }
+
+    /// <summary>Comes marked to stay in "Manter alguns": a ul part out of the list, or the folder of the kit (PS2KIT).</summary>
+    public bool KeepByDefault { get; init; }
 }
 public sealed record OplFolder(string Name, long SizeBytes, int FileCount);
 
@@ -62,7 +66,7 @@ public static partial class StickExam
     /// <summary>Name the game should have: <c>CODE.Title.ext</c> or <c>Title.ext</c> by <paramref name="naming"/> (same extension as today, so .zso stays .zso) or the ul.cfg name.</summary>
     public static string FinalName(InstalledGame g, string title, IsoNaming naming)
     {
-        var code = g.Code ?? throw new InvalidOperationException("Jogo sem código não tem nome final.");
+        var code = g.Code ?? throw new InvalidOperationException(Texts.StickExam_FinalName);
         if (g.Storage == GameStorage.Ul) return GameFileName.ForUl(title, code);
         var iso = GameFileName.ForIso(code, title, naming);
         return iso[..^".iso".Length] + Path.GetExtension(g.Path);
@@ -120,17 +124,17 @@ public static partial class StickExam
     {
         if (g.Storage == GameStorage.Ul)
         {
-            if (g.Title.Any(c => c > 0x7F)) return "O nome tem letras com acento ou símbolos que o OPL antigo não lê.";
-            if (g.Title.Length > GameFileName.UlNameMax) return "O nome é longo demais para o OPL antigo.";
-            return "O nome do jogo está fora do padrão do OPL antigo.";
+            if (g.Title.Any(c => c > 0x7F)) return Texts.StickExam_ReasonFor;
+            if (g.Title.Length > GameFileName.UlNameMax) return Texts.StickExam_ReasonFor2;
+            return Texts.StickExam_ReasonFor3;
         }
         var stem = Path.GetFileNameWithoutExtension(g.Path);
         var hasCode = StartsWithCode().IsMatch(stem);
-        if (g.Title != GameFileName.SanitizeTitle(g.Title)) return "O nome tem caracteres que o OPL não aceita.";
-        if (Encoding.UTF8.GetByteCount(g.Title) > GameFileName.IsoTitleMaxBytes) return "O nome é longo demais para o OPL (mais de 64 letras).";
+        if (g.Title != GameFileName.SanitizeTitle(g.Title)) return Texts.StickExam_ReasonFor4;
+        if (Encoding.UTF8.GetByteCount(g.Title) > GameFileName.IsoTitleMaxBytes) return Texts.StickExam_ReasonFor5;
         return hasCode
-            ? "O nome do arquivo está fora do padrão CÓDIGO.Nome.iso."
-            : "O nome não tem o código do jogo na frente. Sem ele, o jogo pode não aparecer na lista do OPL.";
+            ? Texts.StickExam_ReasonFor6
+            : Texts.StickExam_ReasonFor7;
     }
 
     private static List<StrayEntry> FindStrays(string root, IReadOnlyList<string> orphanUlParts)
@@ -147,12 +151,18 @@ public static partial class StickExam
             if (e.IsFolder)
             {
                 if (known.Contains(name)) continue;
-                { var (fb, fc) = FolderSize(e.Path); strays.Add(new StrayEntry(name, fb, true, "Pasta que não é do OPL nem de jogo.", fc)); }
+                if (name.Equals(OplKit.FolderName, StringComparison.OrdinalIgnoreCase) && OplKit.IsKit(root)) continue;
+                var why = name.Equals(UlRepairUndo.RootFolder, StringComparison.OrdinalIgnoreCase)
+                    ? Texts.StickExam_FindStrays : Texts.StickExam_FindStrays2;
+                {
+                    var (fb, fc) = FolderSize(e.Path);
+                    strays.Add(new StrayEntry(name, fb, true, why, fc) { KeepByDefault = name.Equals(UlRepairUndo.RootFolder, StringComparison.OrdinalIgnoreCase) });
+                }
                 continue;
             }
             if (orphans.Contains(Path.GetFullPath(e.Path)))
             {
-                strays.Add(new StrayEntry(name, Length(e.Path), false, "Parte de um jogo que não está na lista do OPL (ul.cfg). Pode ser um jogo completo.") { MaybeGame = true });
+                strays.Add(new StrayEntry(name, Length(e.Path), false, Texts.StickExam_FindStrays3) { MaybeGame = true, KeepByDefault = true });
                 continue;
             }
             var ext = Path.GetExtension(name);
@@ -160,7 +170,7 @@ public static partial class StickExam
                 || ext.Equals(".elf", StringComparison.OrdinalIgnoreCase)
                 || ext.Equals(".cfg", StringComparison.OrdinalIgnoreCase)
                 || UlPartPattern().IsMatch(name)) continue;
-            strays.Add(new StrayEntry(name, Length(e.Path), false, "Arquivo que não é de jogo nem do OPL."));
+            strays.Add(new StrayEntry(name, Length(e.Path), false, Texts.StickExam_FindStrays4));
         }
 
         foreach (var sub in new[] { "DVD", "CD" })
@@ -174,12 +184,12 @@ public static partial class StickExam
                 var rel = Path.Combine(sub, name);
                 if (e.IsFolder)
                 {
-                    { var (fb, fc) = FolderSize(e.Path); strays.Add(new StrayEntry(rel, fb, true, "Pasta dentro de " + sub + ", onde só ficam jogos.", fc)); }
+                    { var (fb, fc) = FolderSize(e.Path); strays.Add(new StrayEntry(rel, fb, true, Texts.StickExam_FindStrays5 + sub + Texts.StickExam_FindStrays6, fc)); }
                     continue;
                 }
                 var ext = Path.GetExtension(name);
                 if (ext.Equals(".iso", StringComparison.OrdinalIgnoreCase) || ext.Equals(".zso", StringComparison.OrdinalIgnoreCase)) continue;
-                strays.Add(new StrayEntry(rel, Length(e.Path), false, "Arquivo que não é um jogo, dentro de " + sub + "."));
+                strays.Add(new StrayEntry(rel, Length(e.Path), false, Texts.StickExam_FindStrays7 + sub + "."));
             }
         }
         return strays.OrderBy(s => s.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
@@ -196,7 +206,7 @@ public static partial class StickExam
             var ext = Path.GetExtension(name);
             if (name.Equals(UlCfgFile.FileName, StringComparison.OrdinalIgnoreCase)) continue;
             if (!ext.Equals(".elf", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".cfg", StringComparison.OrdinalIgnoreCase)) continue;
-            list.Add(new StrayEntry(name, Length(e.Path), false, "Arquivo do OPL ou de um app, solto no pendrive."));
+            list.Add(new StrayEntry(name, Length(e.Path), false, Texts.StickExam_FindRootFiles));
         }
         return list.OrderBy(s => s.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -205,7 +215,8 @@ public static partial class StickExam
     {
         var list = new List<OplFolder>();
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return list;
-        foreach (var name in OtherOplFolders)
+        var names = OplKit.IsKit(root) ? [.. OtherOplFolders, OplKit.FolderName] : OtherOplFolders;
+        foreach (var name in names)
         {
             var dir = Path.Combine(root, name);
             if (!Directory.Exists(dir)) continue;

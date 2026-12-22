@@ -24,7 +24,7 @@ public static class ThemeCatalog
     public const int Format = 1;
     public static readonly Uri Address = new("https://themelabps.pages.dev/catalogo.json");
 
-    private const string UnreadableText = "A lista de temas do ThemeLab PS não veio como esperado. Tente de novo mais tarde.";
+    private static string UnreadableText => Texts.ThemeLab_UnreadableText;
 
     /// <summary>The site's own themes first, then the ones made by fans. A broken item is skipped without taking the others with it.</summary>
     public static IReadOnlyList<CatalogTheme> Parse(byte[] json)
@@ -38,7 +38,7 @@ public static class ThemeCatalog
             if (root.ValueKind != JsonValueKind.Object || Number(root, "formato") is not { } format
                 || !root.TryGetProperty("temas", out var own) || own.ValueKind != JsonValueKind.Array)
                 throw new ThemeLabException(UnreadableText);
-            if (format > Format) throw new ThemeLabException("A lista de temas mudou de formato. Procure uma versão mais nova do PS2 Kit.");
+            if (format > Format) throw new ThemeLabException(Texts.ThemeLab_Parse);
 
             var list = own.EnumerateArray().Select(t => Part(t, "ps2") is { } ps2 ? One(t, ps2, byFan: false) : null).ToList();
             if (root.TryGetProperty("deFas", out var fans) && fans.ValueKind == JsonValueKind.Array)
@@ -114,7 +114,7 @@ public sealed class ThemeLab(IHttpSource http)
     }
 
     private static ThemeLabException NotTheSame(CatalogTheme theme) =>
-        new($"O arquivo do tema {theme.Name} que chegou não é o que o ThemeLab PS publicou, então não usei. Clique em Atualizar e tente de novo.");
+        new(TextFormat.With(Texts.ThemeLab_NotTheSame, theme.Name));
 
     private async Task<byte[]> GetAsync(Uri address, long max, IProgress<long>? progress, CancellationToken ct)
     {
@@ -122,10 +122,10 @@ public sealed class ThemeLab(IHttpSource http)
         try { result = await http.GetAsync(address, max, ct, progress).ConfigureAwait(false); }
         catch (Exception e) when (e is HttpRequestException || (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            throw new ThemeLabException("Não consegui falar com o ThemeLab PS. Confira a internet e tente de novo.", e);
+            throw new ThemeLabException(Texts.ThemeLab_GetAsync, e);
         }
         return result is { IsSuccess: true, Body: { } body } ? body
-            : throw new ThemeLabException($"O site do ThemeLab PS não entregou o que pedi (resposta {result.Status}). Tente de novo mais tarde.");
+            : throw new ThemeLabException(TextFormat.With(Texts.ThemeLab_GetAsync2, result.Status));
     }
 
     private sealed class Bytes(Action<long> report) : IProgress<long>

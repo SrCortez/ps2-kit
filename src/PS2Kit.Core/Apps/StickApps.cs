@@ -25,14 +25,19 @@ public static class StickApps
 {
     private static readonly Regex Ps1Launcher = new(@"^XX\..+\.ELF$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    public static IReadOnlyList<StickApp> Read(string root, IReadOnlyList<AppRecipe> recipes, IReadOnlyList<AppVersions> versions)
+    /// <param name="skipFolder">An <c>APPS</c> folder another section owns (a Super Nintendo game of this program): left out of the list.</param>
+    public static IReadOnlyList<StickApp> Read(string root, IReadOnlyList<AppRecipe> recipes, IReadOnlyList<AppVersions> versions,
+        Func<string, bool>? skipFolder = null)
     {
         var list = new List<StickApp>();
         var apps = Path.Combine(root, "APPS");
         if (Directory.Exists(apps))
         {
             foreach (var dir in Directory.GetDirectories(apps))
+            {
+                if (skipFolder?.Invoke(dir) == true) continue;
                 if (ReadFolder(dir, recipes, versions) is { } app) list.Add(app);
+            }
         }
         list.AddRange(ReadConfApps(root));
         return list.OrderBy(a => a.Title, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.Folder, StringComparer.OrdinalIgnoreCase).ToList();

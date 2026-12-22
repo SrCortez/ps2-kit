@@ -19,7 +19,7 @@ public static partial class ArtRepair
     public static void Apply(string root, CheckFix fix, IArtConverter converter)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
-            throw new CheckFixException("O pendrive não está mais conectado. Conecte de novo e verifique outra vez.");
+            throw new CheckFixException(Texts.ArtRepair_Apply);
         root = Path.GetFullPath(root);
         var artDir = Path.Combine(root, "ART");
         var keepDir = Path.GetFullPath(fix.Target);
@@ -28,7 +28,7 @@ public static partial class ArtRepair
             .OrderBy(f => !f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)).ThenBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
         if (!keepDir.StartsWith(Path.Combine(root, FolderName) + "\\", StringComparison.OrdinalIgnoreCase)
             || files.Any(f => !string.Equals(Path.GetDirectoryName(f), artDir, StringComparison.OrdinalIgnoreCase) || !TypeAtTheEnd().IsMatch(f)))
-            throw new CheckFixException("A correção apontava para fora da pasta de artes do pendrive. Nada foi mudado.");
+            throw new CheckFixException(Texts.ArtRepair_Apply2);
 
         var failed = new List<string>();
         var done = 0;
@@ -41,19 +41,18 @@ public static partial class ArtRepair
             }
             catch (IOException e) when ((uint)e.HResult is 0x80070070 or 0x80070027)
             {
-                throw new CheckFixException($"O pendrive ficou sem espaço. Converti {done} de {files.Count} artes; as outras ficaram como estavam. " +
-                                            "Libere espaço e clique em Corrigir de novo.");
+                throw new CheckFixException(TextFormat.With(Texts.ArtRepair_Apply3, done, files.Count));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 if (!Directory.Exists(root))
-                    throw new CheckFixException($"O pendrive foi desconectado. Converti {done} de {files.Count} artes. Conecte de novo e verifique outra vez.");
+                    throw new CheckFixException(TextFormat.With(Texts.ArtRepair_Apply4, done, files.Count));
                 failed.Add(Path.GetFileName(file));
             }
         }
         if (failed.Count > 0)
-            throw new CheckFixException($"Converti {done} de {files.Count} artes. Não consegui estas, que ficaram como estavam: " +
-                                        string.Join(", ", failed.Take(5)) + (failed.Count > 5 ? "…" : "") + ". Escolha essas artes de novo em \"Escolher artes\".");
+            throw new CheckFixException(TextFormat.With(Texts.ArtRepair_Apply5, done, files.Count) +
+                                        string.Join(", ", failed.Take(5)) + (failed.Count > 5 ? "…" : "") + Texts.ArtRepair_Apply6);
     }
 
     /// <summary>At every moment the original is whole in <c>ART</c> or in <paramref name="keepDir"/>.</summary>
@@ -84,7 +83,7 @@ public static partial class ArtRepair
         try
         {
             File.Copy(file, kept, overwrite: false);
-            if (new FileInfo(kept).Length != new FileInfo(file).Length) throw new IOException("A cópia da arte original saiu incompleta.");
+            if (new FileInfo(kept).Length != new FileInfo(file).Length) throw new IOException(Texts.ArtRepair_KeepOriginal);
         }
         catch
         {

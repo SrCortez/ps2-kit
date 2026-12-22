@@ -54,7 +54,7 @@ public sealed class DiskFormatterTests : IDisposable
     }
 
     private static readonly string[] FullOrder =
-        ["lista", "trava", "lista", "tabela", "destrava", "lista", "formata", "lista", "confere"];
+        ["lista", "trava", "lista", "lê início", "tabela", "destrava", "lista", "formata", "lista", "confere"];
 
     [Theory]
     [InlineData(ProfileId.Ps2ExFat, "DVD")]
@@ -262,7 +262,7 @@ public sealed class DiskFormatterTests : IDisposable
 
         _ops.FailAt = (step, new VolumeInUseException("english"));
         f = Fails();
-        Assert.EndsWith("Outro programa pode estar usando o pendrive.", f.What);
+        Assert.EndsWith("Outro programa pode estar usando o disco.", f.What);
         Assert.Contains("antivírus", f.Do);
         Assert.Contains("Feche os programas", f.Do);
         Assert.Contains("english", f.Details);
@@ -276,7 +276,7 @@ public sealed class DiskFormatterTests : IDisposable
         Assert.StartsWith("Não consegui confirmar o que gravei", f.What);
         Assert.Contains("trocado ou desconectado", f.What);
         Assert.Contains(Gone, f.Safe);
-        Assert.Contains("outro pendrive ou cartão", f.Do);
+        Assert.Contains("outro pendrive, cartão ou HD", f.Do);
         Assert.Contains("falsificado ou com defeito", f.Do);
         Assert.Contains("use outro", f.Do);
         Assert.False(f.Untouched);
@@ -347,7 +347,7 @@ public sealed class DiskFormatterTests : IDisposable
     {
         _ops.FailAt = ("tabela", new DiskUntouchedException("english"));
         Assert.Contains(Intact, Fails().Safe);
-        Assert.Equal(["lista", "trava", "lista", "tabela", "destrava"], _calls);
+        Assert.Equal(["lista", "trava", "lista", "lê início", "tabela", "destrava"], _calls);
     }
 
     [Theory]
@@ -423,7 +423,7 @@ public sealed class DiskFormatterTests : IDisposable
         { "offset", "início da partição" },
         { "fs", "sistema de arquivos" },
         { "cluster", "tamanho do cluster" },
-        { "label", "nome do pendrive" },
+        { "label", "nome do disco" },
         { "root", "letra da unidade" },
     };
 
@@ -525,6 +525,39 @@ public sealed class DiskFormatterTests : IDisposable
     }
 
     [Fact]
+    public void The_log_has_a_fixed_portuguese_line_for_each_stage_whatever_the_screen_shows()
+    {
+        var shown = new List<FormatProgress>();
+        Formatter().Run(Usb().Identity, ProfileId.Ps2ExFat, new SyncProgress<FormatProgress>(shown.Add), default);
+        var lines = File.ReadAllLines(_log.FilePath);
+
+        foreach (var stage in new[]
+                 {
+                     "| Checking | Conferindo o pendrive", "| Locking | Reservando o pendrive", "| Partitioning | Gravando a nova tabela de partições",
+                     "| Partitioning | vai apagar", "| Formatting | Formatando", "| Folders | Criando as pastas", "| Verifying | Conferindo o resultado",
+                     "| Done | Pronto",
+                 })
+            Assert.Contains(lines, l => l.EndsWith(stage, StringComparison.Ordinal));
+        Assert.Equal(Texts.DiskFormatter_Done, shown[^1].Text);
+    }
+
+    [Fact]
+    public void A_failure_is_logged_with_its_kind_stage_and_details_before_the_text_shown()
+    {
+        _ops.FailAt = ("formata", new IOException("disk gone"));
+        var failure = Assert.Throws<DiskFormatException>(() => Run()).Failure;
+
+        var last = File.ReadAllLines(_log.FilePath)[^1];
+        Assert.EndsWith($"| Formatting | falhou [Other, Formatting, {failure.Details}]: {failure.What} {failure.Safe}", last, StringComparison.Ordinal);
+        Assert.Contains("IOException", failure.Details);
+    }
+
+    private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
+    [Fact]
     public void Short_serial_is_fully_masked()
     {
         _log.Write(Usb() with { Serial = "AB12" }, Usb().Identity, ProfileId.Ps2ExFat, FormatStage.Checking, "x");
@@ -591,6 +624,11 @@ public sealed class DiskFormatterTests : IDisposable
         public Action<string>? Before { get; set; }
         public Func<ActualLayout, ActualLayout> Change { get; set; } = a => a;
         public string? NewLayoutId { get; set; } = "MBR:AAAABBBB";
+        /// <summary>Block 0 of the disk. Empty by default.</summary>
+        public byte[] Start { get; set; } = new byte[512];
+
+        /// <summary>A block 0 with the mark of the classic PS2 format.</summary>
+        public bool Apa { set => Start = value ? ApaSector(1) : new byte[512]; }
         public CancellationToken FormatToken { get; private set; }
         public bool? FormatForced { get; set; }
 
@@ -607,7 +645,13 @@ public sealed class DiskFormatterTests : IDisposable
             return new Release(calls);
         }
 
-        public void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+        public byte[] ReadFirstSector(DiskInfo d)
+        {
+            Step("lê início");
+            return Start;
+        }
+
+        public void WriteSinglePartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
         {
             _plan = p;
             Step("tabela");
@@ -626,8 +670,13 @@ public sealed class DiskFormatterTests : IDisposable
         {
             Step("confere");
             var p = _plan!;
-            return new(Change(new(true, 1, p.Profile.MbrType, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, root)), NewLayoutId);
+            // As Windows reads a GPT back: no MBR type, never active, the partition type instead.
+            return new(Change(p.UseGpt
+                ? new(false, 1, 0, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, root, DiskNative.BasicData)
+                : new(true, 1, p.Profile.MbrType, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, root)), NewLayoutId);
         }
+
+        public FormatPlan? Plan => _plan;
 
         private sealed class Release(List<string> calls) : IDisposable
         {
@@ -644,5 +693,305 @@ public sealed class DiskFormatterTests : IDisposable
     private sealed class Broken : IProgress<FormatProgress>
     {
         public void Report(FormatProgress value) => throw new InvalidOperationException("window closed");
+    }
+
+    // ---- Goal "HD interno do PS2" (stage 11)
+
+    private const long TiB = 1_099_511_627_776;
+
+    private DiskInfo Big() => Usb() with { SizeBytes = 3 * TiB };
+
+    [Fact]
+    public void Verify_accepts_gpt_with_basic_data_when_the_plan_is_gpt()
+    {
+        _catalog.SetReads([[Big()]]);
+        var read = Formatter().Run(Big().Identity, ProfileId.Ps2HddExFat, null, default);
+        Assert.Equal(HddOrder, _calls);
+        Assert.True(_ops.Plan!.UseGpt);
+        Assert.False(read.Layout.IsMbr);
+        Assert.Equal(DiskNative.BasicData, read.Layout.PartitionType);
+        Assert.Equal(131072, read.Layout.ClusterBytes);
+    }
+
+    [Fact]
+    public void Verify_refuses_mbr_when_the_plan_is_gpt_and_the_reverse()
+    {
+        _catalog.SetReads([[Big()]]);
+        _ops.Change = a => a with { IsMbr = true, MbrType = 0x07, PartitionType = null };
+        var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(Big().Identity, ProfileId.Ps2HddExFat, null, default)).Failure;
+        Assert.Contains("tabela de partições", e.What);
+        Assert.Contains(Gone, e.Safe);
+
+        _calls.Clear();
+        _catalog.SetReads([[Usb()]]);
+        _ops.Change = a => a with { IsMbr = false, PartitionType = DiskNative.BasicData };
+        e = Fails(ProfileId.Ps2HddExFat);
+        Assert.Contains("tabela de partições", e.What);
+        e = Fails(ProfileId.Ps2ExFat);
+        Assert.Contains("tabela de partições", e.What);
+    }
+
+    [Fact]
+    public void Verify_refuses_a_gpt_partition_of_another_type()
+    {
+        foreach (Guid? type in (Guid?[])[new Guid("E3C9E316-0B5C-4DB8-817D-F92DF00215AE"), Guid.Empty, null])
+        {
+            _calls.Clear();
+            _catalog.SetReads([[Big()]]);
+            _ops.Change = a => a with { PartitionType = type };
+            var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(Big().Identity, ProfileId.Ps2HddExFat, null, default)).Failure;
+            Assert.Contains("tipo da partição", e.What);
+        }
+    }
+
+    [Fact]
+    public void Mbr_plan_never_accepts_a_partition_type()
+    {
+        _ops.Change = a => a with { PartitionType = DiskNative.BasicData };
+        Assert.Contains("tipo da partição", Fails().What);
+    }
+
+    [Fact]
+    public void Hdd_goal_uses_its_own_size_limit_in_the_worker()
+    {
+        _catalog.SetReads([[Big()]]);
+        Formatter().Run(Big().Identity, ProfileId.Ps2HddExFat, null, default);
+        Assert.Contains("tabela", _calls);
+
+        foreach (var other in (ProfileId[])[ProfileId.Ps2ExFat, ProfileId.Ps2Fat32, ProfileId.Ps3Fat32])
+        {
+            _calls.Clear();
+            _catalog.SetReads([[Big()]]);
+            var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(Big().Identity, other, null, default)).Failure;
+            Assert.Equal(DiskPolicy.Over2Tb, e.What);
+            Assert.True(e.Untouched);
+            Assert.Equal(["lista"], _calls);
+        }
+
+        _calls.Clear();
+        var huge = Usb() with { SizeBytes = 16 * TiB + 1 };
+        _catalog.SetReads([[huge]]);
+        var f = Assert.Throws<DiskFormatException>(() => Formatter().Run(huge.Identity, ProfileId.Ps2HddExFat, null, default)).Failure;
+        Assert.Equal(DiskPolicy.Over16Tb, f.What);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(17)]
+    [InlineData(null)]
+    public void Hdd_goal_refuses_a_disk_that_is_not_usb_before_any_lock(int? bus)
+    {
+        var sata = Big() with { BusType = bus };
+        _catalog.SetReads([[sata]]);
+        var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(sata.Identity, ProfileId.Ps2HddExFat, null, default)).Failure;
+        Assert.Contains("não está ligado por USB", e.What);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    [Fact]
+    public void Hdd_goal_with_4096_byte_sectors_is_refused_before_any_lock()
+    {
+        var d = Big() with { LogicalSectorSize = 4096 };
+        _catalog.SetReads([[d]]);
+        var e = Assert.Throws<DiskFormatException>(() => Formatter().Run(d.Identity, ProfileId.Ps2HddExFat, null, default)).Failure;
+        Assert.Contains("blocos de 4 KB", e.What);
+        Assert.True(e.Untouched);
+        Assert.Equal(["lista"], _calls);
+    }
+
+    // ---- The classic PS2 format (APA): every goal stops before erasing it
+
+    /// <summary>Block 0 of an APA disk; <paramref name="n"/> changes the bytes after the mark, as two different disks.</summary>
+    private static byte[] ApaSector(byte n, int size = 512)
+    {
+        var b = new byte[size];
+        "APA\0"u8.CopyTo(b.AsSpan(4));
+        b[0] = n;
+        b[100] = n;
+        return b;
+    }
+
+    private static string MarkOf(byte[] start) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(start.AsSpan(0, 512)));
+
+    private DiskReadBack RunGoal(ProfileId goal, string? eraseApaMark = null) =>
+        Formatter().Run(Usb().Identity, goal, null, default, eraseApaMark);
+
+    private static readonly string[] HddOrder = FullOrder;
+
+    public static TheoryData<ProfileId> AllGoals => new(Enum.GetValues<ProfileId>());
+
+    [Theory, MemberData(nameof(AllGoals))]
+    public void Every_goal_reads_the_first_sector_with_the_volumes_locked_and_before_any_write(ProfileId goal)
+    {
+        RunGoal(goal);
+        Assert.Equal(FullOrder, _calls);
+    }
+
+    [Fact]
+    public void Hdd_goal_stops_on_apa_before_any_write()
+    {
+        _ops.Apa = true;
+        var e = Assert.Throws<DiskFormatException>(() => RunGoal(ProfileId.Ps2HddExFat)).Failure;
+        Assert.Equal(["lista", "trava", "lista", "lê início", "destrava"], _calls);
+        Assert.Equal(FailureKind.ApaFound, e.Kind);
+        Assert.Equal(MarkOf(_ops.Start), e.ApaMark);
+        Assert.True(e.Untouched);
+        Assert.Equal("Este HD está no formato clássico do PS2 e pode ter jogos e saves. O PS2 Kit parou sem apagar nada.", e.What);
+        Assert.Contains(Intact, e.Safe);
+        Assert.Contains(PcSafe, e.Safe);
+        Assert.Equal("Se quer mesmo começar do zero, marque a caixa Apagar também o formato clássico do PS2 e tente de novo.", e.Do);
+        Assert.DoesNotContain("vai apagar", LogText);
+        Assert.Contains("formato clássico", LogText);
+    }
+
+    [Theory]
+    [InlineData(ProfileId.Ps2ExFat)]
+    [InlineData(ProfileId.Ps2Fat32)]
+    [InlineData(ProfileId.Ps3Fat32)]
+    public void Stick_and_external_disk_goals_stop_on_apa_and_speak_of_a_disk(ProfileId goal)
+    {
+        _ops.Apa = true;
+        var e = Assert.Throws<DiskFormatException>(() => RunGoal(goal)).Failure;
+        Assert.Equal(["lista", "trava", "lista", "lê início", "destrava"], _calls);
+        Assert.Equal(FailureKind.ApaFound, e.Kind);
+        Assert.Equal(MarkOf(_ops.Start), e.ApaMark);
+        Assert.True(e.Untouched);
+        Assert.Equal("Este disco está no formato clássico do PS2 e pode ter jogos e saves. O PS2 Kit parou sem apagar nada.", e.What);
+        Assert.Equal("Nada foi apagado: o disco continua como estava. O seu PC não foi afetado.", e.Safe);
+        Assert.Equal("Se quer mesmo começar do zero, marque a caixa Apagar também o formato clássico do PS2 e tente de novo.", e.Do);
+        Assert.DoesNotContain("HD interno", e.What + e.Safe + e.Do);
+        Assert.DoesNotContain("exFAT", e.What + e.Safe + e.Do);
+        Assert.DoesNotContain("vai apagar", LogText);
+    }
+
+    [Theory, MemberData(nameof(AllGoals))]
+    public void Every_goal_goes_on_with_the_mark_of_this_very_block(ProfileId goal)
+    {
+        _ops.Apa = true;
+        RunGoal(goal, MarkOf(_ops.Start));
+        Assert.Equal(FullOrder, _calls);
+        Assert.Contains("formato clássico do PS2 encontrado; a pessoa marcou para apagar", LogText);
+    }
+
+    [Fact]
+    public void Two_disks_with_the_same_identity_and_another_block_0_stop_again_with_the_new_mark()
+    {
+        var first = ApaSector(1);
+        var second = ApaSector(2);
+        _ops.Start = first;
+        var refused = Assert.Throws<DiskFormatException>(() => RunGoal(ProfileId.Ps2ExFat)).Failure;
+        Assert.Equal(MarkOf(first), refused.ApaMark);
+
+        // The other disk, with the same identity, in its place: the yes given for the first one does not count for it.
+        _calls.Clear();
+        _ops.Start = second;
+        var again = Assert.Throws<DiskFormatException>(() => RunGoal(ProfileId.Ps2ExFat, refused.ApaMark)).Failure;
+        Assert.Equal(FailureKind.ApaFound, again.Kind);
+        Assert.Equal(MarkOf(second), again.ApaMark);
+        Assert.NotEqual(refused.ApaMark, again.ApaMark);
+        Assert.True(again.Untouched);
+        Assert.DoesNotContain("tabela", _calls);
+        Assert.Contains("A marca do bloco 0 não é a autorizada", again.Details);
+
+        _calls.Clear();
+        RunGoal(ProfileId.Ps2ExFat, again.ApaMark);
+        Assert.Equal(FullOrder, _calls);
+    }
+
+    [Fact]
+    public void Mark_of_a_disk_without_apa_does_not_get_in_the_way()
+    {
+        RunGoal(ProfileId.Ps2ExFat, MarkOf(ApaSector(1)));
+        Assert.Equal(FullOrder, _calls);
+    }
+
+    [Fact]
+    public void Mark_takes_only_the_first_512_bytes_of_a_bigger_block()
+    {
+        var big = ApaSector(3, 4096);
+        big[3000] = 0x55;
+        _ops.Start = big;
+        var e = Assert.Throws<DiskFormatException>(() => RunGoal(ProfileId.Ps2ExFat)).Failure;
+        Assert.Equal(MarkOf(big), e.ApaMark);
+        Assert.Equal(ApaHeader.Mark(big), e.ApaMark);
+    }
+
+    [Theory]
+    [InlineData(typeof(IOException), ProfileId.Ps2HddExFat)]
+    [InlineData(typeof(UnauthorizedAccessException), ProfileId.Ps2ExFat)]
+    [InlineData(typeof(System.ComponentModel.Win32Exception), ProfileId.Ps2Fat32)]
+    [InlineData(typeof(InvalidOperationException), ProfileId.Ps3Fat32)]
+    public void Unreadable_first_sector_stops_before_any_write(Type error, ProfileId goal)
+    {
+        _ops.FailAt = ("lê início", (Exception)Activator.CreateInstance(error, "english")!);
+        var e = Assert.Throws<DiskFormatException>(() => RunGoal(goal, MarkOf(ApaSector(1)))).Failure;
+        Assert.Equal(["lista", "trava", "lista", "lê início", "destrava"], _calls);
+        var what = goal == ProfileId.Ps2HddExFat ? "HD" : "disco";
+        Assert.Equal($"Não consegui ler o começo deste {what} para saber se ele já tem jogos do PS2.", e.What);
+        Assert.Contains(Intact, e.Safe);
+        Assert.Equal($"Desconecte, conecte de novo e tente outra vez. Se repetir, o {what} ou o adaptador pode estar com defeito.", e.Do);
+        Assert.True(e.Untouched);
+        Assert.Equal(FailureKind.Other, e.Kind);
+        Assert.Null(e.ApaMark);
+        Assert.Contains("english", e.Details);
+    }
+
+    [Fact]
+    public void Short_first_sector_stops_before_any_write()
+    {
+        _ops.Start = new byte[100];
+        var e = Assert.Throws<DiskFormatException>(() => RunGoal(ProfileId.Ps2ExFat)).Failure;
+        Assert.StartsWith("Não consegui ler o começo deste disco", e.What);
+        Assert.DoesNotContain("tabela", _calls);
+    }
+
+    [Fact]
+    public void Cancelled_while_reading_the_first_sector_erases_nothing()
+    {
+        using var cts = new CancellationTokenSource();
+        _ops.Before = step => { if (step == "lê início") cts.Cancel(); };
+        Assert.Throws<OperationCanceledException>(() => Formatter().Run(Usb().Identity, ProfileId.Ps2ExFat, null, cts.Token));
+        Assert.DoesNotContain("tabela", _calls);
+    }
+
+    [Fact]
+    public void Failure_kind_is_other_everywhere_else()
+    {
+        _catalog.SetReads([[Usb() with { Serial = "OUTRO" }]]);
+        var swapped = Fails();
+        Assert.Equal(FailureKind.Other, swapped.Kind);
+        Assert.Null(swapped.ApaMark);
+        _calls.Clear();
+        _catalog.SetReads([[Usb()]]);
+        _ops.FailAt = ("tabela", new IOException("english"));
+        Assert.Equal(FailureKind.Other, Fails().Kind);
+    }
+
+    // ---- After the first write the disk may be a stick, a card or a hard disk: the texts say "disco"
+
+    [Theory]
+    [InlineData("tabela", "io")]
+    [InlineData("tabela", "changed")]
+    [InlineData("formata", "io")]
+    [InlineData("formata", "inuse")]
+    [InlineData("confere", "io")]
+    [InlineData("confere", "verify")]
+    public void Texts_after_the_first_write_say_disk_not_pendrive(string step, string error)
+    {
+        if (error == "verify") _ops.Change = a => a with { ClusterBytes = 4096 };
+        else _ops.FailAt = (step, error switch
+        {
+            "changed" => new DiskChangedException("english"),
+            "inuse" => new VolumeInUseException("english"),
+            _ => (Exception)new IOException("english"),
+        });
+        var f = Fails();
+        Assert.Contains(Gone, f.Safe);
+        Assert.False(f.Untouched);
+        var said = f.What + " " + f.Safe + " " + f.Do;
+        // "outro pendrive, cartão ou HD" names the kinds of disk; "o pendrive" would call this one a stick.
+        Assert.DoesNotMatch(@"(?i)\b(o|no|este|do|ele) pendrive\b", said);
+        Assert.Contains("disco", said);
     }
 }

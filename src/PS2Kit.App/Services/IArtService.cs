@@ -3,6 +3,9 @@ using PS2Kit.Core.Games;
 
 namespace PS2Kit.App.Services;
 
+/// <summary>What "Escolher artes" shows for an image of the computer: the file to show and how it was fitted.</summary>
+public sealed record LocalArtPreview(string Path, ArtConversion Conversion);
+
 /// <summary>Art operations the screens need (wraps <see cref="ArtCatalog"/> and <see cref="ArtInstaller"/>; faked in tests).</summary>
 public interface IArtService
 {
@@ -24,6 +27,13 @@ public interface IArtService
     Task<ArtResult> InstallAsync(string artKey, string driveRoot, IReadOnlyDictionary<ArtType, ArtOption> chosen, CancellationToken ct);
 
     Task InstallLocalAsync(string artKey, string driveRoot, ArtType slot, string imagePath);
+
+    /// <summary>
+    /// The picture the stick would get from an image of the computer, to show before Salvar: the image itself when it goes as
+    /// it is, else a converted copy in the cache. Never changes the image. Throws <see cref="ArtConvertException"/> when the
+    /// image cannot be used, and IOException or UnauthorizedAccessException when it cannot be read.
+    /// </summary>
+    Task<LocalArtPreview> PrepareLocalAsync(ArtType slot, string imagePath, CancellationToken ct);
 
     /// <summary>Deletes the slot's image (any extension) of this art key; returns how many files were removed.</summary>
     int DeleteFromDrive(string artKey, string driveRoot, ArtType slot);

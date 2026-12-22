@@ -262,7 +262,8 @@ public sealed class GamesPanelTests
         await Ui.Settle();
         Assert.Equal("Crash", vm.Selected?.Title);
         Assert.Contains(Ui.All<Button>(view), b => b.IsVisible && Equals(b.Content, "Trocar artes…"));
-        Assert.Contains(Ui.All<Button>(view), b => b.IsVisible && Equals(b.Content, "Configurar…") && !b.IsEnabled);
+        Assert.Contains(Ui.All<Button>(view), b => b.IsVisible && Equals(b.Content, "Configurar…") && b.IsEnabled);   // its own window
+        Assert.Contains(Ui.All<Button>(view), b => b.IsVisible && Equals(b.Content, "Cheats…") && !b.IsEnabled);
 
         Assert.Contains(Ui.All<Button>(view), b => b.IsVisible && Equals(b.Content, "Exportar lista…"));
         Assert.Contains(Ui.All<TextBlock>(view), t => t.IsVisible && t.Text == vm.StatsLine && vm.StatsLine is not null);
@@ -750,7 +751,7 @@ public sealed class GamesPanelTests
         await vm.DeleteCommand.ExecuteAsync(null);
 
         var question = _dialogs.DangerQuestions.Single();
-        Assert.Contains(@"A pasta POPS\Crash fica, com o cartão de memória e os saves.", question);
+        Assert.Contains(@"A pasta POPS\Crash fica, com o cartão de memória, os saves e a configuração do jogo (CHEATS.TXT), que volta a valer se ele for copiado de novo.", question);
         Assert.Contains(@"POPS\Crash.VCD", question);
     }
 
@@ -910,6 +911,37 @@ public sealed class GamesPanelTests
     }
 
     [Fact]
+    public async Task Fill_says_where_borrowed_covers_came_from()
+    {
+        _backend.OnDrive.Add(Ps2("Battle Stadium D.O.N (BR)", "MALL_026.04"));
+        _backend.FillReport = new(1, []) { Borrowed = [("Battle Stadium D.O.N (BR)", "capas de Battle Stadium D.O.N. (SLPS_256.75)")] };
+        var vm = await WithDrive();
+
+        await vm.FillArtCommand.ExecuteAsync(null);
+
+        Assert.Equal("Capa posta em 1 jogo.", vm.StatusMessage);
+        var report = _dialogs.Reports.Single();
+        Assert.Equal(Strings.Fill_BorrowedTitle, report.Title);
+        Assert.Equal([Strings.Fill_BorrowedHint, "Battle Stadium D.O.N (BR): capas de Battle Stadium D.O.N. (SLPS_256.75)"], report.Lines);
+        Assert.Contains("dois cliques", Strings.Fill_BorrowedHint);   // says what to do when the cover is wrong
+    }
+
+    [Fact]
+    public async Task Fill_says_which_covers_were_made_for_the_mod()
+    {
+        _backend.OnDrive.Add(Ps2("Mario no PS2", "SLUS_999.99"));
+        _backend.FillReport = new(1, []) { MadeFor = [("Mario no PS2", "capas feitas para Mario no PS2, por Fulano")] };
+        var vm = await WithDrive();
+
+        await vm.FillArtCommand.ExecuteAsync(null);
+
+        var report = _dialogs.Reports.Single();
+        Assert.Equal(Strings.Fill_MadeForTitle, report.Title);
+        Assert.Equal([Strings.Fill_MadeForHint, "Mario no PS2: capas feitas para Mario no PS2, por Fulano"], report.Lines);
+        Assert.Contains("dois cliques", Strings.Fill_MadeForHint);
+    }
+
+    [Fact]
     public async Task Fill_without_leftovers_shows_no_report()
     {
         _backend.OnDrive.Add(Ps2("Jogo X"));
@@ -1043,7 +1075,7 @@ public sealed class GamesPanelTests
 
         Assert.Equal((game, "SLUS_215.03.GOD HAND.iso"), _backend.Renames.Single());
         Assert.False(vm.StatusIsError);
-        Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
+        Assert.Equal(string.Format(Format.Culture, Strings.Names_Done, 1), vm.StatusMessage);
         Assert.False(vm.IsPanelBusy);
     }
 
@@ -1064,7 +1096,7 @@ public sealed class GamesPanelTests
         await vm.FixNamesCommand.ExecuteAsync(null);
 
         Assert.Equal("SLUS_215.03.GOD HAND.iso", _backend.Renames.Single().FinalName);
-        Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
+        Assert.Equal(string.Format(Format.Culture, Strings.Names_Done, 1), vm.StatusMessage);
     }
 
     [Fact]
@@ -1124,7 +1156,7 @@ public sealed class GamesPanelTests
 
         Assert.Equal("SLUS_210.59.TEKKEN 5.iso", _backend.Renames.Single().FinalName);
         Assert.True(vm.StatusIsError);
-        Assert.Equal(string.Format(Format.PtBr, Strings.Names_Done, 1), vm.StatusMessage);
+        Assert.Equal(string.Format(Format.Culture, Strings.Names_Done, 1), vm.StatusMessage);
         var error = _dialogs.Errors.Single();
         Assert.Equal(Strings.Names_SomeFailed, error.What);
         Assert.Equal("GOD HAND.iso: Já existe um arquivo com esse nome.", error.Details);

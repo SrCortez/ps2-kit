@@ -55,7 +55,7 @@ public sealed class WindowsDiskOps : IDiskOps
     public IDisposable LockVolumes(DiskInfo d)
     {
         if (_locks is { Released: false } || _written is not null)
-            throw new DiskUntouchedException("Esta instância já está em uso por outra formatação.");
+            throw new DiskUntouchedException(Texts.WindowsDiskOps_LockVolumes);
 
         RequireChosenIntact(d);
         var volumes = DiskDevice.VolumesOnDisk(d.Number);
@@ -70,11 +70,11 @@ public sealed class WindowsDiskOps : IDiskOps
                 handles.Add(volume);
                 var now = DiskDevice.ReadExtents(volume);
                 if (now.Count != 1 || now[0].Disk != d.Number || !now.SequenceEqual(extents))
-                    throw new DiskUntouchedException($"A partição {path} não está inteira no disco {d.Number}.");
+                    throw new DiskUntouchedException(TextFormat.With(Texts.WindowsDiskOps_LockVolumes2, path, d.Number));
                 Lock(volume, LockTime);
             }
             if (!DiskDevice.VolumesOnDisk(d.Number).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(volumes.Keys))
-                throw new DiskUntouchedException("As partições do disco mudaram enquanto eram reservadas.");
+                throw new DiskUntouchedException(Texts.WindowsDiskOps_LockVolumes3);
 
             // With every volume held, the disk is proved again on a new handle; only then the first dismount.
             RequireChosenIntact(d);
@@ -89,38 +89,54 @@ public sealed class WindowsDiskOps : IDiskOps
         }
     }
 
-    public void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+    public byte[] ReadFirstSector(DiskInfo d)
+    {
+        if (_locks is not { Released: false } locks || locks.Disk != d.Identity || _written is not null)
+            throw new IOException(Texts.WindowsDiskOps_ReadFirstSector);
+        if (d.LogicalSectorSize is not (512 or 4096)) throw new IOException(Texts.WindowsDiskOps_ReadFirstSector2);
+        // A handle that cannot write: this step only reads, and proves the disk before reading.
+        using var disk = DiskDevice.OpenDisk(d.Number, Access.Read);
+        RequireChosen(disk, d, d.LayoutId);
+        return DiskDevice.ReadAt(disk, 0, d.LogicalSectorSize);
+    }
+
+    public void WriteSinglePartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
     {
         var writing = false;
         try
         {
             if (_locks is not { Released: false } locks || locks.Disk != d.Identity)
-                throw new IOException("As partições deste disco não estão reservadas.");
+                throw new IOException(Texts.WindowsDiskOps_WriteSinglePartition);
             if (d.LogicalSectorSize is not (512 or 4096) || p.OffsetBytes != MiB || p.PartitionBytes < MiB || p.PartitionBytes % MiB != 0
                 || p.OffsetBytes + p.PartitionBytes > d.SizeBytes - MiB)
-                throw new IOException("As medidas da partição não cabem neste disco.");
+                throw new IOException(Texts.WindowsDiskOps_WriteSinglePartition2);
             var early = p.EarlyFat32(d.LogicalSectorSize);
             if (early is not null && early.TotalSectors * (long)Fat32Layout.SectorSize > p.PartitionBytes)
-                throw new IOException("As medidas do FAT32 não cabem na partição.");
+                throw new IOException(Texts.WindowsDiskOps_WriteSinglePartition3);
+            // GPT only for the goal that allows it, and never above its own size limit.
+            if ((p.UseGpt && !p.Profile.AllowsGpt) || d.SizeBytes > p.Profile.MaxDiskBytes)
+                throw new IOException(Texts.WindowsDiskOps_WriteSinglePartition4);
 
             using var disk = DiskDevice.OpenDisk(d.Number, Access.ReadWrite);
             DiskDevice.RequireWritable(disk);
             var serial = NewId();
-            _written = (d.Number, TableWriter.Write(new Target(this, disk, d), d, p, early, NewId(), serial, progress, () => writing = true));
+            Guid? diskId = p.UseGpt ? Guid.NewGuid() : null, partitionId = p.UseGpt ? Guid.NewGuid() : null;
+            _written = (d.Number, TableWriter.Write(
+                new Target(this, disk, d), d, p, early, NewId(), serial, progress, () => writing = true, diskId, partitionId));
             if (early is not null) _earlySerial = serial;
         }
         catch (Exception e) when (!writing)
         {
-            throw new DiskUntouchedException("Recusado antes da primeira gravação. " + e.Message, e);
+            throw new DiskUntouchedException(Texts.WindowsDiskOps_Target + e.Message, e);
         }
         catch (IOException e) when (DiskNative.IsInUse(e))
         {
             // No write is forced: one over a volume that Windows mounted meanwhile is refused by Windows itself.
-            throw new VolumeInUseException("O Windows não deixou gravar no disco.", e);
+            throw new VolumeInUseException(Texts.WindowsDiskOps_Target2, e);
         }
     }
 
-    /// <summary>The handle of <see cref="WriteSingleMbrPartition"/>, the only one that writes on the disk.</summary>
+    /// <summary>The handle of <see cref="WriteSinglePartition"/>, the only one that writes on the disk.</summary>
     private sealed class Target(WindowsDiskOps ops, SafeFileHandle disk, DiskInfo d) : IDiskTarget
     {
         public void RequireChosen(string? layoutId) => ops.RequireChosen(disk, d, layoutId);
@@ -188,7 +204,7 @@ public sealed class WindowsDiskOps : IDiskOps
         DiskTable table;
         using (var disk = DiskDevice.OpenDisk(diskNumber, Access.Query)) table = DiskDevice.ReadTable(disk);
         if (_written is { } w && (w.Number != diskNumber || w.LayoutId != table.LayoutId))
-            throw new IOException("O disco lido não tem a tabela que foi gravada.");
+            throw new IOException(Texts.WindowsDiskOps_ReadBack);
         if (table.Partitions is not [var part])
             return new(new(table.IsMbr, table.Partitions.Count, 0, false, 0, "", 0, "", ""), table.LayoutId);
 
@@ -197,10 +213,10 @@ public sealed class WindowsDiskOps : IDiskOps
         {
             if (VolumeAt(new(diskNumber, part.Offset, part.Length), out error) is not { } path) return null;
             return DiskDevice.ReadFileSystem(path, out error) is { } fs ? new Mounted(path, fs.Label, fs.FileSystem, fs.ClusterBytes, fs.Serial) : null;
-        }) ?? throw new IOException("O Windows não montou a partição formatada.", error);
+        }) ?? throw new IOException(Texts.WindowsDiskOps_ReadBack2, error);
         return new(
             new(table.IsMbr, 1, part.MbrType, part.IsActive, part.Offset, found.FileSystem, found.ClusterBytes, found.Label,
-                DiskDevice.LetterOf(found.Path) ?? ""),
+                DiskDevice.LetterOf(found.Path) ?? "", part.GptType),
             table.LayoutId);
     }
 
@@ -216,13 +232,13 @@ public sealed class WindowsDiskOps : IDiskOps
     {
         try
         {
-            if (DiskDevice.WindowsDisks().Contains(d.Number)) throw new IOException("o Windows está neste disco");
+            if (DiskDevice.WindowsDisks().Contains(d.Number)) throw new IOException(Texts.WindowsDiskOps_RequireChosen);
             if (DiskNative.WhyDifferent(d, DiskDevice.ReadFacts(disk), layoutId, _allowVirtual) is { } difference)
                 throw new IOException(difference);
         }
         catch (IOException e)
         {
-            throw new IOException($"O disco {d.Number} não foi confirmado como o escolhido: {e.Message}.", e);
+            throw new IOException(TextFormat.With(Texts.WindowsDiskOps_RequireChosen2, d.Number, e.Message), e);
         }
     }
 
@@ -243,7 +259,7 @@ public sealed class WindowsDiskOps : IDiskOps
     /// <summary>The disk number still means the disk this instance partitioned: it carries our random signature.</summary>
     private void RequireWritten(DiskInfo d)
     {
-        if (_written is not { } w || w.Number != d.Number) throw new IOException("Este disco não foi particionado por esta formatação.");
+        if (_written is not { } w || w.Number != d.Number) throw new IOException(Texts.WindowsDiskOps_RequireWritten);
         using var disk = DiskDevice.OpenDisk(d.Number, Access.Read);
         RequireChosen(disk, d, w.LayoutId);
     }
@@ -252,7 +268,7 @@ public sealed class WindowsDiskOps : IDiskOps
     private static void RequirePartition(SafeFileHandle volume, int number, FormatPlan p)
     {
         if (DiskDevice.ReadExtents(volume) is not [var x] || x != new VolumeExtent(number, p.OffsetBytes, p.PartitionBytes))
-            throw new IOException("O volume aberto não é a partição que acabou de ser criada.");
+            throw new IOException(Texts.WindowsDiskOps_RequirePartition);
     }
 
     /// <summary>Every volume the catalog showed was found on the disk again, so none is left unlocked.</summary>
@@ -263,7 +279,7 @@ public sealed class WindowsDiskOps : IDiskOps
         {
             var paths = volume.Root is null ? volume.AccessPaths : volume.AccessPaths.Append(volume.Root);
             if (!paths.Any(path => found.Contains(path) || (DiskDevice.VolumeOf(path) is { } real && found.Contains(real))))
-                throw new DiskUntouchedException($"A partição {volume.Root ?? "sem letra"} não foi encontrada no disco {d.Number}.");
+                throw new DiskUntouchedException(TextFormat.With(Texts.WindowsDiskOps_RequireListed, volume.Root ?? Texts.WindowsDiskOps_NoLetter, d.Number));
         }
     }
 
@@ -278,7 +294,7 @@ public sealed class WindowsDiskOps : IDiskOps
         // Access denied here means a process without rights, not a busy volume; only the lock answers that way.
         catch (IOException e) when ((e.HResult & 0xFFFF) != 5 && DiskNative.IsInUse(e))
         {
-            throw new VolumeInUseException("Outro programa abriu a partição sem compartilhar.", e);
+            throw new VolumeInUseException(Texts.WindowsDiskOps_OpenToLock, e);
         }
     }
 
@@ -286,7 +302,7 @@ public sealed class WindowsDiskOps : IDiskOps
     {
         IOException? error = null;
         if (Retry(time, () => DiskDevice.TryLock(volume, out error) ? volume : null) is not null) return;
-        const string text = "O Windows não deixou reservar a partição.";
+        var text = Texts.WindowsDiskOps_text;
         throw error is not null && DiskNative.IsInUse(error)
             ? new VolumeInUseException(text, error) { Programs = DiskDevice.ProgramsUsing(volume) }
             : new IOException(text, error);
@@ -296,7 +312,7 @@ public sealed class WindowsDiskOps : IDiskOps
     {
         IOException? error = null;
         return Retry(VolumeTime, () => VolumeAt(new(number, p.OffsetBytes, p.PartitionBytes), out error))
-            ?? throw new IOException("O Windows não mostrou a nova partição.", error);
+            ?? throw new IOException(Texts.WindowsDiskOps_WaitForVolume, error);
     }
 
     /// <summary>The only volume that is exactly this extent; null while there is none, or while Windows cannot say.</summary>
@@ -332,7 +348,7 @@ public sealed class WindowsDiskOps : IDiskOps
         });
         // The volume is there and answers, so the cable is not the suspect.
         return found?.Serial
-            ?? throw new VolumeInUseException("O Windows não montou o FAT32 gravado na partição.", error) { Programs = DiskDevice.ProgramsUsing(path) };
+            ?? throw new VolumeInUseException(Texts.WindowsDiskOps_WaitForFat32, error) { Programs = DiskDevice.ProgramsUsing(path) };
     }
 
     /// <summary>Only looks, with the disk proved each time: a volume that does not answer for a moment is not a failed Format.</summary>
@@ -344,7 +360,7 @@ public sealed class WindowsDiskOps : IDiskOps
             () => VolumeAt(new(d.Number, p.OffsetBytes, p.PartitionBytes), out error),
             path => DiskDevice.ReadFileSystem(path, out error)?.FileSystem,
             p.Profile.FileSystem));
-        if (found is null) throw new IOException($"O Windows disse que formatou, mas não mostrou o {p.Profile.FileSystem}.", error);
+        if (found is null) throw new IOException(TextFormat.With(Texts.WindowsDiskOps_WaitForFormatted, p.Profile.FileSystem), error);
     }
 
     /// <param name="noMoreAttempts">Runs right before the call, and before stopping because the provisional FAT32 is gone.</param>
@@ -365,17 +381,18 @@ public sealed class WindowsDiskOps : IDiskOps
                 if (force && DiskNative.Fat32Serial(OrInUse(() => DiskDevice.ReadAt(volume, 0, 4096))) != _earlySerial)
                 {
                     noMoreAttempts();
-                    throw new DiskChangedException("O FAT32 provisório não está mais na partição. O Format não foi chamado.");
+                    throw new DiskChangedException(Texts.WindowsDiskOps_FormatWithWindows);
                 }
             }
             noMoreAttempts();
         }, called: passed => FormatForced = passed);
 
         T OrInUse<T>(Func<T> access) =>
-            DiskNative.ExplainInUse(access, "O Windows não deixou conferir a partição antes de formatar.", () => DiskDevice.ProgramsUsing(path));
+            DiskNative.ExplainInUse(access, Texts.WindowsDiskOps_FormatWithWindows2, () => DiskDevice.ProgramsUsing(path));
     }
 
     /// <summary>Quick format by MSFT_Volume.Format. <paramref name="prove"/> runs right before it.</summary>
+    /// <param name="clusterBytes">0 only in the test that measures the default of Windows: the size is then not asked.</param>
     /// <param name="force">Only what <see cref="FormatPlan.MayForceFormat"/> allows. On purpose without a default value.</param>
     internal static void FormatWithWindows(string path, string fileSystem, int clusterBytes, string label, bool force, Action prove,
         Action<bool>? called = null)
@@ -384,13 +401,13 @@ public sealed class WindowsDiskOps : IDiskOps
         {
             // Fails at once when the path is gone, so that the caller looks for the new one.
             using (DiskDevice.OpenVolume(path, Access.Query)) return FindWmiVolume(path);
-        }) ?? throw new IOException("O Windows não listou a partição para formatar.");
+        }) ?? throw new IOException(Texts.WindowsDiskOps_FormatWithWindows3);
         try
         {
             using var input = volume.GetMethodParameters("Format");
             input["FileSystem"] = fileSystem;
             input["FileSystemLabel"] = label;
-            input["AllocationUnitSize"] = (uint)clusterBytes;
+            if (clusterBytes > 0) input["AllocationUnitSize"] = (uint)clusterBytes;
             input["Full"] = false;
             input["Force"] = force;
 
@@ -408,7 +425,7 @@ public sealed class WindowsDiskOps : IDiskOps
             using var output = result;
             if (DiskNative.StorageError(ReturnValue(output), ExtendedMessage(output)) is { } error)
             {
-                var text = "O Windows não conseguiu formatar a partição: " + error;
+                var text = Texts.WindowsDiskOps_FormatWithWindows4 + error;
                 // Not tried again: in the diagnosis the same refusal came back for more than a minute.
                 throw DiskNative.IsFormatRefusal(ReturnValue(output))
                     ? new VolumeInUseException(text) { Programs = DiskDevice.ProgramsUsing(path) }
@@ -417,7 +434,7 @@ public sealed class WindowsDiskOps : IDiskOps
         }
         catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException)
         {
-            throw new IOException("O Windows não conseguiu formatar a partição: " + e.Message, e);
+            throw new IOException(Texts.WindowsDiskOps_FormatWithWindows4 + e.Message, e);
         }
     }
 
@@ -486,9 +503,9 @@ public sealed class WindowsDiskOps : IDiskOps
             if (DiskDevice.IsLetterFree(letter) && DiskDevice.TrySetLetter($@"{letter}:\", volume, out error))
                 current = DiskDevice.LetterOf(volume);
 
-        if (current is null) throw new IOException("O pendrive ficou sem letra de unidade.", error);
+        if (current is null) throw new IOException(Texts.WindowsDiskOps_EnsureLetter, error);
         if (!volume.Equals(DiskDevice.VolumeOf(current), StringComparison.OrdinalIgnoreCase))
-            throw new IOException($"A letra {current} não aponta para a partição formatada.");
+            throw new IOException(TextFormat.With(Texts.WindowsDiskOps_EnsureLetter2, current));
         return current;
     }
 

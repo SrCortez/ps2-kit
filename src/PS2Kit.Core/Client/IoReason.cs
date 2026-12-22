@@ -9,10 +9,10 @@ namespace PS2Kit.Core.Client;
 public static class IoReason
 {
     /// <summary>The reason when nothing more specific is known. It says what to do, since the sentence around it may not.</summary>
-    public const string Unknown = "o Windows recusou a operação; tente de novo e, se repetir, veja o registro de erros nas Configurações";
+    public static string Unknown => Texts.IoReason_Unknown;
 
     /// <summary>A whole sentence for a failure that is not about files and has no message of ours.</summary>
-    public const string Unexpected = "Aconteceu um erro que o programa não esperava. Tente de novo; se repetir, veja o registro de erros nas Configurações.";
+    public static string Unexpected => Texts.IoReason_Unexpected;
 
     /// <summary>
     /// The message, when it was written by this program: the exception's type is ours, or it was thrown by our own
@@ -41,27 +41,27 @@ public static class IoReason
         switch ((uint)e.HResult)
         {
             case 0x80070070 or 0x80070027:
-                return "a unidade ficou sem espaço";
+                return Texts.IoReason_Of;
             case 0x80070020 or 0x80070021:
-                return "o arquivo está em uso por outro programa";
+                return Texts.IoReason_Of2;
             case 0x80070013:
-                return "a unidade está protegida contra gravação";
+                return Texts.IoReason_Of3;
             case 0x80070015 or 0x8007001F or 0x80070037 or 0x80070079 or 0x800701B1:
-                return "a unidade foi desconectada ou não está pronta";
+                return Texts.IoReason_Of4;
             case 0x80070017 or 0x8007045D:
-                return "a unidade deu erro ao ler ou gravar (ela pode estar com defeito)";
+                return Texts.IoReason_Of5;
             case 0x800700CE:
-                return "o caminho do arquivo é comprido demais para o Windows";
+                return Texts.IoReason_Of6;
         }
 
         return e switch
         {
-            UnauthorizedAccessException => "o Windows não deu permissão (a unidade pode estar protegida contra gravação)",
-            PathTooLongException => "o caminho do arquivo é comprido demais para o Windows",
-            DriveNotFoundException => "a unidade foi desconectada ou não está pronta",
-            DirectoryNotFoundException => "a pasta não foi encontrada (a unidade pode ter sido desconectada)",
-            FileNotFoundException => "o arquivo não foi encontrado",
-            HttpRequestException => "não consegui baixar da internet",
+            UnauthorizedAccessException => Texts.IoReason_Of7,
+            PathTooLongException => Texts.IoReason_Of6,
+            DriveNotFoundException => Texts.IoReason_Of4,
+            DirectoryNotFoundException => Texts.IoReason_Of8,
+            FileNotFoundException => Texts.IoReason_Of9,
+            HttpRequestException => Texts.IoReason_Of10,
             _ => Unknown,
         };
     }

@@ -13,11 +13,11 @@ public static class VcdHeader
     public static byte[] Build(CueSheet cue, IReadOnlyList<long> fileSizes)
     {
         if (fileSizes.Count < cue.Files.Count)
-            throw new Ps1FormatException("Faltam arquivos .bin para este CUE. Confira se todos estão na mesma pasta.");
+            throw new Ps1FormatException(Texts.VcdHeader_Build);
 
         // The table has 3 fixed rows plus one per track, 10 bytes each, and must end before the info block at 0x400.
         if (cue.Tracks.Count == 0 || cue.Tracks.Count > CueParser.MaxTracks || cue.Tracks.Any(t => t.FileIndex < 0 || t.FileIndex >= cue.Files.Count))
-            throw new Ps1FormatException("O CUE está malformado: o número de faixas não é o de um CD (1 a 99). Gere o CUE de novo.");
+            throw new Ps1FormatException(Texts.VcdHeader_Build2);
 
         var fileStart = new long[cue.Files.Count];
         long total = 0;
@@ -25,7 +25,7 @@ public static class VcdHeader
         {
             if (fileSizes[i] % SectorSize != 0)
                 throw new Ps1FormatException(
-                    $"O arquivo \"{cue.Files[i]}\" não tem o tamanho de uma imagem de PS1 (múltiplo de 2352 bytes). Ele pode estar incompleto ou corrompido; baixe de novo.");
+                    TextFormat.With(Texts.VcdHeader_Build3, cue.Files[i]));
             fileStart[i] = total;
             total += fileSizes[i] / SectorSize;
         }

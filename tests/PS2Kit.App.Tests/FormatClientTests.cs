@@ -1,4 +1,4 @@
-using System.Buffers.Text;
+﻿using System.Buffers.Text;
 using System.ComponentModel;
 using System.IO.Pipes;
 using System.Security.AccessControl;
@@ -74,6 +74,28 @@ public sealed class FormatClientTests : IDisposable
         Assert.Matches("^[A-Za-z0-9_-]+$", request.ToArgument());
     }
 
+    [Theory]
+    [InlineData("pt")]
+    [InlineData("en")]
+    public void Format_request_carries_the_language(string language)
+    {
+        var back = FormatRequest.TryParse(FormatRequest.Create(Usb().Identity, ProfileId.Ps2ExFat, [@"C:\"], language: language).ToArgument());
+        Assert.Equal(language, back?.Language);
+        Assert.Equal(Language.Current, Request().Language);
+    }
+
+    [Fact]
+    public void Worker_applies_the_language_of_the_request_before_any_message()
+    {
+        var heard = new List<string>();
+        var request = FormatRequest.Create(Usb().Identity, ProfileId.Ps2ExFat, [@"C:\"], language: Language.English);
+        // No window on the pipe: the worker leaves with "no window", after taking the language and before anything else.
+        var worker = new FormatWorker(() => throw new InvalidOperationException("não devia criar nada"), _mutex, TimeSpan.FromSeconds(0.2),
+            useLanguage: heard.Add);
+        Assert.Equal(FormatWorker.ExitNoWindow, worker.Run([FormatWorker.Argument, request.ToArgument()]));
+        Assert.Equal([Language.English], heard);
+    }
+
     [Fact]
     public void Request_names_and_tokens_are_never_repeated()
     {
@@ -111,7 +133,23 @@ public sealed class FormatClientTests : IDisposable
         ["repeated field"] = () => ["--formatar", Raw("{\"Version\":1," + Encoding.UTF8.GetString(Base64Url.DecodeFromChars(Request().ToArgument()))[1..])],
         ["other case"] = () => ["--formatar", Edited(j => { j.Remove("Profile"); j["profile"] = 0; })],
         ["no version"] = () => ["--formatar", Edited(j => j.Remove("Version"))],
-        ["other version"] = () => ["--formatar", Edited(j => j["Version"] = 2)],
+        ["other version"] = () => ["--formatar", Edited(j => j["Version"] = 4)],
+        ["version 2"] = () => ["--formatar", Edited(j => { j["Version"] = 2; j.Remove("Language"); })],
+        ["no language"] = () => ["--formatar", Edited(j => j.Remove("Language"))],
+        ["null language"] = () => ["--formatar", Edited(j => j["Language"] = null)],
+        ["other language"] = () => ["--formatar", Edited(j => j["Language"] = "fr")],
+        ["empty language"] = () => ["--formatar", Edited(j => j["Language"] = "")],
+        ["language with a blank"] = () => ["--formatar", Edited(j => j["Language"] = "EN ")],
+        ["language in upper case"] = () => ["--formatar", Edited(j => j["Language"] = "EN")],
+        ["version 1"] = () => ["--formatar", Edited(j => { j["Version"] = 1; j.Remove("EraseApaMark"); })],
+        ["version 1 with erase apa"] = () => ["--formatar", Edited(j => j["Version"] = 1)],
+        ["no erase apa mark"] = () => ["--formatar", Edited(j => j.Remove("EraseApaMark"))],
+        ["old erase apa flag"] = () => ["--formatar", Edited(j => { j.Remove("EraseApaMark"); j["EraseApa"] = true; })],
+        ["erase apa mark as bool"] = () => ["--formatar", Edited(j => j["EraseApaMark"] = true)],
+        ["erase apa mark in lower case"] = () => ["--formatar", Edited(j => j["EraseApaMark"] = new string('a', 64))],
+        ["erase apa mark short"] = () => ["--formatar", Edited(j => j["EraseApaMark"] = new string('A', 63))],
+        ["erase apa mark with line break"] = () => ["--formatar", Edited(j => j["EraseApaMark"] = new string('A', 64) + "\n")],
+        ["erase apa mark not hex"] = () => ["--formatar", Edited(j => j["EraseApaMark"] = new string('G', 64))],
         ["no disk"] = () => ["--formatar", Edited(j => j["Disk"] = null)],
         ["no number"] = () => ["--formatar", Edited(j => j["Disk"]!.AsObject().Remove("Number"))],
         ["no serial"] = () => ["--formatar", Edited(j => j["Disk"]!.AsObject().Remove("Serial"))],
@@ -122,7 +160,7 @@ public sealed class FormatClientTests : IDisposable
         ["zero size"] = () => ["--formatar", Edited(j => j["Disk"]!["SizeBytes"] = 0)],
         ["long serial"] = () => ["--formatar", Edited(j => j["Disk"]!["Serial"] = new string('x', 1025))],
         ["no profile"] = () => ["--formatar", Edited(j => j.Remove("Profile"))],
-        ["unknown profile"] = () => ["--formatar", Edited(j => j["Profile"] = 3)],
+        ["unknown profile"] = () => ["--formatar", Edited(j => j["Profile"] = 4)],
         ["profile as text"] = () => ["--formatar", Edited(j => j["Profile"] = "Ps2ExFat")],
         ["no pipe"] = () => ["--formatar", Edited(j => j.Remove("Pipe"))],
         ["other pipe"] = () => ["--formatar", Edited(j => j["Pipe"] = "spoolss")],
@@ -174,15 +212,16 @@ public sealed class FormatClientTests : IDisposable
     }
 
     [Theory]
-    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"cancel\"}}")]
-    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"outra\"}}")]
-    [InlineData("{\"Version\":1,\"Message\":{}}")]
-    [InlineData("{\"Version\":1,\"Message\":null}")]
-    [InlineData("{\"Version\":1}")]
-    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"cancel\",\"Disk\":0}}")]
-    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"ready\"}}")]
-    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"progress\",\"Value\":{\"Stage\":99,\"Percent\":1,\"Text\":\"\"}}}")]
-    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"progress\",\"Value\":{\"Stage\":1,\"Percent\":101,\"Text\":\"\"}}}")]
+    [InlineData("{\"Version\":1,\"Message\":{\"$type\":\"cancel\"}}")] // the version before stage 11
+    [InlineData("{\"Version\":3,\"Message\":{\"$type\":\"cancel\"}}")]
+    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"outra\"}}")]
+    [InlineData("{\"Version\":2,\"Message\":{}}")]
+    [InlineData("{\"Version\":2,\"Message\":null}")]
+    [InlineData("{\"Version\":2}")]
+    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"cancel\",\"Disk\":0}}")]
+    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"ready\"}}")]
+    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"progress\",\"Value\":{\"Stage\":99,\"Percent\":1,\"Text\":\"\"}}}")]
+    [InlineData("{\"Version\":2,\"Message\":{\"$type\":\"progress\",\"Value\":{\"Stage\":1,\"Percent\":101,\"Text\":\"\"}}}")]
     [InlineData("oi")]
     public async Task Invalid_message_is_refused(string json)
     {
@@ -205,7 +244,7 @@ public sealed class FormatClientTests : IDisposable
     [InlineData("G:\\", 32768, "MBR:123")]
     [InlineData("G:\\", 32768, "MBR:aaaabbbb")]
     [InlineData("G:\\", 32768, "MBR:AAAABBBB\n")]
-    [InlineData("G:\\", 32768, "GPT:{0A1B2C3D-0000-0000-0000-100000000000}")] // we only write MBR
+    [InlineData("G:\\", 32768, "GPT:{0A1B2C3D-0000-0000-0000-100000000000}")] // a GPT id with an MBR layout
     public async Task Result_with_impossible_values_is_refused(string root, int cluster, string id)
     {
         using var stream = new MemoryStream(PipeMessages.Encode(new PipeMessage.Ready(Layout(root) with { ClusterBytes = cluster }, id)));
@@ -265,9 +304,12 @@ public sealed class FormatClientTests : IDisposable
         return _heard.Task.Result;
     }
 
-    private FormatClient Client(IWorkerLauncher launcher, string? exe = Exe, ProtectedPaths? paths = null, double connect = 60, double hello = 60) =>
+    private static readonly PendingFeatures HddOn = new(MemoryCardWrites: false, InternalHdd: true);
+
+    private FormatClient Client(
+        IWorkerLauncher launcher, string? exe = Exe, ProtectedPaths? paths = null, double connect = 60, double hello = 60, PendingFeatures? pending = null) =>
         new(_catalog, () => paths ?? new ProtectedPaths([@"C:\"]), launcher, exe,
-            new FormatClientTimes(TimeSpan.FromSeconds(connect), TimeSpan.FromSeconds(hello), TimeSpan.FromSeconds(0.5)), _ops.Root);
+            new FormatClientTimes(TimeSpan.FromSeconds(connect), TimeSpan.FromSeconds(hello), TimeSpan.FromSeconds(0.5)), _ops.Root, pending);
 
     private Task<FormatOutcome> Format(IWorkerLauncher launcher, CancellationToken ct = default, double connect = 60, double hello = 60) =>
         Client(launcher, connect: connect, hello: hello).RunAsync(Usb().Identity, ProfileId.Ps2ExFat, _progress, ct);
@@ -348,7 +390,7 @@ public sealed class FormatClientTests : IDisposable
             Assert.True(ListenerHeardCancel()); // it did arrive, and the formatting goes on all the same
         };
         Assert.IsType<FormatOutcome.Ready>(await Format(new FakeLauncher(args => Worker().Run(args)), cts.Token));
-        Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
+        Assert.Equal(["trava", "lê início", "tabela", "destrava", "formata", "confere"], _ops.Calls);
     }
 
     // ---- What stops before Windows asks anything
@@ -726,7 +768,7 @@ public sealed class FormatClientTests : IDisposable
         await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(new PipeMessage.Hello(request.Token), await PipeMessages.ReadAsync(window, default));
         Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
-        Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
+        Assert.Equal(["trava", "lê início", "tabela", "destrava", "formata", "confere"], _ops.Calls);
         var log = File.ReadAllText(_log.FilePath);
         Assert.Contains("a janela do PS2 Kit parou de responder", log);
         Assert.Contains("pronto em", log);
@@ -746,7 +788,7 @@ public sealed class FormatClientTests : IDisposable
         await window.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(new PipeMessage.Hello(request.Token), await PipeMessages.ReadAsync(window, default));
         Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(90)));
-        Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
+        Assert.Equal(["trava", "lê início", "tabela", "destrava", "formata", "confere"], _ops.Calls);
     }
 
     [Fact]
@@ -791,10 +833,10 @@ public sealed class FormatClientTests : IDisposable
         Assert.IsType<FormatOutcome.Ready>(await Format(new FakeLauncher(args => Worker().Run(args))));
         var failure = Failure(second!);
         Assert.Contains("Outra formatação", failure.What);
-        Assert.Contains("Esta tentativa não mexeu no pendrive", failure.Safe);
+        Assert.Contains("Esta tentativa não mexeu no disco", failure.Safe);
         Assert.DoesNotContain(Intact, failure.Safe); // the other one may be erasing it
         Assert.Equal(4, await other!.ExitCode);
-        Assert.Equal(["trava", "tabela", "destrava", "formata", "confere"], _ops.Calls);
+        Assert.Equal(["trava", "lê início", "tabela", "destrava", "formata", "confere"], _ops.Calls);
 
         // Released at the end: the next one is accepted.
         Assert.IsType<FormatOutcome.Ready>(await Format(new FakeLauncher(args => Worker().Run(args))));
@@ -988,6 +1030,9 @@ public sealed class FormatClientTests : IDisposable
         public List<string> Calls { get; } = [];
         public DiskInfo? Disk { get; private set; }
         public bool? FormatForced => null;
+        /// <summary>Block 0 of the fake disk: empty, or with the mark of the classic PS2 format.</summary>
+        public byte[] Start { get; set; } = new byte[512];
+        public bool Apa { set => Start = value ? ApaStart : new byte[512]; }
         public Action? OnLock { get; set; }
         public Action<Action<double>>? OnFormat { get; set; }
 
@@ -998,7 +1043,13 @@ public sealed class FormatClientTests : IDisposable
             return new Unlock(Calls);
         }
 
-        public void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+        public byte[] ReadFirstSector(DiskInfo d)
+        {
+            Calls.Add("lê início");
+            return Start;
+        }
+
+        public void WriteSinglePartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
         {
             Calls.Add("tabela");
             (Disk, _plan) = (d, p);
@@ -1016,12 +1067,215 @@ public sealed class FormatClientTests : IDisposable
         {
             Calls.Add("confere");
             var p = _plan!;
-            return new(new(true, 1, p.Profile.MbrType, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, Root), NewId);
+            return p.UseGpt
+                ? new(new(false, 1, 0, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, Root, BasicData), GptId)
+                : new(new(true, 1, p.Profile.MbrType, false, p.OffsetBytes, p.Profile.FileSystem, p.ClusterBytes, p.Profile.Label, Root), NewId);
         }
 
         private sealed class Unlock(List<string> calls) : IDisposable
         {
             public void Dispose() => calls.Add("destrava");
         }
+    }
+
+    // ---- Stage 11: HD interno do PS2 (GPT id, partition type, APA)
+
+    /// <summary>The GPT type "basic data" (DiskNative is internal to the core).</summary>
+    private static readonly Guid BasicData = new("EBD0A0A2-B9E5-4433-87C0-68B6B72699C7");
+    private static readonly string ApaMark = new('C', 64);
+
+    /// <summary>Block 0 of a disk in the classic PS2 format: "APA" and a zero byte from byte 4.</summary>
+    private static readonly byte[] ApaStart = [0x12, 0x34, 0, 0, (byte)'A', (byte)'P', (byte)'A', 0, .. new byte[504]];
+
+    private const string GptId = "GPT:{0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0}";
+    private const long TiB = 1_099_511_627_776;
+
+    [Fact]
+    public void Request_carries_the_mark_of_the_block_0_for_any_goal()
+    {
+        foreach (var goal in Enum.GetValues<ProfileId>())
+        {
+            var back = FormatRequest.TryParse(FormatRequest.Create(Usb().Identity, goal, [@"C:\"], ApaMark).ToArgument());
+            Assert.NotNull(back);
+            Assert.Equal(ApaMark, back.EraseApaMark);
+        }
+        Assert.Null(FormatRequest.TryParse(FormatRequest.Create(Usb().Identity, ProfileId.Ps2ExFat, [@"C:\"]).ToArgument())!.EraseApaMark);
+        Assert.Null(FormatRequest.TryParse(FormatRequest.Create(Usb().Identity, ProfileId.Ps2ExFat, [@"C:\"], ApaMark.ToLowerInvariant()).ToArgument()));
+    }
+
+    [Fact]
+    public void Request_of_version_1_is_refused()
+    {
+        Assert.Equal(3, FormatRequest.CurrentVersion);
+        Assert.Equal(2, PipeMessages.Version);
+        Assert.Null(FormatRequest.TryParse(Edited(j => { j["Version"] = 1; j.Remove("EraseApaMark"); })));
+    }
+
+    [Theory]
+    [InlineData("MBR:AAAABBBB", true)]
+    [InlineData(GptId, true)]
+    [InlineData(null, true)]
+    [InlineData("GPT:{0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0}", false)]   // lower case: never what the worker writes
+    [InlineData("GPT:0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0", false)]     // no braces
+    [InlineData("GPT:{0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0}\n", false)]
+    [InlineData("GPT:{0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F}", false)]    // one digit short
+    [InlineData("GPT:{}", false)]
+    [InlineData("MBR:AAAABBB", false)]
+    public async Task Ready_message_accepts_the_gpt_id_and_refuses_a_malformed_one(string? id, bool ok)
+    {
+        var layout = id is not null && id.StartsWith("GPT") ? Layout(@"G:\") with { IsMbr = false, MbrType = 0, PartitionType = BasicData } : Layout(@"G:\");
+        using var stream = new MemoryStream(PipeMessages.Encode(new PipeMessage.Ready(layout, id)));
+        if (ok) Assert.IsType<PipeMessage.Ready>(await PipeMessages.ReadAsync(stream, default));
+        else await Assert.ThrowsAsync<InvalidDataException>(() => PipeMessages.ReadAsync(stream, default));
+    }
+
+    [Fact]
+    public async Task Layout_with_partition_type_and_failure_kind_survive_the_pipe()
+    {
+        var gpt = new ActualLayout(false, 1, 0, false, 1_048_576, "exFAT", 131072, "PS2", @"G:\", BasicData);
+        var apa = new DiskFailure("a", "b", "c", "d") { Untouched = true, Kind = FailureKind.ApaFound, ApaMark = ApaMark };
+        using var stream = new MemoryStream();
+        await PipeMessages.WriteAsync(stream, new PipeMessage.Ready(gpt, GptId));
+        await PipeMessages.WriteAsync(stream, new PipeMessage.Failed(apa));
+        stream.Position = 0;
+        Assert.Equal(new PipeMessage.Ready(gpt, GptId), await PipeMessages.ReadAsync(stream, default));
+        var back = Assert.IsType<PipeMessage.Failed>(await PipeMessages.ReadAsync(stream, default));
+        Assert.Equal(apa, back.Failure);
+        Assert.Equal(FailureKind.ApaFound, back.Failure.Kind);
+    }
+
+    [Fact]
+    public async Task Client_uses_the_limit_of_the_goal_before_asking_windows()
+    {
+        var big = Usb() with { SizeBytes = 3 * TiB };
+        _catalog.Disks = [big];
+
+        var refused = new FakeLauncher(args => Worker().Run(args));
+        var failure = Failure(await Client(refused, pending: HddOn).RunAsync(big.Identity, ProfileId.Ps2ExFat, _progress, default));
+        Assert.Equal(DiskPolicy.Over2Tb, failure.What);
+        Assert.Equal(0, refused.Starts);
+
+        var asked = new FakeLauncher(args => Worker().Run(args));
+        var ready = Assert.IsType<FormatOutcome.Ready>(await Client(asked, pending: HddOn).RunAsync(big.Identity, ProfileId.Ps2HddExFat, _progress, default));
+        Assert.Equal(1, asked.Starts);
+        Assert.Equal(GptId, ready.LayoutId);
+        Assert.Equal(BasicData, ready.Layout.PartitionType);
+        Assert.Equal(["trava", "lê início", "tabela", "destrava", "formata", "confere"], _ops.Calls);
+    }
+
+    [Theory]
+    [InlineData(ProfileId.Ps2ExFat)]
+    [InlineData(ProfileId.Ps2HddExFat)]
+    public async Task Apa_found_by_the_worker_reaches_the_window_with_its_mark_and_that_mark_goes_on(ProfileId goal)
+    {
+        _ops.Apa = true;
+        var failure = Failure(await Client(new FakeLauncher(args => Worker().Run(args)), pending: HddOn)
+            .RunAsync(Usb().Identity, goal, _progress, default));
+        Assert.Equal(FailureKind.ApaFound, failure.Kind);
+        Assert.Equal(ApaHeader.Mark(ApaStart), failure.ApaMark);
+        Assert.True(failure.Untouched);
+        Assert.DoesNotContain("tabela", _ops.Calls);
+
+        // Another disk with the same identity in its place: the mark of the first does not erase it.
+        _ops.Calls.Clear();
+        _ops.Start = (byte[])ApaStart.Clone();
+        _ops.Start[300] = 7;
+        var again = Failure(await Client(new FakeLauncher(args => Worker().Run(args)), pending: HddOn)
+            .RunAsync(Usb().Identity, goal, _progress, default, failure.ApaMark));
+        Assert.Equal(FailureKind.ApaFound, again.Kind);
+        Assert.Equal(ApaHeader.Mark(_ops.Start), again.ApaMark);
+        Assert.DoesNotContain("tabela", _ops.Calls);
+
+        _ops.Calls.Clear();
+        Assert.IsType<FormatOutcome.Ready>(await Client(new FakeLauncher(args => Worker().Run(args)), pending: HddOn)
+            .RunAsync(Usb().Identity, goal, _progress, default, again.ApaMark));
+        Assert.Contains("tabela", _ops.Calls);
+    }
+
+    [Fact]
+    public async Task Malformed_mark_never_reaches_windows()
+    {
+        var launcher = new FakeLauncher(args => Worker().Run(args));
+        var failure = Failure(await Client(launcher, pending: HddOn).RunAsync(Usb().Identity, ProfileId.Ps2ExFat, _progress, default, "abc"));
+        Assert.Equal(0, launcher.Starts);
+        Assert.Equal(NotTouched, failure.Safe);
+    }
+
+    [Fact]
+    public async Task Failed_message_carries_a_mark_only_with_the_classic_format()
+    {
+        foreach (var bad in (DiskFailure[])
+            [
+                new("a", "b", "c", "d") { Kind = FailureKind.ApaFound },                                   // no mark
+                new("a", "b", "c", "d") { Kind = FailureKind.ApaFound, ApaMark = ApaMark.ToLowerInvariant() },
+                new("a", "b", "c", "d") { Kind = FailureKind.ApaFound, ApaMark = ApaMark[1..] },
+                new("a", "b", "c", "d") { Kind = FailureKind.Other, ApaMark = ApaMark },                  // a mark without APA
+                new("a", "b", "c", "d") { Kind = (FailureKind)9 },
+            ])
+        {
+            using var stream = new MemoryStream(PipeMessages.Encode(new PipeMessage.Failed(bad)));
+            await Assert.ThrowsAsync<InvalidDataException>(() => PipeMessages.ReadAsync(stream, default));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Hidden_hdd_goal_is_refused_before_windows_asks_anything(bool withMark)
+    {
+        var launcher = new FakeLauncher(args => Worker().Run(args));
+        var hidden = new PendingFeatures(MemoryCardWrites: true, InternalHdd: false);
+        var failure = Failure(await Client(launcher, pending: hidden).RunAsync(Usb().Identity, ProfileId.Ps2HddExFat, _progress, default, withMark ? ApaMark : null));
+        Assert.Equal(0, launcher.Starts);
+        Assert.Equal(0, _catalog.Reads);
+        Assert.Equal(NotTouched, failure.Safe);
+        Assert.Empty(_ops.Calls);
+
+        // The other goals do not depend on the option.
+        Assert.IsType<FormatOutcome.Ready>(await Client(launcher, pending: hidden).RunAsync(Usb().Identity, ProfileId.Ps2ExFat, _progress, default));
+    }
+
+    [Fact]
+    public async Task Unknown_goal_is_refused_before_windows_asks_anything()
+    {
+        var launcher = new FakeLauncher(args => Worker().Run(args));
+        var failure = Failure(await Client(launcher, pending: HddOn).RunAsync(Usb().Identity, (ProfileId)99, _progress, default));
+        Assert.Equal(0, launcher.Starts);
+        Assert.Equal(NotTouched, failure.Safe);
+    }
+
+    [Fact]
+    public async Task Ready_layout_must_match_the_kind_of_its_id()
+    {
+        var mbr = Layout(@"G:\");
+        var gpt = mbr with { IsMbr = false, MbrType = 0, PartitionType = BasicData };
+        foreach (var (layout, id) in ((ActualLayout, string?)[])
+            [(gpt, NewId), (mbr with { PartitionType = BasicData }, NewId), (gpt with { PartitionType = null }, GptId),
+             (gpt with { PartitionType = Guid.NewGuid() }, GptId), (gpt with { IsMbr = true }, GptId), (gpt, null)])
+        {
+            using var stream = new MemoryStream(PipeMessages.Encode(new PipeMessage.Ready(layout, id)));
+            await Assert.ThrowsAsync<InvalidDataException>(() => PipeMessages.ReadAsync(stream, default));
+        }
+        foreach (var (layout, id) in ((ActualLayout, string?)[])[(mbr, NewId), (mbr, null), (gpt, GptId)])
+        {
+            using var stream = new MemoryStream(PipeMessages.Encode(new PipeMessage.Ready(layout, id)));
+            Assert.IsType<PipeMessage.Ready>(await PipeMessages.ReadAsync(stream, default));
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(Strings.Elevation_VanishedUnsure))]
+    [InlineData(nameof(Strings.Elevation_VanishedGone))]
+    [InlineData(nameof(Strings.Elevation_VanishedUnsureDo))]
+    [InlineData(nameof(Strings.Elevation_VanishedGoneDo))]
+    [InlineData(nameof(Strings.Elevation_StillRunning))]
+    [InlineData(nameof(Strings.Elevation_OtherWorkerWhat))]
+    [InlineData(nameof(Strings.Elevation_OtherWorkerSafe))]
+    [InlineData(nameof(Strings.Elevation_OtherWorkerDo))]
+    public void Texts_of_a_disk_that_may_have_been_written_say_disk(string name)
+    {
+        var text = Strings.ResourceManager.GetString(name, System.Globalization.CultureInfo.InvariantCulture)!;
+        Assert.DoesNotContain("pendrive", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("disco", text);
     }
 }

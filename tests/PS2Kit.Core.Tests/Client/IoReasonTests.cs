@@ -23,7 +23,7 @@ public sealed partial class IoReasonTests
     [InlineData(0x800701B1, "a unidade foi desconectada ou não está pronta")]
     [InlineData(0x8007045D, "a unidade deu erro ao ler ou gravar (ela pode estar com defeito)")]
     [InlineData(0x800700CE, "o caminho do arquivo é comprido demais para o Windows")]
-    [InlineData(0x800700B7, IoReason.Unknown)]
+    [InlineData(0x800700B7, "o Windows recusou a operação; tente de novo e, se repetir, veja o registro de erros nas Configurações")]
     public void Windows_error_codes_have_a_fixed_reason(uint hresult, string reason) =>
         Assert.Equal(reason, IoReason.Of(Win32(hresult)));
 

@@ -14,9 +14,9 @@ public sealed record Ps1AssetConfig(IReadOnlyList<Ps1Asset> Assets)
     public static Ps1AssetConfig LoadDefault()
     {
         using var stream = typeof(Ps1AssetConfig).Assembly.GetManifestResourceStream("ps1-sources.json")
-            ?? throw new InvalidOperationException("Recurso ps1-sources.json ausente: reinstale o PS2 Kit.");
+            ?? throw new InvalidOperationException(Texts.Ps1Assets_LoadDefault);
         return JsonSerializer.Deserialize<Ps1AssetConfig>(stream)
-            ?? throw new InvalidOperationException("ps1-sources.json inválido: reinstale o PS2 Kit.");
+            ?? throw new InvalidOperationException(Texts.Ps1Assets_LoadDefault2);
     }
 }
 
@@ -49,7 +49,7 @@ public sealed class Ps1AssetStore(IHttpSource http, string folder, Ps1AssetConfi
     private static string Path(Dictionary<string, string> paths, string name) =>
         paths.TryGetValue(name, out var p)
             ? p
-            : throw new InvalidOperationException($"ps1-sources.json não traz {name}: reinstale o PS2 Kit.");
+            : throw new InvalidOperationException(TextFormat.With(Texts.Ps1Assets_Path, name));
 
     private async Task<string> EnsureOneAsync(Ps1Asset asset, CancellationToken ct)
     {
@@ -72,7 +72,7 @@ public sealed class Ps1AssetStore(IHttpSource http, string folder, Ps1AssetConfi
         catch (TaskCanceledException) when (!ct.IsCancellationRequested) { body = null; } // timeout
 
         if (body is null || body.Length == 0)
-            throw new Ps1AssetException($"Não consegui baixar {asset.Name}. Confira a internet deste computador.");
+            throw new Ps1AssetException(TextFormat.With(Texts.Ps1Assets_EnsureOneAsync, asset.Name));
 
         if (!Matches(body, asset)) throw NotExpected(asset);
 
@@ -91,7 +91,7 @@ public sealed class Ps1AssetStore(IHttpSource http, string folder, Ps1AssetConfi
 
     /// <summary>The checksum is fixed in the program, so waiting never helps: either the network swapped the file or the source changed it.</summary>
     private static Ps1AssetException NotExpected(Ps1Asset asset) =>
-        new($"O arquivo {asset.Name} baixado não é o esperado e foi descartado. {Apps.AppDownloader.FixedSourceChangedText}");
+        new(TextFormat.With(Texts.Ps1Assets_NotExpected, asset.Name, Apps.AppDownloader.FixedSourceChangedText));
 
     private static bool Matches(byte[] bytes, Ps1Asset asset) =>
         bytes.LongLength == asset.Size &&

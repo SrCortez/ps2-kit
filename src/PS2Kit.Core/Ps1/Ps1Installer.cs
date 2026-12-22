@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using PS2Kit.Core.Copy;
 using PS2Kit.Core.Games;
+using PS2Kit.Core.Packages;
 
 namespace PS2Kit.Core.Ps1;
 
@@ -17,15 +18,14 @@ public sealed record Ps1Written(string ElfName, string AppsFolder, GameCode? Cod
 /// <summary>Writes PS1 games to a drive in the POPStarter layout (POPS, APPS and, in exFAT, POPSTARTER).</summary>
 public static class Ps1Installer
 {
-    private const string Stage = "Convertendo o jogo";
+    private static string Stage => Texts.Ps1Installer_Stage;
     private const int BufferSize = 4 * 1024 * 1024;
     private const int CodeProbeBytes = 32 * 1024 * 1024;
     private const long ReportEveryMs = 100;
     private const int MaxDiscLines = 4;
 
-    private const string Changed =
-        "Os arquivos deste jogo mudaram depois que a lista foi lida. Atualize a lista e tente de novo.";
-    private const string BadZip = "Não consegui abrir este .zip. Confira se o arquivo está inteiro ou baixe de novo.";
+    private static string Changed => Texts.Ps1Installer_Changed;
+    private static string BadZip => Texts.Ps1Installer_BadZip;
 
     private static readonly UTF8Encoding Utf8NoBom = new(false);
 
@@ -54,7 +54,7 @@ public static class Ps1Installer
         Func<string, int> countExtents, IProgress<CopyProgress>? progress, CancellationToken ct)
     {
         if (game.Problem is not null) throw new InvalidOperationException(game.Problem);
-        if (game.Discs.Count == 0) throw new InvalidOperationException("Este jogo não tem nenhum disco para gravar.");
+        if (game.Discs.Count == 0) throw new InvalidOperationException(Texts.Ps1Installer_InstallAsync);
 
         var discs = game.Discs.OrderBy(d => d.Number).ToList();
         var pops = Path.Combine(root, "POPS");
@@ -95,8 +95,8 @@ public static class Ps1Installer
             {
                 var folder = Path.Combine(pops, FolderName(game, disc.Number));
                 Directory.CreateDirectory(folder);
-                await File.WriteAllTextAsync(Path.Combine(folder, "DISCS.TXT"), lines.ToString(), Utf8NoBom, ct).ConfigureAwait(false);
-                await File.WriteAllTextAsync(Path.Combine(folder, "VMCDIR.TXT"), vmcDir, Utf8NoBom, ct).ConfigureAwait(false);
+                await WriteTextAsync(Path.Combine(folder, "DISCS.TXT"), lines.ToString()).ConfigureAwait(false);
+                await WriteTextAsync(Path.Combine(folder, "VMCDIR.TXT"), vmcDir).ConfigureAwait(false);
             }
         }
 
@@ -104,11 +104,28 @@ public static class Ps1Installer
         var apps = PickAppsFolder(root, Ps1Names.FileBase(game.OplTitle), elf);
         Directory.CreateDirectory(apps);
         await EnsureCopyAsync(assets.PopStarter, Path.Combine(apps, elf), ct).ConfigureAwait(false);
-        await File.WriteAllTextAsync(Path.Combine(apps, "title.cfg"), $"title={game.OplTitle}\nboot={elf}\n", Utf8NoBom, ct)
-            .ConfigureAwait(false);
+        await WriteTextAsync(Path.Combine(apps, "title.cfg"), $"title={game.OplTitle}\nboot={elf}\n").ConfigureAwait(false);
 
         var fragmented = vcdPaths.Any(p => SafeCountExtents(countExtents, p) > 1);
         return new Ps1Written(elf, apps, code, fragmented);
+    }
+
+    /// <summary>
+    /// A small text file of the game, whole or not at all: written beside and moved into place, and not stopped by the
+    /// person's cancellation (the big copy is done by then; a "title.cfg" cut in half would hide the game from the OPL).
+    /// </summary>
+    private static async Task WriteTextAsync(string path, string text)
+    {
+        var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await File.WriteAllTextAsync(tmp, text, Utf8NoBom, CancellationToken.None).ConfigureAwait(false);
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tmp)) File.Delete(tmp);
+        }
     }
 
     /// <summary>
@@ -159,10 +176,10 @@ public static class Ps1Installer
             {
                 case Ps1SourceKind.Cue:
                 {
-                    var folder = Path.GetDirectoryName(disc.Path)!;
-                    var cue = CueParser.Parse(await File.ReadAllTextAsync(disc.Path, ct).ConfigureAwait(false));
-                    var bins = cue.Files.Select(f => CueParser.Resolve(folder, f)
-                        ?? throw new IOException($"Falta o arquivo \"{f}\" deste jogo. Coloque todos os .bin junto do .cue.")).ToList();
+                    // The same rule as the list: a .cue with wrong .bin names is corrected here too, or refused.
+                    var opened = await Task.Run(() => CueFiles.Open(disc.Path), ct).ConfigureAwait(false);
+                    var cue = opened.Sheet;
+                    var bins = opened.Paths;
                     var header = VcdHeader.Build(cue, bins.Select(b => new FileInfo(b).Length).ToList());
                     CheckSize(header.Length + bins.Sum(b => new FileInfo(b).Length), disc);
                     await using var dst = OpenPart(part, disc.VcdBytes);
@@ -178,15 +195,20 @@ public static class Ps1Installer
                 case Ps1SourceKind.Zip:
                 {
                     using var zip = ZipFile.OpenRead(disc.Path);
-                    var (cue, bins) = FindZipGame(zip);
+                    var (cue, bins, _) = FindZipGame(zip);
                     var header = VcdHeader.Build(cue, bins.Select(b => b.Length).ToList());
                     CheckSize(header.Length + bins.Sum(b => b.Length), disc);
                     await using var dst = OpenPart(part, disc.VcdBytes);
                     await WriteAsync(dst, header, meter, ct).ConfigureAwait(false);
                     foreach (var bin in bins)
                     {
-                        await using var src = bin.Open();
-                        await CopyAsync(src, dst, meter, ct).ConfigureAwait(false);
+                        // The zip may have been damaged since the list read it: the CRC of each BIN is checked before
+                        // the VCD gets its final name (a stored entry is not checked by .NET itself).
+                        var crc = new Crc32();
+                        await using (var src = bin.Open())
+                            await PipelinedCopy.CopyAsync(src, dst, BufferSize, (b, n) => crc.Append(b.AsSpan(0, n)),
+                                n => meter.Add(n), ct).ConfigureAwait(false);
+                        if (crc.Value != bin.Crc32) throw new InvalidDataException("CRC");
                     }
                     Finish(dst, disc);
                     break;
@@ -208,7 +230,7 @@ public static class Ps1Installer
         {
             try { if (File.Exists(part)) File.Delete(part); } catch { /* best effort */ }
             // A damaged zip shows up only while reading it: say so in words the user can act on.
-            if (e is InvalidDataException && disc.Kind == Ps1SourceKind.Zip) throw new IOException(BadZip, e);
+            if (e is InvalidDataException or NotSupportedException && disc.Kind == Ps1SourceKind.Zip) throw new IOException(BadZip, e);
             throw;
         }
     }
@@ -242,17 +264,12 @@ public static class Ps1Installer
 
     private static async Task CopyAsync(Stream src, Stream dst, Meter meter, CancellationToken ct)
     {
-        var buffer = new byte[BufferSize];
-        int got;
-        while ((got = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-        {
-            await dst.WriteAsync(buffer.AsMemory(0, got), ct).ConfigureAwait(false);
-            meter.Add(got);
-        }
+        await PipelinedCopy.CopyAsync(src, dst, BufferSize, null, n => meter.Add(n), ct).ConfigureAwait(false);
     }
 
-    private static (CueSheet Cue, List<ZipArchiveEntry> Bins) FindZipGame(ZipArchive zip) =>
-        Ps1Zip.FindGame(zip) ?? throw new IOException(Ps1Zip.WithoutGame);
+    /// <summary>The game of a zip the list accepted; a zip without one now was swapped after the list was read.</summary>
+    private static (CueSheet Cue, List<ZipArchiveEntry> Bins, string? Note) FindZipGame(ZipArchive zip) =>
+        Ps1Zip.FindGame(zip) ?? throw new IOException(Changed);
 
     /// <summary>The code of a disc, or null when it cannot be read (the game is still written, without a cover).</summary>
     private static GameCode? ReadCode(Ps1Disc disc)
@@ -265,15 +282,14 @@ public static class Ps1Installer
                     return Ps1Code.FromVcd(disc.Path);
                 case Ps1SourceKind.Cue:
                 {
-                    var cue = CueParser.Parse(File.ReadAllText(disc.Path));
-                    var bin = CueParser.Resolve(Path.GetDirectoryName(disc.Path)!, cue.Files[cue.Tracks[0].FileIndex]);
-                    return bin is null ? null : Ps1Code.FromBin(bin);
+                    var opened = CueFiles.Open(disc.Path);
+                    return Ps1Code.FromBin(opened.Paths[opened.Sheet.Tracks[0].FileIndex]);
                 }
                 default:
                 {
                     // Only the start of the first BIN, in memory: SYSTEM.CNF sits near the beginning of the disc.
                     using var zip = ZipFile.OpenRead(disc.Path);
-                    var (cue, bins) = FindZipGame(zip);
+                    var (cue, bins, _) = FindZipGame(zip);
                     using var src = bins[cue.Tracks[0].FileIndex].Open();
                     using var head = new MemoryStream();
                     var buffer = new byte[81920];

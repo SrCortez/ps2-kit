@@ -39,13 +39,13 @@ public sealed record Fat32Layout(uint TotalSectors, byte SectorsPerCluster, usho
     {
         if (partitionBytes <= 0 || partitionBytes % SectorSize != 0)
             throw new NotSupportedException(
-                "O tamanho informado para a partição FAT32 não é válido. Desconecte o disco, conecte de novo e tente outra vez.");
+                Texts.Fat32Layout_Compute);
         if (partitionBytes / SectorSize > uint.MaxValue)
             throw new NotSupportedException(
-                "Esta partição é grande demais para o FAT32 (limite de 2 TB). Use um disco de até 2 TB, ou escolha exFAT.");
+                Texts.Fat32Layout_Compute2);
         if (clusterBytes < SectorSize || clusterBytes > 128 * SectorSize || (clusterBytes & (clusterBytes - 1)) != 0)
             throw new NotSupportedException(
-                "O tamanho de cluster pedido não existe no FAT32. Escolha um perfil de formatação da lista.");
+                Texts.Fat32Layout_Compute3);
 
         checked
         {
@@ -72,8 +72,8 @@ public sealed record Fat32Layout(uint TotalSectors, byte SectorsPerCluster, usho
     }
 
     private static NotSupportedException TooSmall() => new(
-        "Esta partição é pequena demais para o FAT32 com este tamanho de cluster. Use um disco maior, um cluster menor, ou escolha exFAT.");
+        Texts.Fat32Layout_TooSmall);
 
     private static NotSupportedException ClusterTooSmall() => new(
-        "Esta partição é grande demais para o FAT32 com este tamanho de cluster. Use um cluster maior, ou escolha exFAT.");
+        Texts.Fat32Layout_ClusterTooSmall);
 }

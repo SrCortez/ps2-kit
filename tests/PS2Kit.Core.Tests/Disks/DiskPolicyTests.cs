@@ -1,4 +1,5 @@
 using PS2Kit.Core.Disks;
+using PS2Kit.Core.Formatting;
 
 namespace PS2Kit.Core.Tests.Disks;
 
@@ -203,4 +204,122 @@ public class DiskPolicyTests
     [Fact]
     public void Unread_text_suggests_disconnecting_other_external_drives() =>
         Assert.Contains("outros HDs externos", DiskPolicy.WhyNot(Usb() with { VolumesComplete = false }, None));
+
+    // ---- Goal "HD interno do PS2" (stage 11): a larger size limit, never another bus
+
+    private const long TiB = 1_099_511_627_776;
+    private static readonly FormatProfile Hdd = FormatProfile.Of(ProfileId.Ps2HddExFat);
+
+    private const string NotUsbForHdd =
+        "Este disco não está ligado por USB, então o PS2 Kit não formata. Tire o HD do PC e ligue por um adaptador USB. " +
+        "Se ele já está num adaptador, tente outro adaptador: este faz o HD parecer um disco interno.";
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)]
+    [InlineData(8)] [InlineData(9)] [InlineData(10)] [InlineData(11)]
+    [InlineData(14)] [InlineData(15)] [InlineData(16)] [InlineData(17)] [InlineData(18)] [InlineData(19)]
+    [InlineData(-1)] [InlineData(int.MaxValue)]
+    public void Every_bus_that_is_not_usb_sd_or_mmc_is_refused_for_the_hdd_goal(int? bus)
+    {
+        foreach (var size in (long[])[500_107_862_016, 3 * TiB])
+        {
+            var disk = Usb() with { BusType = bus, SizeBytes = size };
+            Assert.Equal(NotUsbForHdd, DiskPolicy.WhyNot(disk, None, Hdd));
+            // Also with the flag of the tests, for every bus but the file-backed virtual disk (15).
+            if (bus != 15) Assert.Equal(NotUsbForHdd, DiskPolicy.WhyNot(disk, None, Hdd, allowVirtual: true));
+            // And every other goal says what it always said.
+            foreach (var other in FormatProfile.All.Where(p => p.Id != ProfileId.Ps2HddExFat))
+                Assert.Contains("nunca formata discos internos", DiskPolicy.WhyNot(disk, None, other));
+        }
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(12)]
+    [InlineData(13)]
+    public void Usb_sd_and_mmc_are_the_only_buses_for_the_hdd_goal(int bus) =>
+        Assert.Null(DiskPolicy.WhyNot(Usb() with { BusType = bus, SizeBytes = 3 * TiB }, None, Hdd));
+
+    [Fact]
+    public void Virtual_disk_is_refused_for_the_hdd_goal_without_the_internal_flag()
+    {
+        var vhd = Usb() with { BusType = 15, SizeBytes = 3 * TiB };
+        Assert.Equal(NotUsbForHdd, DiskPolicy.WhyNot(vhd, None, Hdd));
+        Assert.Null(DiskPolicy.WhyNot(vhd, None, Hdd, allowVirtual: true));
+    }
+
+    [Fact]
+    public void Usb_of_3_tib_is_accepted_only_for_the_hdd_goal()
+    {
+        var big = Usb() with { SizeBytes = 3 * TiB };
+        Assert.Null(DiskPolicy.WhyNot(big, None, Hdd));
+        foreach (var other in FormatProfile.All.Where(p => p.Id != ProfileId.Ps2HddExFat))
+            Assert.Equal(DiskPolicy.Over2Tb, DiskPolicy.WhyNot(big, None, other));
+        Assert.Equal(DiskPolicy.Over2Tb, DiskPolicy.WhyNot(big, None));
+        Assert.Equal(DiskPolicy.Over2Tb, DiskPolicy.WhyNot(big, None, allowVirtual: true));
+    }
+
+    [Fact]
+    public void Without_a_goal_the_limit_is_still_2_tb()
+    {
+        Assert.Null(DiskPolicy.WhyNot(Usb() with { SizeBytes = TwoTb }, None));
+        Assert.Equal(DiskPolicy.Over2Tb, DiskPolicy.WhyNot(Usb() with { SizeBytes = TwoTb + 1 }, None));
+        Assert.Equal(DiskPolicy.MaxSizeBytes, TwoTb);
+    }
+
+    [Fact]
+    public void Usb_over_16_tib_is_refused_for_the_hdd_goal()
+    {
+        Assert.Null(DiskPolicy.WhyNot(Usb() with { SizeBytes = 16 * TiB }, None, Hdd));
+        Assert.Equal(
+            "Este disco tem mais de 16 TB, e o PS2 Kit não prepara discos desse tamanho. Use um disco menor.",
+            DiskPolicy.WhyNot(Usb() with { SizeBytes = 16 * TiB + 1 }, None, Hdd));
+    }
+
+    [Fact]
+    public void System_boot_readonly_and_user_folders_are_refused_for_the_hdd_goal_too()
+    {
+        var big = Usb() with { SizeBytes = 3 * TiB };
+        foreach (var disk in (DiskInfo[])[
+                     big with { IsSystem = true }, big with { IsSystem = null }, big with { IsBoot = true }, big with { IsBoot = null },
+                     big with { IsReadOnly = true }, big with { IsReadOnly = null }, big with { SizeBytes = 0 },
+                     big with { Serial = null, UniqueId = null }, big with { LogicalSectorSize = 0 }, big with { PartitionsUnread = true },
+                     big with { VolumesComplete = false }])
+        {
+            Assert.False(string.IsNullOrWhiteSpace(DiskPolicy.WhyNot(disk, None, Hdd)));
+            Assert.Equal(DiskPolicy.WhyNot(disk with { SizeBytes = disk.SizeBytes == 0 ? 0 : TwoTb }, None),
+                DiskPolicy.WhyNot(disk with { SizeBytes = disk.SizeBytes == 0 ? 0 : TwoTb }, None, Hdd));
+        }
+        Assert.Contains("PS2 Kit", DiskPolicy.WhyNot(big, new ProtectedPaths([@"C:\", @"G:\"]), Hdd));
+        Assert.Equal(DiskPolicy.UserData, DiskPolicy.WhyNot(big, new ProtectedPaths([@"C:\"]) { UserRoots = [@"G:\"] }, Hdd));
+        Assert.Contains("Por segurança", DiskPolicy.WhyNot(big, new ProtectedPaths([@"C:\"]) { Unresolved = "X" }, Hdd));
+    }
+
+    [Fact]
+    public void Over_2_tb_text_says_what_to_do_and_names_no_hidden_goal()
+    {
+        Assert.Equal(
+            "Este disco tem mais de 2 TB, e o formato usado pelo PS2 em pendrive e HD externo só vai até 2 TB. Use um disco de até 2 TB.",
+            DiskPolicy.Over2Tb);
+        // The goal "HD interno do PS2" may be hidden: the screen adds the sentence that points to it only when it is shown.
+        Assert.DoesNotContain("HD interno", DiskPolicy.Over2Tb);
+    }
+
+    [Fact]
+    public void Old_goals_give_the_same_answers_as_the_rule_without_a_goal()
+    {
+        var disks = new List<DiskInfo>
+        {
+            Usb(), Usb() with { BusType = 11 }, Usb() with { BusType = 15 }, Usb() with { SizeBytes = TwoTb }, Usb() with { SizeBytes = TwoTb + 1 },
+            Usb() with { IsReadOnly = true }, Usb() with { LogicalSectorSize = 4096 }, Usb() with { PartitionsUnread = true },
+        };
+        foreach (var disk in disks)
+            foreach (var other in FormatProfile.All.Where(p => p.Id != ProfileId.Ps2HddExFat))
+            {
+                Assert.Equal(DiskPolicy.WhyNot(disk, None), DiskPolicy.WhyNot(disk, None, other));
+                Assert.Equal(DiskPolicy.WhyNot(disk, None, allowVirtual: true), DiskPolicy.WhyNot(disk, None, other, allowVirtual: true));
+            }
+    }
 }
+

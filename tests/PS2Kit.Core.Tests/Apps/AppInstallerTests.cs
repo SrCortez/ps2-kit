@@ -261,4 +261,64 @@ public class AppInstallerTests : IDisposable
         Assert.EndsWith(" (2)", folder);
         Assert.False(Directory.Exists(Path.Combine(Root, "APPS", name)));
     }
+
+    // ---- recipe names with a folder ("config/a.toml")
+
+    private static AppRecipe Foldered() => new("motor", AppKind.App, "Motor", "Abre.", "fonte", "Motor", "motor.elf", null, "motor.zip",
+        "https://example.test/motor.zip", 1, new string('A', 64), "1.0", null, ["motor.elf", "config/a.toml", "modules/b.irx"], null);
+
+    private AppPackage FolderedPackage(AppRecipe recipe, params string[] missing)
+    {
+        var files = new Dictionary<string, string>();
+        foreach (var n in recipe.Files)
+        {
+            var p = Path.Combine(Pkg, "cache", n.Replace('/', Path.DirectorySeparatorChar));
+            if (!missing.Contains(n))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+                File.WriteAllBytes(p, n.EndsWith(".elf", StringComparison.Ordinal) ? Elf(n) : Encoding.ASCII.GetBytes("conteudo " + n));
+            }
+            files[n] = p;
+        }
+        return new AppPackage(recipe.Id, "1.0", null, files, false);
+    }
+
+    [Fact]
+    public async Task Files_with_a_folder_go_to_that_folder_and_title_cfg_is_last()
+    {
+        var recipe = Foldered();
+        var folder = await AppInstaller.InstallAsync(Root, recipe, FolderedPackage(recipe), default);
+
+        Assert.Equal(Path.Combine(Root, "APPS", "Motor"), folder);
+        Assert.Equal("conteudo config/a.toml", Text(Path.Combine(folder, "config", "a.toml")));
+        Assert.Equal("conteudo modules/b.irx", Text(Path.Combine(folder, "modules", "b.irx")));
+        Assert.Equal(Elf("motor.elf"), File.ReadAllBytes(Path.Combine(folder, "motor.elf")));
+        Assert.Equal("title=Motor\nboot=motor.elf\n", Text(Path.Combine(folder, "title.cfg")));
+        Assert.Empty(Directory.GetFiles(Root, "*.part", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task When_a_file_in_a_folder_fails_there_is_no_title_cfg()
+    {
+        // title.cfg is written after every file: an install cut in the middle never shows in the OPL as a half app.
+        var recipe = Foldered();
+        await Assert.ThrowsAnyAsync<IOException>(() => AppInstaller.InstallAsync(Root, recipe, FolderedPackage(recipe, "modules/b.irx"), default));
+        var folder = Path.Combine(Root, "APPS", "Motor");
+        Assert.True(File.Exists(Path.Combine(folder, "config", "a.toml")));
+        Assert.False(File.Exists(Path.Combine(folder, "title.cfg")));
+    }
+
+    [Theory]
+    [InlineData("../fora.elf")]
+    [InlineData("config/../../fora.elf")]
+    [InlineData("a/b/c.toml")]
+    public async Task A_bad_name_in_the_recipe_writes_nothing(string name)
+    {
+        var recipe = Foldered() with { Files = ["motor.elf", name] };
+        var pkg = new AppPackage(recipe.Id, "1.0", null,
+            recipe.Files.ToDictionary(n => n, n => { var p = Path.Combine(Pkg, Guid.NewGuid().ToString("N")); File.WriteAllBytes(p, Elf("x")); return p; }), false);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AppInstaller.InstallAsync(Root, recipe, pkg, default));
+        Assert.Empty(Directory.GetFileSystemEntries(Root));
+        Assert.Empty(Directory.GetFiles(_dir, "fora.elf", SearchOption.AllDirectories));
+    }
 }

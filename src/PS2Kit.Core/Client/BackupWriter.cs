@@ -34,8 +34,8 @@ public sealed partial class BackupWriter
     public const string ParentFolder = "PS2 Kit - backups";
 
     private const string PartSuffix = ".ps2kit.part";
-    private const string CopyStage = "Guardando o backup";
-    private const string VerifyStage = "Conferindo o backup";
+    private static string CopyStage => Texts.BackupWriter_CopyStage;
+    private static string VerifyStage => Texts.BackupWriter_VerifyStage;
     private const int VerifyBufferBytes = 1024 * 1024;
     private const long ReportEveryMs = 100;
 
@@ -71,7 +71,7 @@ public sealed partial class BackupWriter
         IProgress<CopyProgress>? progress, CancellationToken ct)
     {
         if (game.Code is not { } code)
-            throw new InvalidOperationException("Este jogo não tem código e não entra no backup.");
+            throw new InvalidOperationException(Texts.BackupWriter_CopyGameAsync);
 
         if (game.Storage != GameStorage.Ul)
         {
@@ -84,10 +84,10 @@ public sealed partial class BackupWriter
         // One ul game per code: if the stick has two records of one code, the backup keeps one (UlCfgFile.Add replaces by code).
         var entries = UlCfgFile.Read(stickRoot).Where(e => e.Code.Value == code.Value).ToList();
         var entry = entries.FirstOrDefault(e => e.Name == game.Title) ?? entries.FirstOrDefault()
-            ?? throw new InvalidOperationException("Este jogo não está no ul.cfg do pendrive.");
+            ?? throw new InvalidOperationException(Texts.BackupWriter_CopyGameAsync2);
         // The same game again (retry after a failed check or a crash) is re-copied; a different one with this code is the F5 duplicate.
         if (UlCfgFile.Read(folder).Any(e => e.Code.Value == code.Value && (e.Name != entry.Name || e.Parts != entry.Parts)))
-            throw new InvalidOperationException("Este jogo já está no backup (dois jogos com o mesmo código contam como um só).");
+            throw new InvalidOperationException(Texts.BackupWriter_CopyGameAsync3);
 
         var parts = Enumerable.Range(0, entry.Parts).Select(entry.PartFileName).ToList();
         var copied = await CopyFilesAsync(stickRoot, folder, parts, progress, ct);
@@ -168,7 +168,7 @@ public sealed partial class BackupWriter
                 .Select(f => Path.GetRelativePath(stickRoot, f)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
         }
         else if (File.Exists(full)) rels.Add(rel);
-        else throw new StickReadException($"não encontrei \"{rel}\"");
+        else throw new StickReadException(TextFormat.With(Texts.BackupWriter_CopyTreeAsync, rel));
 
         var files = await CopyFilesAsync(stickRoot, folder, rels, progress, ct);
         var prefix = kind == BackupItemKind.OplFolder ? "opl:" : "stray:";
@@ -285,7 +285,7 @@ public sealed partial class BackupWriter
             var src = Path.Combine(stickRoot, rel);
             try
             {
-                if (!File.Exists(src)) throw new StickReadException($"falta o arquivo \"{rel}\"");
+                if (!File.Exists(src)) throw new StickReadException(TextFormat.With(Texts.BackupWriter_CopyFilesAsync, rel));
                 sizes.Add(new FileInfo(src).Length);
             }
             catch (Exception e) when (e is not StickReadException && e is IOException or UnauthorizedAccessException)
@@ -393,7 +393,7 @@ public sealed partial class BackupWriter
         var root = Path.GetFullPath(stickRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var full = Path.GetFullPath(path);
         if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || full.Length == root.Length)
-            throw new ArgumentException("Este caminho não está dentro do pendrive, então não entra no backup.", nameof(path));
+            throw new ArgumentException(Texts.BackupWriter_RelativeUnder, nameof(path));
         return full[root.Length..];
     }
 

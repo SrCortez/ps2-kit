@@ -46,6 +46,45 @@ public sealed class ClientLibraryTests
     private static LibraryRow Row(ClientViewModel vm, string name) => vm.Results.Single(r => r.Name == name);
 
     [Fact]
+    public async Task A_checked_copy_is_told_on_its_row()
+    {
+        _backend.Redump = PS2Kit.Core.Redump.RedumpList.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            <datafile><header><name>Sony - PlayStation 2</name></header>
+            <game name="Inventado"><rom name="a.iso" size="1" md5="0123456789abcdef0123456789abcdef"/></game>
+            </datafile>
+            """)));
+        const long Dvd = 4L * 1024 * 1024 * 1024;
+        _backend.CopySums =
+        [
+            new(GodOfWar.Path, Dvd, DateTime.UnixEpoch, "0123456789abcdef0123456789abcdef", Dvd),
+            new(GodHand.Path, Dvd, DateTime.UnixEpoch, "ffffffffffffffffffffffffffffffff", Dvd),
+        ];
+        var vm = await AtLibrary();
+        await vm.ShowCopyChecksAsync();
+
+        Assert.Equal("Cópia igual à do disco original (Redump)", Row(vm, GodOfWar.Name).CopyText);
+        Assert.True(Row(vm, GodHand.Name).CopyIsDifferent);
+        Assert.Null(Row(vm, Final.Name).CopyText);
+    }
+
+    [Fact]
+    public void A_ps1_game_is_equal_only_when_every_disc_is_known()
+    {
+        var list = PS2Kit.Core.Redump.RedumpList.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            clrmamepro ( name "Sony - PlayStation" )
+            game ( name "Jogo (Disco 1)" rom ( name "a.bin" size 10 crc 00000001 md5 0123456789abcdef0123456789abcdef ) )
+            game ( name "Jogo (Disco 2)" rom ( name "b.bin" size 10 crc 00000002 md5 fedcba9876543210fedcba9876543210 ) )
+            """)), PS2Kit.Core.Redump.RomListKind.Ps1);
+        LibraryCopySum Sum(string md5) => new(@"Y:\a.bin", 10, DateTime.UnixEpoch, md5, 10);
+        const string A = "0123456789abcdef0123456789abcdef", B = "fedcba9876543210fedcba9876543210", X = "ffffffffffffffffffffffffffffffff";
+
+        Assert.Equal(PS2Kit.Core.Redump.RedumpVerdict.Known, ClientViewModel.Ps1Verdict(list, new Ps1CopyState("k", 2, [Sum(A), Sum(B)])));
+        Assert.Null(ClientViewModel.Ps1Verdict(list, new Ps1CopyState("k", 2, [Sum(A)])));   // disc 2 not read yet
+        Assert.Equal(PS2Kit.Core.Redump.RedumpVerdict.Different, ClientViewModel.Ps1Verdict(list, new Ps1CopyState("k", 2, [Sum(X)])));
+        Assert.Null(ClientViewModel.Ps1Verdict(list, new Ps1CopyState("k", 0, [])));          // in a .zip or .vcd: nothing to say
+    }
+
+    [Fact]
     public async Task Without_library_folder_points_to_settings()
     {
         _backend.Reading = Reading([Iso("SLUS_203.12", "Final Fantasy X")]);
@@ -402,6 +441,19 @@ public sealed class ClientLibraryTests
         var list = Enumerable.Range(1, discs).Select(n => new Ps1Disc(n, Ps1SourceKind.Cue,
             Path.Combine(Ps1Folder, discs == 1 ? name + ".cue" : $"{name} (Disc {n}).cue"), discBytes, DateTime.UtcNow)).ToList();
         return new Ps1Game(list[0].Path, name, Ps1Names.OplTitle(name), list, code is null ? null : new GameCode(code), problem);
+    }
+
+    [Fact]
+    public void Library_row_shows_the_cue_note()
+    {
+        var corrected = Ps1("Crash Bandicoot (USA)") with { Note = CueFiles.NoteFor(["Crash.bin"]) };
+        Assert.Equal(CueFiles.NoteFor(["Crash.bin"]), new LibraryRow(corrected).Note);
+
+        var noCode = Ps1("Crash Bandicoot (USA)", code: null) with { Note = CueFiles.NoteFor(["Crash.bin"]) };
+        Assert.Equal(CueFiles.NoteFor(["Crash.bin"]) + "\n" + Strings.Client_Ps1NoCode, new LibraryRow(noCode).Note);
+
+        Assert.Equal(Strings.Client_Ps1NoCode, new LibraryRow(Ps1("Crash Bandicoot (USA)", code: null)).Note);
+        Assert.Null(new LibraryRow(Ps1("Crash Bandicoot (USA)")).Note);
     }
 
     private static readonly Ps1Game Crash = Ps1("Crash Bandicoot (USA)");

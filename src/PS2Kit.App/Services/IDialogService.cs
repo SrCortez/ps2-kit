@@ -61,8 +61,20 @@ public interface IDialogService
     /// <summary>The "Verificar pendrive" window: modal, returns when the user closes it.</summary>
     void ShowDriveCheck(DriveCheckViewModel vm);
 
+    /// <summary>The "Memory cards do pendrive" window: modal, returns when the user closes it (never while a card is written).</summary>
+    void ShowMemoryCards(MemoryCardsViewModel vm);
+
+    /// <summary>The window "Consertar a lista de jogos em partes": true for "Gravar a lista".</summary>
+    bool PickUlRepair(UlRepairViewModel vm);
+
     /// <summary>The "Configurar jogo" window: modal; true when the user chose Salvar (or Remover configuração, see <see cref="GameConfigViewModel.RemoveRequested"/>).</summary>
     bool ShowGameConfig(GameConfigViewModel vm);
+
+    /// <summary>The "Configurar jogo de PS1" window: modal; true when the user chose Salvar (the settings are then <see cref="Ps1ConfigViewModel.Result"/>).</summary>
+    bool ShowPs1Config(Ps1ConfigViewModel vm);
+
+    /// <summary>The "Correções prontas" window of a PS1 game: modal, returns when the user closes it (never while the stick is written).</summary>
+    void ShowPs1Fixes(Ps1FixesViewModel vm);
 
     /// <summary>The cheat editor window: modal; true when the user chose Salvar (the list is then <see cref="CheatEditorViewModel.Result"/>).</summary>
     bool ShowCheatEditor(CheatEditorViewModel vm);

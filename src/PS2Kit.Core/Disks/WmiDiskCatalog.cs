@@ -49,7 +49,7 @@ public sealed class WmiDiskCatalog : IDiskCatalog
         }
         catch (Exception e) when (IsReadFailure(e))
         {
-            throw new IOException("O Windows não conseguiu listar os discos. Reinicie o computador e tente de novo.", e);
+            throw new IOException(Texts.WmiDiskCatalog_List, e);
         }
 
         List<Row>? volumes;

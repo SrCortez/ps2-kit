@@ -12,9 +12,9 @@ public sealed record CheatSourceConfig(bool Enabled, string WidePattern, int Max
     public static CheatSourceConfig LoadDefault()
     {
         using var stream = typeof(CheatSourceConfig).Assembly.GetManifestResourceStream("cheat-sources.json")
-            ?? throw new InvalidOperationException("Recurso cheat-sources.json ausente: reinstale o PS2 Kit.");
+            ?? throw new InvalidOperationException(Texts.CheatSourceConfig_LoadDefault);
         return JsonSerializer.Deserialize<CheatSourceConfig>(stream)
-            ?? throw new InvalidOperationException("cheat-sources.json inválido: reinstale o PS2 Kit.");
+            ?? throw new InvalidOperationException(Texts.CheatSourceConfig_LoadDefault2);
     }
 
     /// <summary>The file of one game. The code is all that goes in the request.</summary>

@@ -44,7 +44,7 @@ As artes (`ART\<CÓDIGO>_COV.png` etc.) levam o código nos dois formatos.
 - Motivo: no OPL mais novo, `.iso` e `.zso` sem o código não aparecem na lista. Visto no emulador com 2 ISOs e 1 ZSO; com o
   código, aparecem. Causa em `docs/verificar-pendrive.md`, teste em `docs/testes/2026-12-14-testes-no-emulador.md`. Nada
   conferido num PS2.
-- Na aba Jogos, "Nomes sem o código do jogo" continua como escolha, sempre desmarcada ao trocar de pendrive.
+- Na aba Jogos, "Só o nome" continua como escolha; o programa volta para "Com o código" ao trocar de pendrive.
 - **O título vem do nome do arquivo do acervo (desde 04/12/2026).** O programa tira o código do começo do nome do
   arquivo e mantém o resto, inclusive "(BR)", "[Tradução]" e "Disc 1". Formas de código aceitas, com ou sem espaço
   depois: `SLUS_203.12.Nome`, `SLUS_203.12 Nome`, `SLUS-20312 Nome`, `SLUS20312 - Nome`, `[SLUS-20312] Nome` e

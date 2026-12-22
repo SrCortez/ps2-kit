@@ -114,6 +114,20 @@ public sealed class WpfArtConverterTests : IDisposable
         Convert(path, ArtType.COV);
     }
 
+    [Fact]
+    public void It_says_the_size_and_what_it_did()
+    {
+        var converter = new WpfArtConverter();
+        Assert.Equal(new ArtConversion(140, 200, ArtFit.Cropped),
+            converter.Convert(Draw("foto.jpg", 750, 1000, (_, _) => 0xFF808080), ArtType.COV, Out));
+        Assert.Equal(new ArtConversion(140, 200, ArtFit.Padded),
+            converter.Convert(Draw("larga.png", 1600, 400, (_, _) => 0xFF808080), ArtType.COV, Out));
+        Assert.Equal(new ArtConversion(140, 200, ArtFit.Resized),
+            converter.Convert(Draw("pequena.jpg", 70, 100, (_, _) => 0xFF808080), ArtType.COV, Out));
+        Assert.Equal(new ArtConversion(300, 125, ArtFit.Resized),
+            converter.Convert(Draw("logo.jpg", 300, 125, (_, _) => 0xFF808080), ArtType.LGO, Out));
+    }
+
     [Theory]
     [InlineData(ArtType.COV)] [InlineData(ArtType.COV2)] [InlineData(ArtType.LAB)] [InlineData(ArtType.ICO)]
     [InlineData(ArtType.LGO)] [InlineData(ArtType.SCR)] [InlineData(ArtType.SCR2)] [InlineData(ArtType.BG)]

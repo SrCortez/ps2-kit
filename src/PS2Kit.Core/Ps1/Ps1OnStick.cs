@@ -40,7 +40,9 @@ public static partial class Ps1OnStick
 
             var key = ArtKeyOf(first.Path);
             var types = art.TryGetValue(key, out var set) ? set.ToList() : [];
-            games.Add(new InstalledGame(code, first.Stem, GameStorage.Ps1, first.Path, size, types));
+            // Config: a CHEATS.TXT in the folder of a disc (the modes of "Configurar…"); POPS\CHEATS.TXT does not count.
+            var hasConfig = Ps1CheatsStore.HasFile(root, ordered.Select(d => d.Path));
+            games.Add(new InstalledGame(code, first.Stem, GameStorage.Ps1, first.Path, size, types, HasConfig: hasConfig));
         }
         return games;
     }

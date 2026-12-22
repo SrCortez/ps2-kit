@@ -43,6 +43,19 @@ public sealed class LibraryTests : IDisposable
         Assert.Contains(games, g => g.Name == "b" && g.Code!.Value.Value == "SLES_500.01");
     }
 
+    [Fact]
+    public async Task Index_reads_only_the_folder_itself_when_subfolders_are_unticked()
+    {
+        PutIso("a.iso", "SLUS_203.12");
+        PutIso(Path.Combine("BR", "b.iso"), "SLES_500.01");
+        var top = false;
+        var index = new LibraryIndex(IndexFile) { TopFolderOnly = () => top };
+
+        Assert.Equal(2, (await index.LoadAsync(Acervo, null, CancellationToken.None)).Count);
+        top = true;
+        Assert.Equal(["a"], (await index.LoadAsync(Acervo, null, CancellationToken.None)).Select(g => g.Name));
+    }
+
     [Theory]
     [InlineData("[null]")]
     [InlineData("[{\"Name\":\"sem caminho\"}]")]
@@ -120,6 +133,42 @@ public sealed class LibraryTests : IDisposable
         var again = await new LibraryIndex(IndexFile, _ => throw new InvalidOperationException("não devia reler"))
             .LoadAsync(Acervo, null, CancellationToken.None);
         Assert.All(again, g => Assert.NotNull(g.Problem));
+    }
+
+    [Fact]
+    public async Task After_the_language_changes_only_the_games_with_a_problem_are_read_again()
+    {
+        PutIso("bom.iso", "SLUS_203.12");
+        File.WriteAllText(Path.Combine(Acervo, "lixo.iso"), "isto nao e uma iso");
+        await new LibraryIndex(IndexFile) { Language = () => "pt" }.LoadAsync(Acervo, null, CancellationToken.None);
+
+        var read = new List<string>();
+        var again = await new LibraryIndex(IndexFile, p => { read.Add(Path.GetFileName(p)); return DiscInspector.Inspect(p); }) { Language = () => "en" }
+            .LoadAsync(Acervo, null, CancellationToken.None);
+
+        Assert.Equal(["lixo.iso"], read);   // the good game comes from the saved index
+        Assert.Equal(2, again.Count);
+
+        read.Clear();
+        await new LibraryIndex(IndexFile, p => { read.Add(Path.GetFileName(p)); return DiscInspector.Inspect(p); }) { Language = () => "en" }
+            .LoadAsync(Acervo, null, CancellationToken.None);
+        Assert.Empty(read);                 // same language now: nothing is read
+    }
+
+    [Fact]
+    public async Task An_index_saved_before_the_language_was_noted_counts_as_portuguese()
+    {
+        File.WriteAllText(Path.Combine(Acervo, "lixo.iso"), "isto nao e uma iso");
+        await new LibraryIndex(IndexFile).LoadAsync(Acervo, null, CancellationToken.None);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(IndexFile))!.AsObject();
+        json.Remove("Language");
+        File.WriteAllText(IndexFile, json.ToJsonString());
+
+        var read = 0;
+        await new LibraryIndex(IndexFile, p => { read++; return DiscInspector.Inspect(p); }) { Language = () => "pt" }
+            .LoadAsync(Acervo, null, CancellationToken.None);
+
+        Assert.Equal(0, read);
     }
 
     [Fact]

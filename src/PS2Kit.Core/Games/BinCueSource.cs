@@ -13,11 +13,11 @@ public static class BinCueSource
     private const int RawSize = 2352;
     private const int UserSize = 2048;
     private const int BufferSize = 4 * 1024 * 1024;
-    public const string CutBinMessage =
-        "O arquivo .bin está incompleto: falta o final dele. Copie o .bin de novo da origem (ou refaça a imagem do disco) e tente outra vez.";
+    public static string CutBinMessage => Texts.BinCueSource_CutBinMessage;
 
-    public const string NeedsCueMessage =
-        "Este .bin tem trilhas de música e precisa do arquivo .cue para ser lido. Deixe o .cue na mesma pasta, com o mesmo nome, e escolha o .cue.";
+    private static string MissingBinMessage => Texts.BinCueSource_MissingBinMessage;
+
+    public static string NeedsCueMessage => Texts.BinCueSource_NeedsCueMessage;
 
     private static readonly byte[] SyncPattern = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0];
 
@@ -60,16 +60,14 @@ public static class BinCueSource
         catch (Ps1FormatException e) { throw new InvalidIsoException(e.Message); }
 
         var data = sheet.Tracks.FirstOrDefault(t => t.IsData)
-            ?? throw new InvalidIsoException("Esta imagem não tem trilha de dados.");
+            ?? throw new InvalidIsoException(Texts.BinCueSource_FromCue);
         var hasAudio = sheet.Tracks.Any(t => !t.IsData);
 
         var cueFolder = Path.GetDirectoryName(Path.GetFullPath(cuePath)) ?? ".";
-        var bin = CueParser.Resolve(cueFolder, sheet.Files[data.FileIndex]);
-        if (bin is null)
-            throw new InvalidIsoException(
-                "O .cue não aponta para um .bin que exista na mesma pasta. Deixe os dois juntos e tente de novo.");
-
         bool plain2048 = data.Mode.EndsWith("/2048", StringComparison.OrdinalIgnoreCase);
+        var bin = CueParser.Resolve(cueFolder, sheet.Files[data.FileIndex]) ?? (plain2048 ? null : Corrected(cuePath, sheet, data));
+        if (bin is null) throw new InvalidIsoException(MissingBinMessage);
+
         int sector = plain2048 ? UserSize : RawSize;
         long fileLength = new FileInfo(bin).Length;
         long offset = data.Index1Sectors * sector;
@@ -83,6 +81,16 @@ public static class BinCueSource
         // The .cue places a track beyond the end of the file, or the last sector is not whole: the .bin was cut short.
         bool cut = offset >= fileLength || (next is not null && next.Index0Sectors * sector > fileLength) || length % sector != 0;
         return new BinCueImage(bin, offset, length, raw, hasAudio, cut ? CutBinMessage : null);
+    }
+
+    /// <summary>
+    /// The data file found by the rule of <see cref="CueFiles"/> (a .cue with wrong .bin names), or null when in doubt.
+    /// Only for 2352-byte sectors: the size checks of that rule count in them.
+    /// </summary>
+    private static string? Corrected(string cuePath, CueSheet sheet, CueTrack data)
+    {
+        try { return CueFiles.Find(cuePath, sheet).Paths[data.FileIndex]; }
+        catch (Ps1FormatException) { return null; }
     }
 
     private static bool LooksRaw(string binPath, long offset)

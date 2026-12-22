@@ -3,8 +3,11 @@ using PS2Kit.Core.Art;
 using PS2Kit.Core.Check;
 using PS2Kit.Core.Apps;
 using PS2Kit.Core.Client;
+using PS2Kit.Core.Cso;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Iso;
+using PS2Kit.Core.Packages;
+using PS2Kit.Core.Redump;
 using PS2Kit.Core.Zso;
 using PS2Kit.Core.Themes;
 
@@ -27,7 +30,8 @@ public static class ErrorText
 
     /// <summary>True when the exception's message is already ours, in Portuguese, and says what to do.</summary>
     internal static bool HasOwnText(Exception e) =>
-        e is StickEditException or CheckFixException or AppDownloadException or ThemeLabException or ZsoTooLargeException or DiscReadException or ArtConvertException or InvalidIsoException or InvalidZsoException
+        e is StickEditException or CheckFixException or AppDownloadException or ThemeLabException or ZsoTooLargeException or DiscReadException or ArtConvertException or InvalidIsoException or InvalidZsoException or InvalidCsoException or PackageException or RedumpListException or PS2Kit.Core.Copy.SourceChangedException
+        || e is PS2Kit.Core.Snes.TranslationException or PS2Kit.Core.Snes.TranslationCatalogException
         || (e is InvalidOperationException or InvalidDataException or IOException && !string.IsNullOrWhiteSpace(e.Message) && ThrownByOurCode(e));
 
     // ERROR_DISK_FULL and ERROR_HANDLE_DISK_FULL, as .NET reports them.

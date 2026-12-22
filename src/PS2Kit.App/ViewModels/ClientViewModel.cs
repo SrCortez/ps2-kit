@@ -117,7 +117,7 @@ public sealed partial class ClientViewModel : ObservableObject
     };
 
     /// <summary>"Passo 3 de 4".</summary>
-    public string StepText => string.Format(Format.PtBr, Strings.Client_StepOf, StepNumber, StepCount);
+    public string StepText => string.Format(Format.Culture, Strings.Client_StepOf, StepNumber, StepCount);
 
     /// <summary>The four steps of the header, the current one marked (running and the result are part of step 4).</summary>
     public IReadOnlyList<StepItem> StepItems
@@ -150,6 +150,12 @@ public sealed partial class ClientViewModel : ObservableObject
     /// <summary>"Encontrei N coisas para arrumar".</summary>
     public int FixCount => Reading?.Exam.Count ?? 0;
 
+    /// <summary>"Encontrei 1 coisa para arrumar:" / "Encontrei 3 coisas para arrumar:".</summary>
+    public string FixFoundText => FixFound(FixCount);
+
+    internal static string FixFound(int count) =>
+        count == 1 ? Strings.Client_FixFoundOne : string.Format(Format.Culture, Strings.Client_FixFound, count);
+
     /// <summary>Whether the missing art of the games that stay is filled from the catalog when the job runs.</summary>
     [ObservableProperty] public partial bool FillArt { get; set; }
 
@@ -164,7 +170,7 @@ public sealed partial class ClientViewModel : ObservableObject
     public bool ShowProfile => Mode == ClientMode.KeepSome;
 
     /// <summary>"No pendrive (7 jogos)": the title of the left column.</summary>
-    public string OnStickTitle => string.Format(Format.PtBr, Strings.Client_ChooseOnStick, Format.Games(Keep.Count));
+    public string OnStickTitle => string.Format(Format.Culture, Strings.Client_ChooseOnStick, Format.Games(Keep.Count));
 
     /// <summary>
     /// The disk of the stick when the Formatar screen would offer it (needed by "Manter alguns"), found again on entering
@@ -195,8 +201,8 @@ public sealed partial class ClientViewModel : ObservableObject
             if (kept.Count == 0) return Strings.Client_KeptNone;
             var size = Format.Size(kept.Sum(k => k.SizeBytes));
             return kept.Count == 1
-                ? string.Format(Format.PtBr, Strings.Client_KeptOne, size)
-                : string.Format(Format.PtBr, Strings.Client_KeptMany, kept.Count, size);
+                ? string.Format(Format.Culture, Strings.Client_KeptOne, size)
+                : string.Format(Format.Culture, Strings.Client_KeptMany, kept.Count, size);
         }
     }
 
@@ -315,11 +321,17 @@ public sealed partial class ClientViewModel : ObservableObject
         FillArt = true;
     }
 
+    /// <summary>"Seguir sem arrumar": every choice of step 2 is undone (names, art, copies, strays to delete), then step 3 as with Continuar.</summary>
     [RelayCommand]
-    private void SkipFix()
+    private Task SkipFixAsync()
     {
         foreach (var row in NameFixes) row.Accept = false;
         FillArt = false;
+        _manualArt.Clear();
+        foreach (var row in ArtRows) row.Selection = null;
+        foreach (var row in DuplicateRows) row.ChosenKey = null;
+        foreach (var row in StrayRows) row.Delete = false;
+        return Step == ClientStep.Fix && NextCommand.CanExecute(null) ? NextAsync() : Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -443,9 +455,25 @@ public sealed partial class ClientViewModel : ObservableObject
         await ReadStickAsync(target);
     }
 
+    private bool _stickWritten;
+
+    /// <summary>Another tab wrote on the stick: the reading of step 1 is old (see <see cref="ShownAsync"/>).</summary>
+    public void StickWritten() => _stickWritten = true;
+
+    /// <summary>
+    /// The tab is on screen: on step 1, after another tab wrote on the stick, the stick is read again. Never on the
+    /// other steps (their choices would be lost; the other tabs cannot write then) nor while something else runs.
+    /// </summary>
+    public async Task ShownAsync()
+    {
+        if (!_stickWritten || Step != ClientStep.Read || IsBusy || IsRunning || IsLocked || _pending is not null || Target is not { } target) return;
+        await ReadStickAsync(target);
+    }
+
     /// <summary>Starts over on the stick: the screen is cleared and the stick (or none) is read again.</summary>
     private async Task ReadStickAsync(DriveTarget? target)
     {
+        _stickWritten = false;
         _reading?.Cancel();
         var version = ++_readVersion;
         Reset();
@@ -547,6 +575,7 @@ public sealed partial class ClientViewModel : ObservableObject
         _resultBackupFolder = null;
         IsBusy = false;
         OnPropertyChanged(nameof(FixCount));
+        OnPropertyChanged(nameof(FixFoundText));
         OnPropertyChanged(nameof(NothingToFixText));
         OnPropertyChanged(nameof(StepItems));
         OnPropertyChanged(nameof(KeptTotalText));
@@ -591,9 +620,10 @@ public sealed partial class ClientViewModel : ObservableObject
             : reading.Stick.Serial is null ? Strings.Client_NoSerial : null;
 
         Reading = reading;
-        Summary = string.Format(Format.PtBr, Strings.Client_Summary,
+        Summary = string.Format(Format.Culture, Strings.Client_Summary,
             target.Root.TrimEnd('\\', '/'), Format.Games(seen.Count), Format.Size(reading.UsedBytes));
         OnPropertyChanged(nameof(FixCount));
+        OnPropertyChanged(nameof(FixFoundText));
         OnPropertyChanged(nameof(NothingToFixText));
         OnPropertyChanged(nameof(StepItems));
         OnPropertyChanged(nameof(KeepSomeAvailable));
@@ -655,17 +685,18 @@ public sealed partial class ClientViewModel : ObservableObject
 
         DropPs2Library();
         var version = ++_libraryVersion;
-        LoadingText = string.Format(Format.PtBr, Strings.Client_LibraryLoading, 0, 0);
+        LoadingText = string.Format(Format.Culture, Strings.Client_LibraryLoading, 0, 0);
         try
         {
             var games = await _backend.LoadLibraryAsync(folder, new DirectProgress(p =>
             {
-                if (version == _libraryVersion) LoadingText = string.Format(Format.PtBr, Strings.Client_LibraryLoading, p.Done, p.Total);
+                if (version == _libraryVersion) LoadingText = string.Format(Format.Culture, Strings.Client_LibraryLoading, p.Done, p.Total);
             }), CancellationToken.None);
             if (version != _libraryVersion) return false;
             _library = games;
             _loadedFolder = folder;
             foreach (var game in games) AddRow(new LibraryRow(game));
+            _ = ShowCopyChecksAsync();   // never throws: a list that cannot be read only leaves the rows without the note
         }
         catch (OperationCanceledException)
         {
@@ -695,17 +726,18 @@ public sealed partial class ClientViewModel : ObservableObject
 
         DropPs1Library();
         var version = ++_ps1Version;
-        LoadingText = string.Format(Format.PtBr, Strings.Client_LibraryLoading, 0, 0);
+        LoadingText = string.Format(Format.Culture, Strings.Client_LibraryLoading, 0, 0);
         try
         {
             var games = await _backend.LoadPs1LibraryAsync(folder, new DirectProgress(p =>
             {
-                if (version == _ps1Version) LoadingText = string.Format(Format.PtBr, Strings.Client_LibraryLoading, p.Done, p.Total);
+                if (version == _ps1Version) LoadingText = string.Format(Format.Culture, Strings.Client_LibraryLoading, p.Done, p.Total);
             }), CancellationToken.None);
             if (version != _ps1Version) return false;
             _ps1Library = games;
             _loadedPs1Folder = folder;
             foreach (var game in games) AddRow(new LibraryRow(game));
+            _ = ShowCopyChecksAsync();   // never throws: a list that cannot be read only leaves the rows without the note
         }
         catch (OperationCanceledException)
         {
@@ -729,6 +761,65 @@ public sealed partial class ClientViewModel : ObservableObject
     private sealed class DirectProgress(Action<(int Done, int Total)> report) : IProgress<(int Done, int Total)>
     {
         public void Report((int Done, int Total) value) => report(value);
+    }
+
+    /// <summary>
+    /// Puts on each row what "Conferir as cópias" found (equal to a known copy, or different), with the lists kept now: PS2
+    /// rows by their ISO, PS1 rows by the data track of each disc. Reads only the kept files and the .cue files, off the screen
+    /// thread; nothing at all for a console without a list or without sums.
+    /// </summary>
+    public async Task ShowCopyChecksAsync()
+    {
+        var games = _library;
+        var ps1Games = _ps1Library;
+        if (games is null && ps1Games is null) return;
+        var version = _libraryVersion;
+        var ps1Folder = _loadedPs1Folder;
+        Dictionary<string, PS2Kit.Core.Redump.RedumpVerdict> verdicts;
+        try
+        {
+            verdicts = await Task.Run(() =>
+            {
+                var result = new Dictionary<string, PS2Kit.Core.Redump.RedumpVerdict>(StringComparer.OrdinalIgnoreCase);
+                if (games is not null)
+                {
+                    var sums = _backend.KnownLibraryCopies(games);
+                    if (sums.Count > 0 && Quiet(PS2Kit.Core.Redump.RomListKind.Ps2) is { } list)
+                        foreach (var s in sums) result[s.Path] = list.Find(s.Md5, s.ImageBytes).Verdict;
+                }
+                if (ps1Games is not null && Quiet(PS2Kit.Core.Redump.RomListKind.Ps1) is { } ps1List)
+                    foreach (var state in _backend.KnownPs1Copies(ps1Games))
+                        if (Ps1Verdict(ps1List, state) is { } v) result[state.Key] = v;
+                return result;
+            });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+        // Another library was read meanwhile.
+        if (version != _libraryVersion || !string.Equals(ps1Folder, _loadedPs1Folder, StringComparison.OrdinalIgnoreCase)) return;
+        foreach (var row in _rows.Values)
+        {
+            var key = row.Game?.Path ?? row.Ps1?.Key;
+            row.CopyVerdict = key is not null && verdicts.TryGetValue(key, out var v) ? v : null;
+        }
+    }
+
+    /// <summary>The kept list, or null when there is none or it no longer reads (the rows then simply show nothing).</summary>
+    private PS2Kit.Core.Redump.RedumpList? Quiet(PS2Kit.Core.Redump.RomListKind kind)
+    {
+        try { return _backend.LoadRomList(kind); }
+        catch (PS2Kit.Core.Redump.RedumpListException) { return null; }
+    }
+
+    /// <summary>Different when any disc differs; equal only when every disc that can be compared is known; otherwise nothing.</summary>
+    internal static PS2Kit.Core.Redump.RedumpVerdict? Ps1Verdict(PS2Kit.Core.Redump.RedumpList list, Ps1CopyState state)
+    {
+        if (state.Comparable == 0 || state.Sums.Count == 0) return null;
+        var answers = state.Sums.Select(s => list.FindExact(s.Md5).Verdict).ToList();
+        if (answers.Contains(PS2Kit.Core.Redump.RedumpVerdict.Different)) return PS2Kit.Core.Redump.RedumpVerdict.Different;
+        return state.Sums.Count == state.Comparable ? PS2Kit.Core.Redump.RedumpVerdict.Known : null;
     }
 
     private void AddRow(LibraryRow row)
@@ -806,7 +897,7 @@ public sealed partial class ClientViewModel : ObservableObject
     {
         0 => null,
         1 => Strings.Client_UnmarkedOne,
-        _ => string.Format(Format.PtBr, Strings.Client_UnmarkedMany, count),
+        _ => string.Format(Format.Culture, Strings.Client_UnmarkedMany, count),
     };
 
     private void OnLibraryRowChanged(object? sender, PropertyChangedEventArgs e)
@@ -837,10 +928,10 @@ public sealed partial class ClientViewModel : ObservableObject
         var space = plan.Space;
         var free = space.CapacityBytes - (Mode == ClientMode.KeepSome ? space.StayingBytes : 0);
         var label = string.IsNullOrWhiteSpace(reading.Stick.Label) ? reading.Stick.Root.TrimEnd('\\', '/') : reading.Stick.Label;
-        HeaderText = string.Format(Format.PtBr, Strings.Client_LibraryHeader, label, Format.Size(Math.Max(0, free)));
-        ChosenText = string.Format(Format.PtBr, Strings.Client_LibraryChosen, Format.Games(Chosen.Count), Format.Size(Chosen.Sum(r => r.SizeBytes)));
-        var over = string.Format(Format.PtBr, Strings.Client_LibraryTooMuch, Format.Size(-space.RemainingBytes));
-        RemainingText = space.Fits ? string.Format(Format.PtBr, Strings.Client_LibraryRemaining, Format.Size(space.RemainingBytes)) : over;
+        HeaderText = string.Format(Format.Culture, Strings.Client_LibraryHeader, label, Format.Size(Math.Max(0, free)));
+        ChosenText = string.Format(Format.Culture, Strings.Client_LibraryChosen, Format.Games(Chosen.Count), Format.Size(Chosen.Sum(r => r.SizeBytes)));
+        var over = string.Format(Format.Culture, Strings.Client_LibraryTooMuch, Format.Size(-space.RemainingBytes));
+        RemainingText = space.Fits ? string.Format(Format.Culture, Strings.Client_LibraryRemaining, Format.Size(space.RemainingBytes)) : over;
 
         // The bar: in "Manter alguns" the formatted stick; in "Somente adicionar" the whole stick, what is on it counted as used.
         var total = Mode == ClientMode.KeepSome ? space.CapacityBytes : reading.Stick.TotalBytes;
@@ -848,7 +939,7 @@ public sealed partial class ClientViewModel : ObservableObject
         SpaceFits = space.Fits;
         SpacePercent = total <= 0 ? 100 : Math.Clamp(used * 100.0 / total, 0, 100);
         SpaceText = space.Fits
-            ? string.Format(Format.PtBr, Strings.Client_SpaceUsed, Format.Size(Math.Max(0, used)), Format.Size(total), Format.Size(space.RemainingBytes))
+            ? string.Format(Format.Culture, Strings.Client_SpaceUsed, Format.Size(Math.Max(0, used)), Format.Size(total), Format.Size(space.RemainingBytes))
             : over;
         ChooseSummaryText = SummaryOf(plan);
         ChooseProblems = plan.Problems;
@@ -921,8 +1012,8 @@ public sealed partial class ClientViewModel : ObservableObject
         static string Part(int count, long bytes, string none, string one, string many) => count switch
         {
             0 => none,
-            1 => string.Format(Format.PtBr, one, Format.Games(1), Format.Size(bytes)),
-            _ => string.Format(Format.PtBr, many, Format.Games(count), Format.Size(bytes)),
+            1 => string.Format(Format.Culture, one, Format.Games(1), Format.Size(bytes)),
+            _ => string.Format(Format.Culture, many, Format.Games(count), Format.Size(bytes)),
         };
         return string.Join(" · ",
             Part(plan.Entering.Count + plan.EnteringPs1.Count, plan.Entering.Sum(g => g.SizeBytes) + plan.EnteringPs1.Sum(g => g.SizeBytes), Strings.Client_ChooseEnterNone, Strings.Client_ChooseEnterOne, Strings.Client_ChooseEnterMany),
@@ -999,7 +1090,7 @@ public sealed partial class ClientViewModel : ObservableObject
     private bool AsksFormatting => _pending is not null ? _pending.Plan.Formats : Step == ClientStep.Review && Mode == ClientMode.KeepSome;
 
     /// <summary>"Para liberar o botão, digite E:" for the disk shown; null when nothing is formatted or there is no disk.</summary>
-    public string? Instruction => AsksFormatting && StickDisk is { } d ? string.Format(Format.PtBr, Strings.Format_Instruction, d.ConfirmText) : null;
+    public string? Instruction => AsksFormatting && StickDisk is { } d ? string.Format(Format.Culture, Strings.Format_Instruction, d.ConfirmText) : null;
 
     /// <summary>Formatting is on the table (the confirmation block is on the screen).</summary>
     public bool FormatsNow => AsksFormatting;
@@ -1096,8 +1187,8 @@ public sealed partial class ClientViewModel : ObservableObject
         var (pending, unreadable) = await Task.Run(() => (_backend.PendingJob(), _backend.UnreadableJob()));
         UnreadableJobText = unreadable is null ? null
             : unreadable.BackupFolders.Count == 0
-                ? string.Format(Format.PtBr, Strings.Client_UnreadableJobNoBackup, unreadable.File, BackupWriter.ParentFolder)
-                : string.Format(Format.PtBr, Strings.Client_UnreadableJob, unreadable.File, string.Join(", ", unreadable.BackupFolders));
+                ? string.Format(Format.Culture, Strings.Client_UnreadableJobNoBackup, unreadable.File, BackupWriter.ParentFolder)
+                : string.Format(Format.Culture, Strings.Client_UnreadableJob, unreadable.File, string.Join(", ", unreadable.BackupFolders));
         return pending;
     }
 
@@ -1201,7 +1292,7 @@ public sealed partial class ClientViewModel : ObservableObject
         }
         BackupProblem = SelectedBackup is { } chosen ? chosen.WhyNot
             : BackupDrives.Any(d => d.WhyNot is null) ? Strings.Client_ChooseBackupDrive
-            : string.Format(Format.PtBr, Strings.Client_NoBackupDrive, Format.Size(plan.BackupBytes));
+            : string.Format(Format.Culture, Strings.Client_NoBackupDrive, Format.Size(plan.BackupBytes));
     }
 
     private bool CanStart() =>
@@ -1297,7 +1388,7 @@ public sealed partial class ClientViewModel : ObservableObject
             JobStage.AddingPs1 => Strings.Client_Stage_AddingPs1,
             _ => Strings.Client_Stage_Checking,
         };
-        return string.Format(Format.PtBr, Strings.Client_PendingJob, label, stage);
+        return string.Format(Format.Culture, Strings.Client_PendingJob, label, stage);
     }
 
     private async Task FindDiskForPendingAsync(DriveTarget target, int version)
@@ -1376,7 +1467,7 @@ public sealed partial class ClientViewModel : ObservableObject
     private async Task DiscardAsync()
     {
         if (!CanDiscard()) return;
-        if (!_dialogs.Confirm(string.Format(Format.PtBr, Strings.Client_DiscardQuestion, ClientJobRunner.DiscardText(_pending!)))) return;
+        if (!_dialogs.Confirm(string.Format(Format.Culture, Strings.Client_DiscardQuestion, ClientJobRunner.DiscardText(_pending!)))) return;
         _discarding = true;
         RefreshRun();
         try
@@ -1527,19 +1618,23 @@ public sealed partial class ClientViewModel : ObservableObject
 
     private void ShowResult(JobReport report)
     {
-        var lines = new List<string> { string.Format(Format.PtBr, Strings.Client_ResultGames, report.Games.Count) };
-        if (report.Ps1Added.Count > 0) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultPs1Added, string.Join(", ", report.Ps1Added)));
+        var lines = new List<string> { string.Format(Format.Culture, Strings.Client_ResultGames, report.Games.Count) };
+        if (report.Ps1Added.Count > 0) lines.Add(string.Format(Format.Culture, Strings.Client_ResultPs1Added, string.Join(", ", report.Ps1Added)));
         // A PS1 game in pieces gets its own advice: "Manter alguns" is not what fixes it.
         var ps1Fragmented = report.Fragmented.Where(IsPs1Fragmented).Select(f => f[..^ClientJobRunner.Ps1FragmentedSuffix.Length]).ToList();
         var ps2Fragmented = report.Fragmented.Where(f => !IsPs1Fragmented(f)).ToList();
-        if (ps2Fragmented.Count > 0) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultFragmented, string.Join(", ", ps2Fragmented)));
-        if (ps1Fragmented.Count > 0) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultPs1Fragmented, string.Join(", ", ps1Fragmented)));
+        if (ps2Fragmented.Count > 0) lines.Add(string.Format(Format.Culture, Strings.Client_ResultFragmented, string.Join(", ", ps2Fragmented)));
+        if (ps1Fragmented.Count > 0) lines.Add(string.Format(Format.Culture, Strings.Client_ResultPs1Fragmented, string.Join(", ", ps1Fragmented)));
         // A PS1 game without a cover gets its own line: the "Jogos" screen, where a cover is chosen, has no PS1 games.
         var ps1ArtMissing = report.ArtMissing.Where(report.Ps1Added.Contains).ToList();
         var ps2ArtMissing = report.ArtMissing.Where(t => !report.Ps1Added.Contains(t)).ToList();
-        if (ps2ArtMissing.Count > 0) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultArtMissing, string.Join(", ", ps2ArtMissing)));
-        if (ps1ArtMissing.Count > 0) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultPs1ArtMissing, string.Join(", ", ps1ArtMissing)));
-        if (report.BackupFolder is { } folder) lines.Add(string.Format(Format.PtBr, Strings.Client_ResultBackup, folder));
+        if (ps2ArtMissing.Count > 0) lines.Add(string.Format(Format.Culture, Strings.Client_ResultArtMissing, string.Join(", ", ps2ArtMissing)));
+        if (ps1ArtMissing.Count > 0) lines.Add(string.Format(Format.Culture, Strings.Client_ResultPs1ArtMissing, string.Join(", ", ps1ArtMissing)));
+        if (report.ArtBorrowed.Count > 0)
+            lines.Add(string.Format(Format.Culture, Strings.Client_ResultArtBorrowed, string.Join("; ", report.ArtBorrowed.Select(b => $"{b.Title} ({b.From})"))));
+        if (report.ArtMadeFor.Count > 0)
+            lines.Add(string.Format(Format.Culture, Strings.Client_ResultArtMadeFor, string.Join("; ", report.ArtMadeFor.Select(b => $"{b.Title} ({b.From})"))));
+        if (report.BackupFolder is { } folder) lines.Add(string.Format(Format.Culture, Strings.Client_ResultBackup, folder));
         ResultLines = lines;
         Failures = report.Failures;
         Ps1HelpLines = report.Ps1Added.Count == 0 ? []
@@ -1606,12 +1701,12 @@ public sealed partial class ClientViewModel : ObservableObject
             var ids = picked.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
             var chosen = entries.Where(e => ids.Contains(e.Id)).ToList();
             if (chosen.Count == 0) return;
-            var question = string.Format(Format.PtBr, Strings.Client_CleanupConfirm, Format.Backups(chosen.Count), Format.Size(chosen.Sum(e => e.SizeBytes)));
+            var question = string.Format(Format.Culture, Strings.Client_CleanupConfirm, Format.Backups(chosen.Count), Format.Size(chosen.Sum(e => e.SizeBytes)));
             if (!_dialogs.Confirm(question)) return;
             var result = await Task.Run(() => _backend.DeleteBackups(chosen));
-            var text = string.Format(Format.PtBr, Strings.Client_CleanupDone, Format.Backups(result.Deleted), Format.Size(result.FreedBytes));
+            var text = string.Format(Format.Culture, Strings.Client_CleanupDone, Format.Backups(result.Deleted), Format.Size(result.FreedBytes));
             if (result.NotDeleted.Count > 0)
-                text += " " + string.Format(Format.PtBr, Strings.Client_CleanupNotDeleted, string.Join(" ", result.NotDeleted.Select(f => $"{f.Name}: {f.Message}")));
+                text += " " + string.Format(Format.Culture, Strings.Client_CleanupNotDeleted, string.Join(" ", result.NotDeleted.Select(f => $"{f.Name}: {f.Message}")));
             CleanupText = text;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -1648,7 +1743,7 @@ public sealed partial class ClientViewModel : ObservableObject
     /// <param name="skipTitles">Library paths whose name-clash title is left out (the plan then uses their plain title).</param>
     private ClientChoices BuildChoices(IReadOnlySet<string>? skipTitles)
     {
-        var reading = Reading ?? throw new InvalidOperationException("O pendrive ainda não foi lido.");
+        var reading = Reading ?? throw new InvalidOperationException(Strings.Client_NotRead);
         var mode = Mode ?? ClientMode.AddOnly;
         var keep = mode == ClientMode.KeepSome;
 

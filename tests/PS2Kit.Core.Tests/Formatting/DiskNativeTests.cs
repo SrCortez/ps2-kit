@@ -390,4 +390,147 @@ public class DiskNativeTests
         Assert.NotNull(DiskNative.StorageError(null, null));
         Assert.NotNull(DiskNative.StorageError(4096, null));
     }
+
+    // ---- GPT of one partition (stage 11)
+
+    private const long MiB = 1_048_576;
+    private const long TiB = 1_099_511_627_776;
+    private static readonly Guid DiskId = new("0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0");
+    private static readonly Guid PartId = new("11223344-5566-7788-99AA-BBCCDDEEFF00");
+    private static readonly Guid Msr = new("E3C9E316-0B5C-4DB8-817D-F92DF00215AE");
+    private static readonly Guid Efi = new("C12A7328-F81F-11D2-BA4B-00A0C93EC93B");
+
+    private static FormatPlan HddPlan(long size) =>
+        FormatPlan.Create(Usb() with { SizeBytes = size }, FormatProfile.Of(ProfileId.Ps2HddExFat));
+
+    [Fact]
+    public void Basic_data_is_the_documented_guid() =>
+        Assert.Equal(new Guid("EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"), DiskNative.BasicData);
+
+    [Fact]
+    public void Create_gpt_has_the_exact_bytes()
+    {
+        var b = DiskNative.BuildCreateGpt(DiskId);
+        Assert.Equal(24, b.Length);
+        Assert.Equal(1, BitConverter.ToInt32(b, 0));
+        Assert.Equal(DiskId, new Guid(b.AsSpan(4, 16)));
+        Assert.Equal(128, BitConverter.ToInt32(b, 20));
+        Assert.Equal(DiskId.ToByteArray(), b[4..20]);
+    }
+
+    [Fact]
+    public void Gpt_id_is_the_same_text_as_the_parsed_table()
+    {
+        Assert.Equal("GPT:{0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0}", DiskNative.GptId(DiskId));
+        var plan = HddPlan(3 * TiB);
+        Assert.Equal(DiskNative.GptId(DiskId), DiskNative.ParseTable(DiskNative.BuildGptLayout(DiskId, PartId, plan, 3 * TiB, 512)).LayoutId);
+    }
+
+    [Fact]
+    public void Gpt_layout_has_one_basic_data_partition_at_1_mib()
+    {
+        var plan = HddPlan(3 * TiB);
+        var b = DiskNative.BuildGptLayout(DiskId, PartId, plan, 3 * TiB, 512);
+        Assert.Equal(48 + 144, b.Length);
+        Assert.Equal(1, BitConverter.ToInt32(b, 0));                 // GPT
+        Assert.Equal(1, BitConverter.ToInt32(b, 4));                 // one partition
+        Assert.Equal(DiskId, new Guid(b.AsSpan(8, 16)));
+        Assert.Equal(34 * 512, BitConverter.ToInt64(b, 24));         // first usable byte
+        Assert.Equal(3 * TiB - 34 * 512 - 33 * 512, BitConverter.ToInt64(b, 32));
+        Assert.Equal(128, BitConverter.ToInt32(b, 40));
+        var e = b.AsSpan(48);
+        Assert.Equal(1, BitConverter.ToInt32(e[..4]));
+        Assert.Equal(MiB, BitConverter.ToInt64(e[8..16]));
+        Assert.Equal(plan.PartitionBytes, BitConverter.ToInt64(e[16..24]));
+        Assert.Equal(1, BitConverter.ToInt32(e[24..28]));
+        Assert.Equal(1, e[28]);                                      // RewritePartition
+        Assert.Equal(0, e[29]);                                      // not a service partition
+        Assert.Equal(DiskNative.BasicData, new Guid(e[32..48]));
+        Assert.Equal(PartId, new Guid(e[48..64]));
+    }
+
+    [Fact]
+    public void Gpt_layout_has_no_attributes_and_no_msr()
+    {
+        var b = DiskNative.BuildGptLayout(DiskId, PartId, HddPlan(3 * TiB), 3 * TiB, 512);
+        var e = b.AsSpan(48);
+        Assert.Equal(0L, BitConverter.ToInt64(e[64..72]));           // not hidden, not read-only, not required
+        Assert.Equal(-1, e[72..144].IndexOfAnyExcept((byte)0));      // empty name
+        Assert.Equal(1, BitConverter.ToInt32(b, 4));                 // nothing else: no MSR, no EFI
+        Assert.DoesNotContain(Msr, new[] { new Guid(e[32..48]) });
+        Assert.DoesNotContain(Efi, new[] { new Guid(e[32..48]) });
+    }
+
+    [Theory]
+    [InlineData(2_199_023_255_552 + 2 * 1_048_576)]
+    [InlineData(2_199_023_255_552 + 1_048_576)]
+    [InlineData(3 * 1_099_511_627_776)]
+    [InlineData(3 * 1_099_511_627_776 + 4096 + 512)]
+    [InlineData(16 * 1_099_511_627_776)]
+    public void Gpt_usable_area_holds_the_partition_of_the_plan(long size)
+    {
+        var plan = HddPlan(size);
+        var b = DiskNative.BuildGptLayout(DiskId, PartId, plan, size, 512);
+        var first = BitConverter.ToInt64(b, 24);
+        var usable = BitConverter.ToInt64(b, 32);
+        Assert.True(plan.OffsetBytes >= first);
+        Assert.True(plan.OffsetBytes + plan.PartitionBytes <= first + usable);
+        Assert.True(first + usable <= size - 33 * 512);
+    }
+
+    [Fact]
+    public void Gpt_layout_refuses_what_does_not_fit_before_writing_anything()
+    {
+        var plan = HddPlan(3 * TiB);
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(DiskId, PartId, plan, 2 * TiB, 512));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(DiskId, PartId, plan, 3 * TiB, 4096));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(DiskId, PartId, plan with { OffsetBytes = 512 }, 3 * TiB, 512));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(Guid.Empty, PartId, plan, 3 * TiB, 512));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(DiskId, Guid.Empty, plan, 3 * TiB, 512));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildGptLayout(DiskId, DiskId, plan, 3 * TiB, 512));
+        Assert.Throws<ArgumentException>(() => DiskNative.BuildCreateGpt(Guid.Empty));
+    }
+
+    [Fact]
+    public void Parse_reads_back_what_was_built_for_gpt()
+    {
+        var plan = HddPlan(3 * TiB);
+        var t = DiskNative.ParseTable(DiskNative.BuildGptLayout(DiskId, PartId, plan, 3 * TiB, 512));
+        Assert.False(t.IsMbr);
+        Assert.Equal(DiskNative.GptId(DiskId), t.LayoutId);
+        Assert.Equal([new PartitionEntry(1, MiB, plan.PartitionBytes, 0, false, DiskNative.BasicData)], t.Partitions);
+    }
+
+    [Fact]
+    public void Parse_of_mbr_has_no_gpt_type()
+    {
+        var t = DiskNative.ParseTable(DiskNative.BuildMbrLayout(0xA1B2C3D4, Plan, 512));
+        Assert.All(t.Partitions, p => Assert.Null(p.GptType));
+    }
+
+    /// <summary>Pinned before stage 11 changed this file: the three old goals write the same table bytes as before.</summary>
+    [Fact]
+    public void Mbr_bytes_did_not_change()
+    {
+        var hashes = new List<string>
+        {
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(DiskNative.BuildCreateMbr(0xA1B2C3D4))),
+        };
+        foreach (var id in (ProfileId[])[ProfileId.Ps2ExFat, ProfileId.Ps2Fat32, ProfileId.Ps3Fat32])
+            foreach (var sector in (int[])[512, 4096])
+            {
+                var plan = FormatPlan.Create(Usb() with { SizeBytes = 8L << 30, LogicalSectorSize = sector }, FormatProfile.Of(id));
+                hashes.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(DiskNative.BuildMbrLayout(0xA1B2C3D4, plan, sector))));
+            }
+        Assert.Equal(
+            "073BE7E07F9116F8EE64904BC624B441451C2B1D10E1E487834DBB264465364C " +
+            "1217C74FE9BEA368D2EE1EF4404557EF93B51BB7631C56F4D98DD3A544AE016D " +
+            "A164F75EF1C2D01C79AC2AEE7FC426E01FA5434F0C175DC37D75FC9FC01AC74C " +
+            "5BCA6835FCD42500BE209F0F0A20CF11AE4F8819731196069B521EFF4D8CD5D9 " +
+            "24BD79A1D12C2FB89F80DF9B4CF2521DE6FF1F9FF5C8BDC1B626267046EFD257 " +
+            "5BCA6835FCD42500BE209F0F0A20CF11AE4F8819731196069B521EFF4D8CD5D9 " +
+            "24BD79A1D12C2FB89F80DF9B4CF2521DE6FF1F9FF5C8BDC1B626267046EFD257",
+            string.Join(" ", hashes));
+    }
 }
+

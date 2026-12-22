@@ -1,4 +1,4 @@
-using PS2Kit.Core.Settings;
+﻿using PS2Kit.Core.Settings;
 
 namespace PS2Kit.Core.Tests.Settings;
 
@@ -16,6 +16,46 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal("X:\\Acervo", new SettingsStore(file).Load().LibraryFolder);
         Assert.False(File.Exists(file + ".tmp"));
+    }
+
+    [Fact]
+    public void Network_library_survives_a_new_store_and_any_other_change()
+    {
+        var file = Path.Combine(_tmp, "configuracoes.json");
+        var folder = new PS2Kit.Core.Sharing.NetworkFolder(@"D:\PS2Rede", @"\\?\Volume{1}\");
+        new SettingsStore(file).Save(new AppSettings("X:\\Acervo") { NetworkFolder = folder });
+        var store = new SettingsStore(file);
+        store.Save(store.Load() with { Ps1Folder = "Y:\\PS1" });
+
+        Assert.Equal(folder, new SettingsStore(file).Load().NetworkFolder);
+    }
+
+    [Fact]
+    public void Old_settings_file_has_no_network_library()
+    {
+        var file = Path.Combine(_tmp, "configuracoes.json");
+        File.WriteAllText(file, "{\"LibraryFolder\":\"X:\\\\Acervo\"}");
+        Assert.Null(new SettingsStore(file).Load().NetworkFolder);
+    }
+
+    [Fact]
+    public void Old_settings_file_without_the_language_still_loads()
+    {
+        var file = Path.Combine(_tmp, "configuracoes.json");
+        File.WriteAllText(file, "{\"LibraryFolder\":\"X:\\\\Acervo\",\"NewestApps\":true}");
+        var loaded = new SettingsStore(file).Load();
+        Assert.Null(loaded.Language);
+        Assert.Equal(("X:\\Acervo", true), (loaded.LibraryFolder, loaded.NewestApps));
+    }
+
+    [Fact]
+    public void Language_survives_a_new_store_and_any_other_change()
+    {
+        var file = Path.Combine(_tmp, "configuracoes.json");
+        new SettingsStore(file).Save(new AppSettings("X:\\Acervo") { Language = "en" });
+        var store = new SettingsStore(file);
+        store.Save(store.Load() with { Ps1Folder = "Y:\\PS1" });
+        Assert.Equal("en", new SettingsStore(file).Load().Language);
     }
 
     [Fact]

@@ -153,7 +153,7 @@ public sealed class ClientStepsTests
         var vm = await Open(Reading([ff], Exam(names: [Fix(ff, "Final Fantasy X")], art: [Gap(ff)])));
         vm.FixAllCommand.Execute(null);
 
-        vm.SkipFixCommand.Execute(null);
+        await vm.SkipFixCommand.ExecuteAsync(null);
 
         var choices = vm.BuildChoices();
         Assert.Empty(choices.Titles);
@@ -161,6 +161,40 @@ public sealed class ClientStepsTests
         Assert.Empty(choices.DeletedStrays);
         Assert.Empty(choices.DuplicateKeep);
         Assert.All(vm.NameFixes, f => Assert.False(f.Accept));
+    }
+
+    [Fact]
+    public async Task Skip_fix_undoes_every_choice_of_step_two_and_goes_to_step_three()
+    {
+        var a = Iso("SLUS_203.12", "FFX", file: "SLUS_203.12.FFX.iso");
+        var b = Iso("SLUS_203.12", "FFX", file: "SLUS_203.12.FFX (2).iso");
+        var group = new DuplicateGroup(new GameCode("SLUS_203.12"), [a, b], true);
+        var strays = new[] { new StrayEntry("lixo.txt", 10, false, "Arquivo que não é de jogo nem do OPL.") };
+        _art.WithSingle(ArtType.COV);
+        var vm = await Open(Reading([a, b], Exam(names: [Fix(a, "Final Fantasy X")], art: [Gap(a)], duplicates: [group], strays: strays)));
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(ClientStep.Fix, vm.Step);
+        vm.FixAllCommand.Execute(null);
+        vm.DuplicateRows[0].ChosenKey = StickExam.KeyOf(b);
+        vm.StrayRows[0].Delete = true;
+        vm.OpenArtCommand.Execute(vm.ArtRows[0]);
+        var picker = Assert.Single(_dialogs.OpenedPickers);
+        await picker.LoadAsync();
+        await picker.SaveCommand.ExecuteAsync(null);
+        Assert.NotEmpty(vm.BuildChoices().ManualArt);
+
+        await vm.SkipFixCommand.ExecuteAsync(null);
+
+        Assert.Equal(ClientStep.Choose, vm.Step);
+        var choices = vm.BuildChoices();
+        Assert.Empty(choices.Titles);
+        Assert.False(choices.FillArt);
+        Assert.Empty(choices.ManualArt);
+        Assert.Empty(choices.DuplicateKeep);
+        Assert.Empty(choices.DeletedStrays);
+        Assert.False(vm.StrayRows[0].Delete);
+        Assert.False(vm.ArtRows[0].HasSelection);
+        Assert.Empty(ClientPlanner.Build(choices).DeletedStrays);   // no stray is deleted by the job
     }
 
     [Fact]
@@ -355,6 +389,17 @@ public sealed class ClientStepsTests
         Assert.True(vm.StrayRows[0].Keep);
         Assert.False(vm.StrayRows[0].Delete);
         Assert.False(vm.StrayRows[1].Keep);
+    }
+
+    [Fact]
+    public async Task Keep_some_starts_with_the_kit_folder_marked()
+    {
+        var kit = new StrayEntry("PS2KIT", 100, true, "Cópias de segurança feitas pelo PS2 Kit.") { KeepByDefault = true };
+        var vm = await Open(ThreeGames(Exam(strays: [kit])));
+        vm.Mode = ClientMode.KeepSome;
+
+        Assert.True(vm.StrayRows[0].Keep);
+        Assert.Equal(["PS2KIT"], vm.BuildChoices().KeptStrays);
     }
 
     [Fact]

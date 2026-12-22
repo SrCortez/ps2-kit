@@ -14,6 +14,9 @@ public sealed record LibraryRenameReport(IReadOnlyList<LibraryMove> Moved, IRead
 /// </summary>
 public sealed class LibraryRenamer(string recordFile)
 {
+    /// <summary>The folders of a games folder that are left alone (the network library left inside it by an old settings file).</summary>
+    public Func<string, IReadOnlyList<string>> Skip { get; init; } = _ => [];
+
     private const int FormatVersion = 1;
     private const string TempSuffix = ".ps2kit-tmp.iso";
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -43,8 +46,7 @@ public sealed class LibraryRenamer(string recordFile)
             if (!IsValidMove(move, libraryFolder))
             {
                 failures.Add(IsPath(move.From) && IsPath(move.To)
-                    ? $"{rename.FromName}: não troquei o nome porque a troca sairia da pasta do acervo ou não é de um arquivo .iso. " +
-                      "Atualize a lista e tente de novo."
+                    ? TextFormat.With(Texts.LibraryRenamer_Apply, rename.FromName)
                     : FailureLine(rename.FromName, new ArgumentException()));
                 continue;
             }
@@ -58,10 +60,8 @@ public sealed class LibraryRenamer(string recordFile)
                 if (!Write(before))
                 {
                     failures.Add(moved.Count == 0
-                        ? "Não consegui gravar o registro que permite desfazer, na pasta de dados do programa. " +
-                          "Confira se o disco do programa tem espaço livre e tente de novo."
-                        : $"{rename.FromName}: não troquei o nome porque não consegui anotar para desfazer. " +
-                          "Os jogos seguintes também não foram renomeados. Confira se o disco do programa tem espaço livre.");
+                        ? Texts.LibraryRenamer_Apply2
+                        : TextFormat.With(Texts.LibraryRenamer_Apply3, rename.FromName));
                     break;
                 }
                 wrote = true;
@@ -88,7 +88,7 @@ public sealed class LibraryRenamer(string recordFile)
         }
         else if (!Write(saved))
         {
-            failures.Add("Não consegui atualizar o registro de desfazer. Confira se o disco do programa tem espaço livre.");
+            failures.Add(Texts.LibraryRenamer_Apply4);
         }
         return new LibraryRenameReport(moved, failures);
     }
@@ -133,7 +133,7 @@ public sealed class LibraryRenamer(string recordFile)
             var sameFile = string.Equals(move.From, move.To, StringComparison.OrdinalIgnoreCase);
             if (!File.Exists(move.To) || (!sameFile && File.Exists(move.From)))
             {
-                failures.Add($"{name}: não voltei o nome porque o arquivo mudou depois da organização.");
+                failures.Add(TextFormat.With(Texts.LibraryRenamer_Undo, name));
                 kept.Add(move);
                 continue;
             }
@@ -151,7 +151,7 @@ public sealed class LibraryRenamer(string recordFile)
 
         kept.Reverse();
         if (!(kept.Count == 0 && keptPending is null ? Delete() : Write(saved with { Moves = kept, Pending = keptPending })))
-            failures.Add("Não consegui atualizar o registro de desfazer. Confira se o disco do programa tem espaço livre.");
+            failures.Add(Texts.LibraryRenamer_Undo2);
         return new LibraryRenameReport(moved, failures);
     }
 
@@ -232,13 +232,13 @@ public sealed class LibraryRenamer(string recordFile)
     private static string FailureLine(string name, Exception e) => e switch
     {
         FileNotFoundException or DirectoryNotFoundException =>
-            $"{name}: o arquivo sumiu da pasta. Atualize a lista e tente de novo.",
+            TextFormat.With(Texts.LibraryRenamer_FailureLine, name),
         UnauthorizedAccessException =>
-            $"{name}: o Windows não deixou trocar o nome. Confira se o arquivo não é só de leitura.",
-        StrandedException s => $"{name}: ficou com o nome {s.TempName}. Troque o nome de volta no Explorer.",
+            TextFormat.With(Texts.LibraryRenamer_FailureLine2, name),
+        StrandedException s => TextFormat.With(Texts.LibraryRenamer_FailureLine3, name, s.TempName),
         NotSupportedException or ArgumentException =>
-            $"{name}: o Windows não aceitou este nome. Troque o nome à mão no Explorer.",
-        _ => $"{name}: o arquivo está aberto em outro programa ou o nome novo já existe. Feche o programa e tente de novo.",
+            TextFormat.With(Texts.LibraryRenamer_FailureLine4, name),
+        _ => TextFormat.With(Texts.LibraryRenamer_FailureLine5, name),
     };
 
     private Saved? Read(string libraryFolder)
@@ -264,7 +264,7 @@ public sealed class LibraryRenamer(string recordFile)
     }
 
     /// <summary>A move is only trusted when both ends are ISOs in one folder inside the library.</summary>
-    private static bool IsValidMove(LibraryMove? m, string libraryFolder)
+    private bool IsValidMove(LibraryMove? m, string libraryFolder)
     {
         if (m is null || string.IsNullOrEmpty(m.From) || string.IsNullOrEmpty(m.To)) return false;
         try
@@ -275,7 +275,7 @@ public sealed class LibraryRenamer(string recordFile)
             var to = Path.GetFullPath(m.To);
             var dir = Path.GetDirectoryName(from);
             if (dir is null || !string.Equals(dir, Path.GetDirectoryName(to), StringComparison.OrdinalIgnoreCase)) return false;
-            return LibraryPaths.IsInside(libraryFolder, dir);
+            return LibraryPaths.IsInside(libraryFolder, dir) && !Sharing.SkippedFolders.Covers(Skip(libraryFolder), dir);
         }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {

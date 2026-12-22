@@ -41,10 +41,11 @@ internal sealed class FakeArtConverter : IArtConverter
     public List<(string Source, ArtType Type)> Calls { get; } = [];
     public HashSet<string> Bad { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Convert(string sourcePath, ArtType type, string targetPath)
+    public ArtConversion Convert(string sourcePath, ArtType type, string targetPath)
     {
         Calls.Add((sourcePath, type));
         if (Bad.Contains(Path.GetFileName(sourcePath))) throw new ArtConvertException("ruim");
         File.WriteAllBytes(targetPath, Output);
+        return new ArtConversion(140, 200, ArtFit.Resized);
     }
 }

@@ -111,10 +111,10 @@ public sealed record ProtectedPaths(IReadOnlyList<string> Roots)
             var volume = string.IsNullOrWhiteSpace(folder) ? null : volumeOf(folder);
             Add(VolumePath.RootOf(folder));
             Add(volume);
-            if (volume is null) unresolved ??= string.IsNullOrWhiteSpace(folder) ? "pasta do Windows ou do PS2 Kit" : folder;
+            if (volume is null) unresolved ??= string.IsNullOrWhiteSpace(folder) ? Texts.ProtectedPaths_Build : folder;
         }
 
-        if (pageFiles is null) unresolved ??= "arquivo de paginação do Windows";
+        if (pageFiles is null) unresolved ??= Texts.ProtectedPaths_Build2;
         foreach (var entry in pageFiles ?? [])
         {
             // "?:\pagefile.sys" = Windows picks the drive; the file it picked comes in its own entry.

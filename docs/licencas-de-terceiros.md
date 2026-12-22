@@ -16,7 +16,7 @@ Copiado por comando em 02/12/2026, nunca escrito de memória. **Ao mudar a vers�
 | WPF / Windows Desktop | 10.0.15 | pacote `microsoft.windowsdesktop.app.runtime.win-x64`: `LICENSE`; avisos de terceiros do SDK 10.0.404 (`Microsoft.NET.Sdk.WindowsDesktop`) |
 | System.Management e System.CodeDom | 10.0.15 | só a ficha do pacote (`.nuspec`): MIT, © Microsoft Corporation. Os avisos de terceiros deles são o mesmo arquivo do runtime |
 | Termos da biblioteca .NET | - | `LICENSE.txt` da instalação do .NET |
-| SharpCompress (abre os `.7z` dos apps) | 0.50.12 | `LICENSE` do repositório github.com/adamhathcock/sharpcompress (conferido em 05/12/2026): MIT, "Copyright (c) 2014  Adam Hathcock". O pacote NuGet não traz arquivo de licença (a ficha `.nuspec` diz MIT e 2025) |
+| SharpCompress (abre os `.7z` dos apps e dos jogos) | 0.50.12 | `LICENSE` do repositório github.com/adamhathcock/sharpcompress (conferido em 05/12/2026): MIT, "Copyright (c) 2014  Adam Hathcock". O pacote NuGet não traz arquivo de licença (a ficha `.nuspec` diz MIT e 2025) |
 
 **Não achado nesta máquina** (conferir antes de distribuir para outras pessoas):
 
@@ -31,6 +31,22 @@ Baixados na hora, um arquivo por clique, da coleção <https://github.com/PS2-Wi
 `src/PS2Kit.Core/GameConfig/cheat-sources.json`). A coleção **não tem licença declarada**; quem responde por ela autorizou o uso
 em 14/12/2026, na issue #91. Condições que prometemos e que o código cumpre: um arquivo por vez, só a pedido; link para a
 coleção; comentários dos autores mantidos no arquivo gravado; nada embutido nem republicado. `Enabled: false` desliga a função.
+
+## Apps do PS2 (aba Apps)
+
+Baixados na hora, da fonte de cada um, e conferidos por tamanho e SHA-256 antes de ir para o pendrive. **Nenhum vai
+dentro do programa nem do repositório**: só endereço, nome, tamanho e soma, em `src/PS2Kit.Core/Apps/apps-sources.json`.
+Detalhes em [apps.md](apps.md); cartões da Etapa 8 em [cartoes-etapa-08.md](cartoes-etapa-08.md).
+
+| App | Projeto | Licença | De onde é baixado |
+|---|---|---|---|
+| Open PS2 Loader e idioma pt-BR | github.com/ps2homebrew/Open-PS2-Loader | AFL-3.0 | release `latest` do próprio projeto |
+| wLaunchELF | github.com/ps2homebrew/wLaunchELF | sem licença declarada | release `latest` do próprio projeto |
+| wLaunchELF ISR | github.com/israpps/wLaunchELF_ISR | sem licença declarada | release `latest` do próprio projeto (`BOOT-EXFAT.ELF`) |
+| NHDDL | github.com/pcm720/nhddl | AFL-3.0 | release `v1.2.2` do próprio projeto |
+| Neutrino | github.com/ps2max32/neutrino | AFL-3.0 | release `v1.2.2` **da NHDDL** (o par que o autor da NHDDL recomenda); o crédito vai ao projeto do Neutrino |
+| Cheat Device | github.com/root670/CheatDevicePS2 | GPL-3.0 | release `v1.7.5` do próprio projeto |
+| Snes9x (Super Nintendo), port para PS2 de MrSlopster | github.com/MrSlopster/snes9x-ps2 | licença própria do Snes9x, **uso não comercial** (não é GPL) | release `ps2-r9`, arquivo `snes9x-ps2-r9.elf` (5.108.656 bytes, SHA-256 fixo); **seção escondida até o teste no PS2** (Etapa 14) |
 
 ## Arquivos do POPStarter (jogos de PS1)
 
@@ -53,6 +69,10 @@ soma não bate, o arquivo é jogado fora e nada é gravado no pendrive.
   público do memory card de PS1.
 - As artes de PS1 vêm da mesma base das artes de PS2 (`Luden02/psx-ps2-opl-art-database`), na pasta `PS1/` em vez de `PS2/`.
   Também são baixadas na hora e nunca embutidas. Não há capa de reserva de PS1 (a base `xlenore` é só de PS2).
+- As capas de jogos de outros consoles (mod de PS2 que é jogo de outro console, apontado na nossa lista, e jogos da seção
+  Super Nintendo) vêm da base `libretro-thumbnails` (<https://github.com/libretro-thumbnails>, um repositório por console;
+  licença não conferida). Uma capa por vez, baixada na hora para o cache de quem usa; nenhuma entra no programa nem no
+  repositório.
 
 ## FatFs (ChaN)
 

@@ -117,15 +117,15 @@ public sealed partial class CheatEditorViewModel
         if (named.Count == 0) yield return Strings.Wide_WillAddMasterOnly;
         else
         {
-            var line = string.Format(Format.PtBr, Strings.Wide_WillAdd, string.Join("; ", named.Select(Describe)));
+            var line = string.Format(Format.Culture, Strings.Wide_WillAdd, string.Join("; ", named.Select(Describe)));
             yield return bringsMaster ? line + " " + Strings.Wide_WillAddMasterToo
-                : plan.HookIn is { } holder ? line + " " + string.Format(Format.PtBr, Strings.Wide_HookIn, holder)
+                : plan.HookIn is { } holder ? line + " " + string.Format(Format.Culture, Strings.Wide_HookIn, holder)
                 : plan.KeepsOwnMaster ? line + " " + Strings.Wide_KeepsMaster : line;
         }
         if (Items.Count > 0) yield return Strings.Wide_ListStays;
 
         if (answer.OldCopyFrom is { } day)
-            yield return string.Format(Format.PtBr, Strings.Wide_OldCopy, day.ToLocalTime().ToString("dd/MM/yyyy", Format.PtBr));
+            yield return string.Format(Format.Culture, Strings.Wide_OldCopy, day.ToLocalTime().ToString("dd/MM/yyyy", Format.Culture));
         yield return answer.Match switch
         {
             DiscMatch.Same => Strings.Wide_SameDisc,
@@ -134,13 +134,13 @@ public sealed partial class CheatEditorViewModel
         };
         if (answer.HookMissing && bringsMaster) yield return Strings.Wide_HookMissing;
         yield return Strings.Wide_Risk;
-        if (cheat.LeftOut.Count > 0) yield return string.Format(Format.PtBr, Strings.Wide_LeftOut, string.Join(", ", cheat.LeftOut));
+        if (cheat.LeftOut.Count > 0) yield return string.Format(Format.Culture, Strings.Wide_LeftOut, string.Join(", ", cheat.LeftOut));
         if (_cheatsStartAlone) yield return Strings.Wide_StartsAlone;
-        if (cheat.Authors.Count > 0) yield return string.Format(Format.PtBr, Strings.Wide_Authors, string.Join("; ", cheat.Authors));
-        yield return string.Format(Format.PtBr, Strings.Wide_Source, _wideSource);
+        if (cheat.Authors.Count > 0) yield return string.Format(Format.Culture, Strings.Wide_Authors, string.Join("; ", cheat.Authors));
+        yield return string.Format(Format.Culture, Strings.Wide_Source, _wideSource);
     }
 
     private static string Describe(Cheat c) => c.Codes.Count == 1
-        ? string.Format(Format.PtBr, Strings.Wide_ItemOne, c.Name)
-        : string.Format(Format.PtBr, Strings.Wide_ItemMany, c.Name, c.Codes.Count);
+        ? string.Format(Format.Culture, Strings.Wide_ItemOne, c.Name)
+        : string.Format(Format.Culture, Strings.Wide_ItemMany, c.Name, c.Codes.Count);
 }

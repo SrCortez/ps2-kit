@@ -13,7 +13,7 @@ public sealed record VmcRow(string Name, string Label, bool Selectable, bool Fra
 {
     public static VmcRow From(VmcEntry e)
     {
-        var size = string.Format(Format.PtBr, Strings.Config_VmcSizeMb, e.SizeMb);
+        var size = string.Format(Format.Culture, Strings.Config_VmcSizeMb, e.SizeMb);
         if (!e.Valid) return new VmcRow(e.Name, $"{e.Name} – {Strings.Config_VmcInvalid}", false);
         if (e.Fragmented) return new VmcRow(e.Name, $"{e.Name} – {size} {Strings.Config_VmcFragmentedLabel}", false, true);
         return new VmcRow(e.Name, $"{e.Name} – {size}", true);
@@ -47,7 +47,7 @@ public sealed partial class GameConfigViewModel : ObservableObject
     {
         _createVmc = createVmc;
         _code = code.Value;
-        WindowTitle = string.Format(Format.PtBr, Strings.Config_Title, title, code.Value);
+        WindowTitle = string.Format(Format.Culture, Strings.Config_Title, title, code.Value);
         CanRemove = data.Exists;
         ExFatNote = isExFat ? VmcStore.ExFatText : null;
         CheatCount = data.CheatCount;
@@ -221,14 +221,14 @@ public sealed partial class GameConfigViewModel : ObservableObject
     /// <summary>X as typed in its box. A whole number from -100 to 100 goes to <see cref="GsmX"/>; anything else is said in <see cref="GsmOffsetError"/>.</summary>
     public string GsmXText
     {
-        get => _gsmXText ?? GsmX.ToString(Format.PtBr);
+        get => _gsmXText ?? GsmX.ToString(Format.Culture);
         set => SetOffsetText(ref _gsmXText, value, v => GsmX = v, nameof(GsmXText));
     }
 
     /// <summary>The same for Y.</summary>
     public string GsmYText
     {
-        get => _gsmYText ?? GsmY.ToString(Format.PtBr);
+        get => _gsmYText ?? GsmY.ToString(Format.Culture);
         set => SetOffsetText(ref _gsmYText, value, v => GsmY = v, nameof(GsmYText));
     }
 
@@ -277,7 +277,7 @@ public sealed partial class GameConfigViewModel : ObservableObject
     {
         0 => Strings.Config_CheatsNone,
         1 => Strings.Config_CheatsOne,
-        _ => string.Format(Format.PtBr, Strings.Config_CheatsMany, CheatCount),
+        _ => string.Format(Format.Culture, Strings.Config_CheatsMany, CheatCount),
     };
 
     // ---- Info shown by the OPL theme

@@ -1,6 +1,7 @@
 using PS2Kit.Core.Drive;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Sharing;
 using PS2Kit.Core.Ul;
 
 namespace PS2Kit.Core.Client;
@@ -13,10 +14,10 @@ public sealed record Leftover(LeftoverKind Kind, string Path, long SizeBytes, bo
 /// <summary>Finds and deletes art, configs, cheats and memory cards of games that are no longer on the stick.</summary>
 public static class StickLeftovers
 {
-    private const string FailureSuffix = "Feche programas que possam estar usando o pendrive e tente de novo.";
-    private const string NoCodeText = "Não consegui ler o código de alguns jogos do pendrive ({0}). Sem o código eu poderia apagar as capas e configurações deles, então não procurei sobras. Clique em Atualizar e tente de novo.";
-    private const string UlCfgText = "Não consegui ler o ul.cfg do pendrive, então não procurei sobras. Clique em Atualizar e tente de novo.";
-    private const string WrongPlaceText = "não fica na pasta certa do pendrive, então não mexi nele. Clique em Atualizar e tente de novo.";
+    private static string FailureSuffix => Texts.StickLeftovers_FailureSuffix;
+    private static string NoCodeText => Texts.StickLeftovers_NoCodeText;
+    private static string UlCfgText => Texts.StickLeftovers_UlCfgText;
+    private static string WrongPlaceText => Texts.StickLeftovers_WrongPlaceText;
 
     /// <summary>
     /// Reads only. Sorted by kind, then path. Throws <see cref="StickEditException"/> (and finds nothing) when a PS2 game
@@ -26,8 +27,8 @@ public static class StickLeftovers
     {
         var noCode = games.Where(g => g.Storage != GameStorage.Ps1 && g.Code is not { Value: not null }).Select(g => g.Title).ToList();
         if (noCode.Count > 0)
-            throw new StickEditException(string.Format(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), NoCodeText,
-                string.Join(", ", noCode.Take(3)) + (noCode.Count > 3 ? " e outros" : "")));
+            throw new StickEditException(TextFormat.With(NoCodeText,
+                string.Join(", ", noCode.Take(3)) + (noCode.Count > 3 ? Texts.StickLeftovers_AndOthers : "")));
         IReadOnlyList<string> unlisted;
         try
         {
@@ -103,8 +104,10 @@ public static class StickLeftovers
     }
 
     /// <summary>Deletes the chosen items. Returns one pt-BR line per failure; when the stick is gone, only <see cref="StickGameEdits.StickMissingText"/>.</summary>
-    public static IReadOnlyList<string> Delete(string root, IReadOnlyList<Leftover> chosen)
+    /// <param name="files">How each item goes; for good when null (a pendrive). In the network library: Recycle Bin, and folders are refused.</param>
+    public static IReadOnlyList<string> Delete(string root, IReadOnlyList<Leftover> chosen, ITargetFiles? files = null)
     {
+        files ??= PermanentFiles.Instance;
         if (!Directory.Exists(root)) return [StickGameEdits.StickMissingText];
         var failures = new List<string>();
         foreach (var item in chosen)
@@ -120,13 +123,17 @@ public static class StickLeftovers
             {
                 if (item.Kind == LeftoverKind.Ps1Card)
                 {
-                    if (Directory.Exists(full)) Directory.Delete(full, recursive: true);
+                    if (Directory.Exists(full)) files.DeleteFolder(full);
                 }
-                else if (File.Exists(full)) File.Delete(full);
+                else if (File.Exists(full)) files.Delete(full);
+            }
+            catch (NetworkLibraryException e)
+            {
+                failures.Add($"{name}: {IoReason.OwnText(e) ?? IoReason.Unknown}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                failures.Add($"{name}: não consegui apagar. {FailureSuffix}");
+                failures.Add(TextFormat.With(Texts.StickLeftovers_Delete, name, FailureSuffix));
             }
         }
         return failures;

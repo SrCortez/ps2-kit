@@ -29,8 +29,8 @@ public static class StickThemes
     /// <summary>The copy in course. Without "thm_", so the OPL never lists half a theme. The only folder deleted here: only this program makes it.</summary>
     internal const string NewFolder = "ps2kit-tema-novo";
 
-    private const string WriteFailText = "Não consegui pôr o tema no pendrive; nada mudou. Feche programas que possam estar usando o pendrive e tente de novo.";
-    private const string RemoveFailText = "Não consegui remover o tema. Feche o que estiver usando o pendrive e tente de novo.";
+    private static string WriteFailText => Texts.StickThemes_WriteFailText;
+    private static string RemoveFailText => Texts.StickThemes_RemoveFailText;
 
     /// <summary>Every folder of THM except the copy in course, by name; empty without THM.</summary>
     public static IReadOnlyList<StickTheme> Read(string root)
@@ -73,13 +73,13 @@ public static class StickThemes
         RequireStick(root);
         var thm = Path.Combine(root, ThemesFolder);
         if (package.SourceFolder is { } source && (Same(source, thm) || StickGameEdits.Inside(thm, source) is not null))
-            throw new StickEditException("Este tema já está neste pendrive.");
+            throw new StickEditException(Texts.StickThemes_Install);
 
         var fresh = Path.Combine(thm, NewFolder);
         try
         {
             var old = Find(Read(root), theme.FolderName);
-            if (old is not null && !replace) throw new StickEditException($"O tema {theme.Name} já está no pendrive. Tente de novo e confirme a troca.");
+            if (old is not null && !replace) throw new StickEditException(TextFormat.With(Texts.StickThemes_Install2, theme.Name));
             var needed = package.DeclaredBytes(theme) + CopyPlanner.SpareBytes;
             var free = (freeBytes ?? (r => new DriveInfo(r).AvailableFreeSpace))(root);
             if (free < needed) throw new StickEditException(NoRoomText(needed - free));
@@ -113,7 +113,7 @@ public static class StickThemes
             catch (Exception back) when (back is IOException or UnauthorizedAccessException)
             {
                 throw new StickEditException(Directory.Exists(root)
-                    ? $"Não consegui pôr o tema novo no pendrive. O antigo está inteiro em {Path.GetRelativePath(root, kept)}: copie essa pasta de volta para {ThemesFolder}."
+                    ? TextFormat.With(Texts.StickThemes_ChangePlaces, Path.GetRelativePath(root, kept), ThemesFolder)
                     : StickGameEdits.StickMissingText);
             }
             throw;
@@ -127,7 +127,7 @@ public static class StickThemes
         var dir = new DirectoryInfo(Path.GetFullPath(theme.Folder));
         if (dir.Parent is not { } parent || !Same(parent.FullName, Path.Combine(root, ThemesFolder)) || !dir.Exists
             || dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new StickEditException("Este tema não está mais no pendrive. Clique em Atualizar e confira a lista.");
+            throw new StickEditException(Texts.StickThemes_Remove);
         try { return Path.GetRelativePath(root, MoveAside(root, dir.FullName, today)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -165,5 +165,5 @@ public static class StickThemes
     }
 
     private static string NoRoomText(long missing) =>
-        $"O pendrive está sem espaço para este tema. Libere {Math.Max(1, (long)Math.Ceiling(missing / (1024d * 1024)))} MB e tente de novo.";
+        TextFormat.With(Texts.StickThemes_NoRoomText, Math.Max(1, (long)Math.Ceiling(missing / (1024d * 1024))));
 }

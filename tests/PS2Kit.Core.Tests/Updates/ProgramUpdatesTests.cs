@@ -25,6 +25,13 @@ public sealed class ProgramUpdatesTests : IDisposable
         Assert.Equal("https://github.com/SrCortez/ps2-kit/releases/tag/v0.12.0", ProductInfo.ReleasePageUrl(found!));
     }
 
+    [Fact]
+    public void The_notice_sends_to_the_update_page_of_the_site_and_not_to_github()
+    {
+        Assert.Equal("https://ps2kit.pages.dev/atualizar/", ProductInfo.UpdatePageUrl(english: false));
+        Assert.Equal("https://ps2kit.pages.dev/en/update/", ProductInfo.UpdatePageUrl(english: true));
+    }
+
     [Theory]
     [InlineData("0.12.0")]
     [InlineData("0.13.0")]

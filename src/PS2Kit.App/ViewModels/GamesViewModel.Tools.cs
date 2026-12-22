@@ -6,6 +6,8 @@ using PS2Kit.Core.Copy;
 using PS2Kit.Core.Drive;
 using PS2Kit.Core.GameConfig;
 using PS2Kit.Core.Games;
+using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Redump;
 using PS2Kit.Core.Zso;
 
 namespace PS2Kit.App.ViewModels;
@@ -60,7 +62,7 @@ public sealed partial class GamesViewModel
         try
         {
             _backend.SaveList(path, Installed.Select(g => g.Model).ToList());
-            SetStatus(string.Format(Format.PtBr, Strings.Export_Done, path));
+            SetStatus(string.Format(Format.Culture, Strings.Export_Done, path));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -113,10 +115,13 @@ public sealed partial class GamesViewModel
         if (Target is not { } t || Selected is not { IsPs1: false } row) return;
         var game = row.Model;
         var vm = new HashViewModel(row.Title);
+        var sums = new RedumpSums();
+        vm.DownloadListAction = () => DownloadRedumpListAsync(vm, sums);
+        vm.ChooseListAction = () => ChooseRedumpListAsync(vm, sums);
         IsPanelBusy = true;
         try
         {
-            var run = RunHashAsync(vm, t.Root, game);
+            var run = RunHashAsync(vm, t.Root, game, sums);
             _dialogs.ShowHash(vm);
             vm.CancelCommand.Execute(null); // the window was closed while it ran: stop reading
             await run;
@@ -128,8 +133,21 @@ public sealed partial class GamesViewModel
         }
     }
 
+    /// <summary>Where the person downloads the Redump list. The program only opens the page; it never downloads from it.</summary>
+
+    /// <summary>Opens an address in the browser (<see cref="Services.IShellService.OpenPage"/> in the program); null: the button does nothing.</summary>
+    public Action<string>? OpenPage { get; set; }
+
+    /// <summary>What "Conferir cópia" learned, kept so a list chosen afterwards compares without reading the game again.</summary>
+    private sealed class RedumpSums
+    {
+        public string? Stick;
+        public string? Library;
+        public long ImageBytes;
+    }
+
     /// <summary>Fills <paramref name="vm"/>; never throws (everything ends as the text of the window).</summary>
-    private async Task RunHashAsync(HashViewModel vm, string root, InstalledGame game)
+    private async Task RunHashAsync(HashViewModel vm, string root, InstalledGame game, RedumpSums sums)
     {
         var ct = vm.Token;
         vm.IsRunning = true;
@@ -138,31 +156,20 @@ public sealed partial class GamesViewModel
         {
             vm.Md5 = await _backend.HashAsync(root, game, new Progress<double>(p => vm.Progress = p * 100), ct);
             vm.Progress = 100;
+            sums.ImageBytes = _backend.ImageBytes(root, game);
+            sums.Stick = vm.Md5;
 
-            string? libraryPath = null;
-            if (game.Code is not null)
-            {
-                vm.StageText = Strings.Hash_StageLibrary;
-                vm.Progress = 0;
-                libraryPath = await _backend.FindInLibraryAsync(root, game, ct);
-            }
-            if (libraryPath is null) { vm.ResultText = Strings.Hash_NotInLibrary; return; }
-
-            string libraryMd5;
+            // The library is a second opinion: whatever goes wrong there is said, and the Redump list still gets the
+            // stick's MD5 below. Only a cancellation stops everything.
             try
             {
-                libraryMd5 = await _backend.HashFileAsync(libraryPath, new Progress<double>(p => vm.Progress = p * 100), ct);
+                await CompareWithLibraryAsync(vm, root, game, sums, ct);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                vm.ResultText = ErrorReporter.Banner(e, Strings.Hash_LibraryReadFailed);
-                return;
-            }
-            vm.ResultText = string.Equals(vm.Md5, libraryMd5, StringComparison.OrdinalIgnoreCase)
-                ? Strings.Hash_Identical
-                : Strings.Hash_Different;
+            catch (StickEditException e) { vm.ResultText = ErrorReporter.DoText(e); }
+            catch (Exception e) when (e is not OperationCanceledException) { vm.ResultText = ErrorReporter.Banner(e, Strings.Hash_LibraryReadFailed); }
+            await ShowSavedRedumpAsync(vm, sums, ct);
         }
-        catch (OperationCanceledException) { vm.ResultText = Strings.Hash_Cancelled; }
+        catch (OperationCanceledException) { vm.ResultText = Strings.Hash_Cancelled; vm.RedumpText = ""; }
         catch (StickEditException e) { vm.ResultText = ErrorReporter.DoText(e); }
         catch (InvalidZsoException e) { vm.ResultText = ErrorReporter.DoText(e); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { vm.ResultText = ErrorReporter.Banner(e, Strings.Hash_ReadFailed); }
@@ -174,13 +181,124 @@ public sealed partial class GamesViewModel
         }
     }
 
+    /// <summary>The library copy of the same game: its MD5 against the stick's, or "not in the library".</summary>
+    private async Task CompareWithLibraryAsync(HashViewModel vm, string root, InstalledGame game, RedumpSums sums, CancellationToken ct)
+    {
+        string? libraryPath = null;
+        if (game.Code is not null)
+        {
+            vm.StageText = Strings.Hash_StageLibrary;
+            vm.Progress = 0;
+            libraryPath = await _backend.FindInLibraryAsync(root, game, ct);
+        }
+        if (libraryPath is null) { vm.ResultText = Strings.Hash_NotInLibrary; return; }
+        var libraryMd5 = await _backend.HashFileAsync(libraryPath, new Progress<double>(p => vm.Progress = p * 100), ct);
+        sums.Library = libraryMd5;
+        vm.ResultText = string.Equals(vm.Md5, libraryMd5, StringComparison.OrdinalIgnoreCase)
+            ? Strings.Hash_Identical
+            : Strings.Hash_Different;
+    }
+
+    /// <summary>The list chosen before, if any; a kept list that no longer reads says to choose it again (the MD5 result stays).</summary>
+    private async Task ShowSavedRedumpAsync(HashViewModel vm, RedumpSums sums, CancellationToken ct)
+    {
+        RedumpList? list;
+        try
+        {
+            list = await _backend.LoadRedumpAsync(ct);
+        }
+        catch (RedumpListException e) { vm.HasRedumpList = false; vm.RedumpListText = ""; vm.RedumpText = ErrorReporter.DoText(e); return; }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Never takes the MD5 result with it: only the Redump part says the kept list must be chosen again.
+            vm.HasRedumpList = false;
+            vm.RedumpListText = "";
+            vm.RedumpText = ErrorReporter.Banner(e, Strings.Hash_RedumpSavedUnreadable);
+            return;
+        }
+        ShowRedump(vm, list, sums);
+    }
+
+    /// <summary>"Baixar a lista": from libretro-database; it is checked, kept and compared at once. The old list, if any, stays when it fails.</summary>
+    private async Task DownloadRedumpListAsync(HashViewModel vm, RedumpSums sums)
+    {
+        vm.RedumpText = string.Format(Format.Culture, Strings.Lists_Downloading, RomListKind.Ps2.DisplayName);
+        try
+        {
+            var list = await _backend.DownloadRedumpAsync(vm.Token);
+            ShowRedump(vm, list, sums);
+        }
+        catch (OperationCanceledException) when (vm.Token.IsCancellationRequested) { } // the window was closed
+        catch (RedumpListException e) { vm.RedumpText = ErrorReporter.DoText(e); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException)
+        {
+            vm.RedumpText = ErrorReporter.Banner(e, Strings.Lists_DownloadFailed);
+        }
+    }
+
+    /// <summary>"Escolher a lista…": the person picks a list file they already have; it is checked, kept and compared at once.</summary>
+    private async Task ChooseRedumpListAsync(HashViewModel vm, RedumpSums sums)
+    {
+        if (_dialogs.PickFile(Strings.Hash_RedumpChooseTitle, Strings.Hash_RedumpFilter) is not { } path) return;
+        try
+        {
+            var list = await _backend.ImportRedumpAsync(path, vm.Token);
+            ShowRedump(vm, list, sums);
+        }
+        catch (OperationCanceledException) { } // the window was closed
+        catch (RedumpListException e) { vm.RedumpText = ErrorReporter.DoText(e); } // the old list, if any, stays
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { vm.RedumpText = ErrorReporter.Banner(e, Strings.Hash_RedumpImportFailed); }
+    }
+
+    /// <summary>
+    /// What the list says. When the library copy has another MD5, both are looked up and each line says which copy it is about;
+    /// a "different" verdict is explained as normal for a translated or changed game, and a CD is never compared.
+    /// </summary>
+    private static void ShowRedump(HashViewModel vm, RedumpList? list, RedumpSums sums)
+    {
+        vm.HasRedumpList = list is not null;
+        if (list is null)
+        {
+            vm.RedumpListText = "";
+            vm.RedumpText = Strings.Hash_RedumpNoList;
+            return;
+        }
+        vm.RedumpListText = list.Version.Length > 0
+            ? string.Format(Format.Culture, Strings.Hash_RedumpListInfo, list.Version, list.Games.ToString("N0", Format.Culture))
+            : string.Format(Format.Culture, Strings.Hash_RedumpListInfoNoDate, list.Games.ToString("N0", Format.Culture));
+        if (sums.Stick is null) { vm.RedumpText = ""; return; } // the game was not read (cancelled or refused)
+
+        var stick = Verdict(list.Find(sums.Stick, sums.ImageBytes));
+        if (sums.Library is null || string.Equals(sums.Library, sums.Stick, StringComparison.OrdinalIgnoreCase))
+        {
+            vm.RedumpText = string.Format(Format.Culture, Strings.Hash_RedumpSaid, stick);
+            return;
+        }
+        var library = Verdict(list.Find(sums.Library, sums.ImageBytes));
+        vm.RedumpText = string.Format(Format.Culture, Strings.Hash_RedumpSaidStick, stick) + Environment.NewLine
+                      + string.Format(Format.Culture, Strings.Hash_RedumpSaidLibrary, library);
+    }
+
+    private static string Verdict(RedumpAnswer answer) => answer.Verdict switch
+    {
+        RedumpVerdict.Known => string.Format(Format.Culture, Strings.Hash_RedumpKnown, string.Join("; ", answer.Names)),
+        RedumpVerdict.NotComparable => Strings.Hash_RedumpCd,
+        _ => Strings.Hash_RedumpDifferent,
+    };
+
     // ---- Configurar jogo
 
-    /// <summary>A PS2 game with a code: the OPL keeps its settings in <c>CFG/&lt;code&gt;.cfg</c> (PS1 games have none).</summary>
-    private bool CanConfigure() => CanUseDrive() && Selected is { IsPs1: false, Model.Code: not null };
+    /// <summary>
+    /// A PS2 game with a code (the OPL keeps its settings in <c>CFG/&lt;code&gt;.cfg</c>), or any PS1 game (POPStarter reads
+    /// the <c>CHEATS.TXT</c> of each disc's folder, code or not).
+    /// </summary>
+    private bool CanConfigure() => CanUseDrive() && Selected is { } s && (s.IsPs1 ? !IsNetworkLibrary : s.Model.Code is not null);
 
     /// <summary>Why "Configurar…" is off for the selected PS2 game (it has no code); null otherwise.</summary>
     public string? ConfigureHint => Selected is { IsPs1: false, Model.Code: null } ? Strings.Config_NoCode : null;
+
+    /// <summary>What "Configurar…" changes: the OPL's settings for a PS2 game, the POPStarter's file for a PS1 game.</summary>
+    public string ConfigureTip => Selected is { IsPs1: true } ? Strings.Ps1Cfg_ButtonTip : Strings.Config_ButtonTip;
 
     /// <summary>
     /// "Configurar…": reads the settings of the selected game, shows the window and writes what it answers (or removes the
@@ -189,12 +307,17 @@ public sealed partial class GamesViewModel
     [RelayCommand(CanExecute = nameof(CanConfigure))]
     private async Task ConfigureAsync()
     {
+        if (Target is { } t1 && Selected is { IsPs1: true } ps1)
+        {
+            await ConfigurePs1Async(t1, ps1);
+            return;
+        }
         if (Target is not { } t || Selected is not { IsPs1: false } row || row.Model.Code is not { } code) return;
 
         GameConfigData data;
         try
         {
-            data = await UseDriveAsync(() => _backend.LoadConfig(t.Root, code));
+            data = await ReadDriveAsync(() => _backend.LoadConfig(t.Root, code));
         }
         catch (StickEditException e) { SetStatus(ErrorReporter.DoText(e), isError: true); return; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetStatus(ErrorReporter.Banner(e, Strings.Config_LoadFailed), isError: true); return; }
@@ -242,6 +365,51 @@ public sealed partial class GamesViewModel
         else SetStatusAfter(reread, remove ? Strings.Config_Removed : Strings.Config_Saved);
     }
 
+    /// <summary>
+    /// "Configurar…" of a PS1 game: reads its <c>CHEATS.TXT</c>, shows the window and writes what it answers in the folder
+    /// of every disc. Nothing is written when nothing changed (even when the discs differ), nor when
+    /// the drive changed while the window was open.
+    /// </summary>
+    private async Task ConfigurePs1Async(DriveTarget t, InstalledGameViewModel row)
+    {
+        Ps1Config config;
+        try
+        {
+            config = await ReadDriveAsync(() => _backend.LoadPs1Config(t.Root, row.Model));
+        }
+        catch (StickEditException e) { SetStatus(ErrorReporter.DoText(e), isError: true); return; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetStatus(ErrorReporter.Banner(e, Strings.Config_LoadFailed), isError: true); return; }
+        if (!SameRoot(Target, t) || !CanConfigure()) return; // things changed while it read
+
+        var vm = new Ps1ConfigViewModel(row.Title, config);
+        if (!_dialogs.ShowPs1Config(vm)) return;
+        if (!SameRoot(Target, t)) return; // the drive changed while the window was open
+        if (!CanConfigure()) { SetStatus(BusyMessage, isError: true); return; }
+
+        var settings = vm.Result;
+        if (settings == config.Settings) return; // nothing to write, even when the discs differ
+        var removed = Ps1CheatsFile.Build(settings).Length == 0 && !config.LinesDiffer;
+        string? error = null;
+        bool reread;
+        IsPanelBusy = true;
+        try
+        {
+            try
+            {
+                await UseDriveAsync(() => { _backend.SavePs1Config(t.Root, row.Model, settings); return true; });
+            }
+            catch (StickEditException e) { error = ErrorReporter.DoText(e); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = ErrorReporter.Banner(e, Strings.Config_SaveFailed); }
+            reread = await RescanAsync(StickExam.KeyOf(row.Model));
+        }
+        finally
+        {
+            IsPanelBusy = false;
+        }
+        if (error is not null) SetStatusAfter(reread, error, isError: true);
+        else SetStatusAfter(reread, removed ? Strings.Ps1Cfg_Removed : Strings.Ps1Cfg_Saved);
+    }
+
     /// <summary>Creates a memory card for the open window; refuses (nothing written) when the drive is no longer the one it was opened on.</summary>
     private async Task<VmcEntry> CreateVmcAsync(DriveTarget t, string name, int sizeMb)
     {
@@ -251,11 +419,19 @@ public sealed partial class GamesViewModel
 
     // ---- Cheats
 
-    /// <summary>Same rule as "Configurar…": a PS2 game with a code (the OPL keeps cheats in <c>CHT/&lt;code&gt;.cht</c>).</summary>
-    private bool CanCheats() => CanConfigure();
+    /// <summary>
+    /// A PS2 game with a code (the OPL keeps cheats in <c>CHT/&lt;code&gt;.cht</c>). Not <see cref="CanConfigure"/>, which
+    /// also takes PS1 games: their codes go in the free field of their own "Configurar…" window.
+    /// </summary>
+    private bool CanCheats() => CanUseDrive() && Selected is { IsPs1: false, Model.Code: not null };
 
-    /// <summary>Why "Cheats…" is off for the selected PS2 game (it has no code); null otherwise.</summary>
-    public string? CheatsHint => Selected is { IsPs1: false, Model.Code: null } ? Strings.Cheats_NoCode : null;
+    /// <summary>Why "Cheats…" is off for the selected game (a PS1 game, or a PS2 game without a code); null otherwise.</summary>
+    public string? CheatsHint => Selected switch
+    {
+        { IsPs1: true } => Strings.Reason_CheatsPs1,
+        { Model.Code: null } => Strings.Cheats_NoCode,
+        _ => null,
+    };
 
     /// <summary>"Cheats…": opens the cheat editor of the selected game and writes the list it answers.</summary>
     [RelayCommand(CanExecute = nameof(CanCheats))]
@@ -276,7 +452,7 @@ public sealed partial class GamesViewModel
         GameConfigData data;
         try
         {
-            (current, data) = await UseDriveAsync(() => (_backend.LoadCheats(t.Root, code), _backend.LoadConfig(t.Root, code)));
+            (current, data) = await ReadDriveAsync(() => (_backend.LoadCheats(t.Root, code), _backend.LoadConfig(t.Root, code)));
         }
         catch (StickEditException e) { SetStatus(ErrorReporter.DoText(e), isError: true); return; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetStatus(ErrorReporter.Banner(e, Strings.Config_LoadFailed), isError: true); return; }
@@ -337,10 +513,10 @@ public sealed partial class GamesViewModel
                     });
                     enabled = true;
                 }
-                catch (StickEditException e) { error = string.Format(Format.PtBr, Strings.Cheats_EnableFailed, ErrorReporter.DoText(e)); }
+                catch (StickEditException e) { error = string.Format(Format.Culture, Strings.Cheats_EnableFailed, ErrorReporter.DoText(e)); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    error = string.Format(Format.PtBr, Strings.Cheats_EnableFailed, ErrorReporter.Banner(e, Strings.Config_SaveFailed));
+                    error = string.Format(Format.Culture, Strings.Cheats_EnableFailed, ErrorReporter.Banner(e, Strings.Config_SaveFailed));
                 }
             }
             reread = await RescanAsync(StickExam.KeyOf(row.Model));
@@ -369,7 +545,7 @@ public sealed partial class GamesViewModel
         {
             0 => null,
             1 => Strings.OldCfg_LineOne,
-            var n => string.Format(Format.PtBr, Strings.OldCfg_LineMany, n),
+            var n => string.Format(Format.Culture, Strings.OldCfg_LineMany, n),
         };
     }
 
@@ -383,7 +559,7 @@ public sealed partial class GamesViewModel
         IReadOnlyList<GameCode> found;
         try
         {
-            found = await UseDriveAsync(() => _backend.FindOldConfigs(target.Root));
+            found = await ReadDriveAsync(() => _backend.FindOldConfigs(target.Root));
         }
         catch (Exception e) when (e is StickEditException or IOException or UnauthorizedAccessException)
         {
@@ -435,7 +611,7 @@ public sealed partial class GamesViewModel
         {
             0 => Strings.OldCfg_None,
             1 => Strings.OldCfg_DoneOne,
-            var n => string.Format(Format.PtBr, Strings.OldCfg_DoneMany, n),
+            var n => string.Format(Format.Culture, Strings.OldCfg_DoneMany, n),
         });
     }
 
@@ -449,14 +625,21 @@ public sealed partial class GamesViewModel
 
     private CancellationTokenSource? _convertCts;
 
-    /// <summary>A whole PS2 game in CD/ or DVD/ (ul and PS1 games cannot be converted).</summary>
-    private bool CanConvert() => CanUseDrive() && Selected is { IsPs1: false, Model.Storage: GameStorage.IsoCd or GameStorage.IsoDvd };
+    /// <summary>A PS2 game: a whole one in CD/ or DVD/ (ISO ↔ ZSO), or a split one, which goes back to ISO. Not PS1.</summary>
+    private bool CanConvert() => CanUseDrive() && !IsNetworkLibrary && Selected is { IsPs1: false, Model.Storage: GameStorage.IsoCd or GameStorage.IsoDvd or GameStorage.Ul };
+
+    private bool SelectedIsSplit => Selected is { Model.Storage: GameStorage.Ul };
+
+    /// <summary>"Converter ISO ↔ ZSO…", or "Voltar para ISO…" when the chosen game is split (one button that changes its name).</summary>
+    public string ConvertButtonText => SelectedIsSplit ? Strings.Games_ConvertUl : Strings.Games_Convert;
+
+    public string ConvertButtonTip => SelectedIsSplit ? Strings.Games_ConvertUlTip : Strings.Games_ConvertTip;
 
     /// <summary>The games "Converter vários…" offers: whole PS2 games.</summary>
     private static bool IsWholeGame(InstalledGameViewModel g) =>
         g is { IsPs1: false, Model.Storage: GameStorage.IsoCd or GameStorage.IsoDvd };
 
-    private bool CanConvertMany() => CanUseDrive() && Installed.Any(IsWholeGame);
+    private bool CanConvertMany() => CanUseDrive() && !IsNetworkLibrary && Installed.Any(IsWholeGame);
 
     /// <summary>"Converter vários…": reads what each game needs, opens the choice window and converts the checked ones.</summary>
     [RelayCommand(CanExecute = nameof(CanConvertMany))]
@@ -531,8 +714,13 @@ public sealed partial class GamesViewModel
         }
     }
 
+    // A split game's path is ul.cfg: it goes back to ISO, never to ZSO.
     private static bool GoesToZso(InstalledGame game) =>
-        !Path.GetExtension(game.Path).Equals(".zso", StringComparison.OrdinalIgnoreCase);
+        game.Storage != GameStorage.Ul && !Path.GetExtension(game.Path).Equals(".zso", StringComparison.OrdinalIgnoreCase);
+
+    private static string ConvertLine(InstalledGameViewModel r) => string.Format(Format.Culture,
+        r.Model.Storage == GameStorage.Ul ? Strings.Convert_LineUlToIso : GoesToZso(r.Model) ? Strings.Convert_LineToZso : Strings.Convert_LineToIso,
+        r.Title);
 
     /// <summary>
     /// Asks (Yes/No) with the list "Name: ISO → ZSO", the OPL 1.2 notice and the refused games with their reason, then converts
@@ -557,9 +745,9 @@ public sealed partial class GamesViewModel
 
         var nl = Environment.NewLine;
         var question = new List<string> { Strings.Convert_Ask, "" };
-        question.AddRange(ReportLines.Capped(todo.Select(r => string.Format(Format.PtBr,
-            GoesToZso(r.Model) ? Strings.Convert_LineToZso : Strings.Convert_LineToIso, r.Title)).ToList()));
+        question.AddRange(ReportLines.Capped(todo.Select(ConvertLine).ToList()));
         if (todo.Any(r => GoesToZso(r.Model))) { question.Add(""); question.Add(Strings.Games_ZsoNote); }
+        if (todo.Any(r => r.Model.Storage == GameStorage.Ul)) { question.Add(""); question.Add(Strings.Convert_UlNote); }
         if (refused.Count > 0)
         {
             question.Add("");
@@ -588,6 +776,7 @@ public sealed partial class GamesViewModel
         var converted = 0;
         var problems = new List<string>();
         var notes = new List<string>();
+        var retry = new List<InstalledGameViewModel>(); // failed for a reason that may be gone on a second try
         var cancelled = false;
         bool reread;
         IsPanelBusy = true;
@@ -611,7 +800,7 @@ public sealed partial class GamesViewModel
             {
                 if (ct.IsCancellationRequested) { cancelled = true; break; }
                 var row = todo[i];
-                ProgressText = string.Format(Format.PtBr, Strings.Convert_Progress, i + 1, todo.Count, row.Title);
+                ProgressText = string.Format(Format.Culture, Strings.Convert_Progress, i + 1, todo.Count, row.Title);
                 ProgressPercent = 0;
                 StageText = null;
                 SpeedText = null;
@@ -640,11 +829,13 @@ public sealed partial class GamesViewModel
                     anyFailed = true;
                     ErrorReporter.Record(e, Strings.Convert_DiskFull);
                     problems.Add($"{row.Title}: {Strings.Convert_DiskFull}");
+                    retry.Add(row);
                 }
                 catch (Exception e)
                 {
                     anyFailed = true;
                     problems.Add($"{row.Title}: {ErrorReporter.Banner(e, Strings.Convert_Failed)}");
+                    retry.Add(row);
                 }
             }
             reread = await RescanAsync();
@@ -668,13 +859,13 @@ public sealed partial class GamesViewModel
         }
         if (problems.Count > 0 || notes.Count > 0 || fullReport)
         {
-            var doneText = string.Format(Format.PtBr, Strings.Convert_ReportDone, converted);
+            var doneText = string.Format(Format.Culture, Strings.Convert_ReportDone, converted);
             if (fullReport)
             {
                 if (todo.Count - converted - problems.Count is var left and > 0)
-                    doneText += " " + string.Format(Format.PtBr, Strings.Convert_ReportNotDone, left);
+                    doneText += " " + string.Format(Format.Culture, Strings.Convert_ReportNotDone, left);
                 if (converted > 0 && RefreshTarget() is { } after && after.FreeBytes > target.FreeBytes)
-                    doneText += " " + string.Format(Format.PtBr, Strings.Convert_ReportFreed, Format.Size(after.FreeBytes - target.FreeBytes));
+                    doneText += " " + string.Format(Format.Culture, Strings.Convert_ReportFreed, Format.Size(after.FreeBytes - target.FreeBytes));
             }
             if (problems.Count > 0)
             {
@@ -691,11 +882,20 @@ public sealed partial class GamesViewModel
         {
             0 => "",
             1 => Strings.Convert_DoneOne,
-            var n => string.Format(Format.PtBr, Strings.Convert_DoneMany, n),
+            var n => string.Format(Format.Culture, Strings.Convert_DoneMany, n),
         };
         if (cancelled) SetStatusAfter(reread, $"{done} {Strings.Convert_Cancelled}".Trim());
         else if (problems.Count > 0) SetStatusAfter(reread, $"{done} {Strings.Convert_SomeFailed}".Trim(), isError: true);
         else SetStatusAfter(reread, done);
+
+        if (cancelled || retry.Count == 0 || !SameRoot(Target, t)) return;
+        var names = string.Join(Environment.NewLine, ReportLines.Capped(retry.Select(r => r.Title).ToList()));
+        if (!_dialogs.Confirm(string.Format(Format.Culture, Strings.Convert_RetryAsk, names))) return;
+        // The list was read again: the same games are found by their file, which stays where it was when a conversion fails
+        // (by their code for split games, which all share ul.cfg as their path).
+        var keys = retry.Select(r => StickExam.KeyOf(r.Model)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var again = Installed.Where(g => keys.Contains(StickExam.KeyOf(g.Model))).ToList();
+        if (again.Count > 0) await RunConversionAsync(t, RefreshTarget() ?? target, again, fullReport);
     }
 
     // ---- Limpar sobras
@@ -728,9 +928,10 @@ public sealed partial class GamesViewModel
             var picked = vm.Chosen;
             if (picked.Count == 0) return;
 
-            var question = picked.Count == 1
-                ? Strings.Leftovers_ConfirmOne
-                : string.Format(Format.PtBr, Strings.Leftovers_ConfirmMany, picked.Count);
+            var question = IsNetworkLibrary
+                ? picked.Count == 1 ? Strings.Net_LeftoversOne : string.Format(Format.Culture, Strings.Net_LeftoversMany, picked.Count)
+                : picked.Count == 1 ? Strings.Leftovers_ConfirmOne
+                : string.Format(Format.Culture, Strings.Leftovers_ConfirmMany, picked.Count);
             if (vm.ChosenHasCards) question += Strings.Leftovers_ConfirmCards;
             if (!_dialogs.ConfirmDanger(question, Strings.Delete_Confirm)) return;
             if (!SameRoot(Target, t)) { SetStatus(StickGameEdits.StickMissingText, isError: true); return; }
@@ -756,16 +957,16 @@ public sealed partial class GamesViewModel
             rereadWanted = true;
             reread = await RescanAsync();
 
-            if (failures is [StickGameEdits.StickMissingText]) { SetStatus(StickGameEdits.StickMissingText, isError: true); return; }
-            var done = string.Format(Format.PtBr, Strings.Leftovers_Done, Math.Max(0, chosen.Count - failures.Count));
-            if (skipped > 0) done += " " + string.Format(Format.PtBr, Strings.Leftovers_Skipped, skipped);
+            if (failures.Count == 1 && failures[0] == StickGameEdits.StickMissingText) { SetStatus(StickGameEdits.StickMissingText, isError: true); return; }
+            var done = string.Format(Format.Culture, Strings.Leftovers_Done, Math.Max(0, chosen.Count - failures.Count));
+            if (skipped > 0) done += " " + string.Format(Format.Culture, Strings.Leftovers_Skipped, skipped);
             if (failures.Count == 0)
             {
                 status = done;
             }
             else
             {
-                _dialogs.ShowError(ReportLines.AsError(Strings.Leftovers_SomeFailedWhat, done, failures));
+                _dialogs.ShowError(ReportLines.AsError(Strings.Leftovers_SomeFailedWhat, done, [.. failures.Select(f => Words(f)!)]));
                 status = $"{done} {Strings.Leftovers_SomeFailed}";
                 statusIsError = true;
             }
@@ -788,8 +989,8 @@ public sealed partial class GamesViewModel
         try
         {
             // A failed reading must never end as "every art is a leftover": it stops here.
-            var scan = await UseDriveAsync(() => _backend.Scan(root));
-            return await UseDriveAsync(() => _backend.FindLeftovers(root, scan.Games));
+            var scan = await ReadDriveAsync(() => _backend.Scan(root));
+            return await ReadDriveAsync(() => _backend.FindLeftovers(root, scan.Games));
         }
         catch (StickEditException e) { fail(ErrorReporter.DoText(e)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { fail(ErrorReporter.Banner(e, Strings.Games_ScanFailed)); }

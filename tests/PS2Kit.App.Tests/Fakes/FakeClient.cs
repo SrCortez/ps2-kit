@@ -146,6 +146,68 @@ public sealed class FakeClientBackend : IClientBackend
 
     public int LibraryZsoCount(string folder) => ZsoCounter?.Invoke() ?? ZsoCount;
 
+    // ---- Conferir as cópias do acervo
+    public List<LibraryCopySum> CopySums { get; set; } = [];
+    public LibraryCopyReport? CopyReport { get; set; }
+    public List<string> CopyChecks { get; } = new();
+    /// <summary>When set, the round waits for it (to test the progress and Cancelar).</summary>
+    public TaskCompletionSource? CopyGate { get; set; }
+    public PS2Kit.Core.Redump.RedumpList? Redump { get; set; }
+    public Exception? RedumpError { get; set; }
+    public List<string> RedumpImports { get; } = new();
+    public PS2Kit.Core.Redump.RedumpList? RedumpImported { get; set; }
+
+    public async Task<LibraryCopyReport> CheckLibraryCopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct)
+    {
+        CopyChecks.Add(folder);
+        progress?.Report(new LibraryCopyProgress(1, 2, "Jogo", 0.5));
+        if (CopyGate is { } gate) await gate.Task.WaitAsync(ct).ContinueWith(_ => { });
+        if (ct.IsCancellationRequested) return new LibraryCopyReport(CopySums, 0, [], true);
+        return CopyReport ?? new LibraryCopyReport(CopySums, CopySums.Count, [], false);
+    }
+
+    public IReadOnlyList<LibraryCopySum> KnownLibraryCopies(IReadOnlyList<LibraryGame> games) =>
+        CopySums.Where(s => games.Any(g => string.Equals(g.Path, s.Path, StringComparison.OrdinalIgnoreCase))).ToList();
+
+    // The PS1 folder and its list (a second list, kept apart from the PS2 one).
+    public List<LibraryCopySum> Ps1CopySums { get; set; } = [];
+    public List<Ps1CopyState> Ps1CopyStates { get; set; } = [];
+    public List<string> Ps1CopyChecks { get; } = new();
+    public PS2Kit.Core.Redump.RedumpList? Ps1List { get; set; }
+    public PS2Kit.Core.Redump.RedumpList? Ps1Downloaded { get; set; }
+    /// <summary>The list a download gives (PS2); null: the download fails as with no internet.</summary>
+    public PS2Kit.Core.Redump.RedumpList? Downloaded { get; set; }
+    public List<string> RomListDownloads { get; } = new();
+
+    public async Task<LibraryCopyReport> CheckPs1CopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct)
+    {
+        Ps1CopyChecks.Add(folder);
+        await Task.Yield();
+        return new LibraryCopyReport(Ps1CopySums, Ps1CopySums.Count, [], ct.IsCancellationRequested);
+    }
+
+    public IReadOnlyList<Ps1CopyState> KnownPs1Copies(IReadOnlyList<Ps1Game> games) => Ps1CopyStates;
+
+    public PS2Kit.Core.Redump.RedumpList? LoadRomList(PS2Kit.Core.Redump.RomListKind kind) =>
+        kind == PS2Kit.Core.Redump.RomListKind.Ps1 ? Ps1List : RedumpError is { } e ? throw e : Redump;
+
+    public PS2Kit.Core.Redump.RedumpList ImportRomList(PS2Kit.Core.Redump.RomListKind kind, string path)
+    {
+        RedumpImports.Add(path);
+        if (RedumpError is { } e) throw e;
+        if (kind == PS2Kit.Core.Redump.RomListKind.Ps1) return Ps1List = RedumpImported ?? throw new InvalidOperationException("RedumpImported not set");
+        return Redump = RedumpImported ?? throw new InvalidOperationException("RedumpImported not set");
+    }
+
+    public async Task<PS2Kit.Core.Redump.RedumpList> DownloadRomListAsync(PS2Kit.Core.Redump.RomListKind kind, CancellationToken ct)
+    {
+        RomListDownloads.Add(kind.Key);
+        await Task.Yield();
+        if (kind == PS2Kit.Core.Redump.RomListKind.Ps1)
+            return Ps1List = Ps1Downloaded ?? throw new System.Net.Http.HttpRequestException("sem internet");
+        return Redump = Downloaded ?? throw new System.Net.Http.HttpRequestException("sem internet");
+    }
+
     public long LibraryFreeBytes(string folder) => ZsoFreeBytes;
 
     public Task<IReadOnlyList<LibraryZso>> PlanLibraryZsosAsync(string folder, CancellationToken ct)
@@ -198,8 +260,12 @@ public sealed class FakeClientBackend : IClientBackend
 
     public AppSettings LoadSettings() => Settings;
 
+    /// <summary>When set, saving the settings fails with it (a read-only data folder).</summary>
+    public Exception? SaveFails { get; set; }
+
     public void SaveSettings(AppSettings s)
     {
+        if (SaveFails is { } fail) throw fail;
         Saved.Add(s);
         Settings = s;
     }

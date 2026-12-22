@@ -129,6 +129,10 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
+                        <!-- Only with the goal "HD interno do PS2": opens its help page in the browser. -->
+                        <Button Style="{StaticResource LinkButton}" Content="{x:Static app:Strings.Format_HddHelp}" Command="{Binding OpenHddHelpCommand}"
+                                HorizontalAlignment="Left" Margin="0,-8,0,18"
+                                Visibility="{Binding IsHddGoal, Converter={StaticResource BoolToVisible}}" />
 
                         <DockPanel Margin="0,0,0,8">
                             <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Format_Refresh}" Command="{Binding RefreshCommand}" />
@@ -196,6 +200,11 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <!-- A hard disk in the classic PS2 format looks empty here: the only case where the list above shows "nothing" of a full disk. -->
+                                    <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,4"
+                                            Visibility="{Binding IsHddGoal, Converter={StaticResource BoolToVisible}}">
+                                        <TextBlock Text="{x:Static app:Strings.Format_HddWarning}" Foreground="{DynamicResource BrushWarning}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </Border>
 
                                     <TextBlock x:Name="TypeLabel" Text="{Binding Instruction}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,6" />
                                     <TextBox Text="{Binding Typed, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
@@ -204,6 +213,12 @@
                                               Visibility="{Binding NeedsKnowsAll, Converter={StaticResource BoolToVisible}}"
                                               AutomationProperties.Name="{x:Static app:Strings.Format_KnowsAll}">
                                         <TextBlock Text="{x:Static app:Strings.Format_KnowsAll}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <!-- Only after the formatting stopped on this disk for the classic PS2 format; unchecked by itself on any change. -->
+                                    <CheckBox IsChecked="{Binding EraseApa}" Margin="0,10,0,0" VerticalContentAlignment="Center"
+                                              Visibility="{Binding OffersEraseApa, Converter={StaticResource BoolToVisible}}"
+                                              AutomationProperties.Name="{x:Static app:Strings.Format_EraseApa}">
+                                        <TextBlock Text="{x:Static app:Strings.Format_EraseApa}" TextWrapping="Wrap" />
                                     </CheckBox>
                                     <Border Style="{StaticResource WarningBanner}" Margin="0,14,0,0">
                                         <TextBlock Text="{x:Static app:Strings.Format_DontSwap}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />

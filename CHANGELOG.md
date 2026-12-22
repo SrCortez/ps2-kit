@@ -5,9 +5,176 @@ programa, fica em [docs/site/novidades.md](docs/site/novidades.md).
 
 O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre** (em Configurações) mostra esse número.
 
-## [Ainda não lançado]
+## [0.15.0] — 2026-12-21 (versão de testes)
 
-- Nada ainda.
+- **Aviso de versão nova leva ao site:** o botão **Ver o que mudou** da faixa de versão nova agora abre a página
+  **Atualizar** do site do PS2 Kit, com o que mudou, como atualizar sem perder as configurações e o download. Antes abria
+  a página da versão no GitHub.
+- **Converter no pendrive ficou mais seguro:** ao converter um jogo (ISO para ZSO, ZSO para ISO ou juntar as partes num
+  ISO), o programa confere o arquivo novo lendo direto do pendrive, e não mais da memória do Windows. Num pendrive falso ou
+  com defeito, a conferência agora falha e o jogo original fica como estava.
+- **Formatar protege mais pastas suas:** um disco que guarda a pasta de ROMs do Super Nintendo ou a pasta de correções de
+  PS1 deixa de ser oferecido na tela Formatar, como já acontecia com as pastas de jogos.
+- **Super Nintendo com pasta grande abre rápido:** o programa guarda o que leu de cada ROM e só lê de novo as que mudaram.
+  Trocar de pasta no meio de uma leitura para a leitura anterior na hora, e a seção não fica mais presa em "lendo".
+- **Catálogo de traduções:** se a internet faltou na primeira consulta, o programa tenta de novo depois de cinco minutos,
+  sem precisar fechar e abrir.
+- **PlayStation 1:** cancelar no fim da gravação não deixa mais o jogo sem nome na lista do OPL.
+- **Downloads:** um servidor lento demais deixa de segurar o download para sempre (depois de um minuto, precisa manter
+  pelo menos 2 KB por segundo). A lista de títulos, a lista de originais e o cheat de tela larga só valem quando vieram
+  mesmo do endereço pedido. A lista de títulos volta a se renovar quando o relógio do PC estava adiantado. A cópia guardada
+  de um app não se perde mais se a troca de versão falhar no meio.
+- **Mais leve:** a lista de originais é lida sem parar a janela, e reler o pendrive não abre de novo os jogos sem código
+  no nome.
+- **Super Nintendo com pasta grande:** com milhares de ROMs, a aba Apps travava a cada giro da roda do mouse. A lista de
+  ROMs agora tem rolagem própria e desenha só as linhas à vista.
+- **Atualizar pendrive:** na lista do acervo, a frase "Cópia diferente da do disco original…" e os nomes longos saíam
+  cortados na borda. Agora quebram linha.
+- **Baixar a lista com um clique (PS2, PS1 e Super Nintendo):** para conferir cópias, o programa agora oferece baixar a
+  lista dos jogos originais na hora, do GitHub, onde o projeto libretro guarda uma cópia das listas do Redump e do
+  No-Intro. Só baixa quando você diz Sim. Quem já tem o arquivo da lista continua podendo escolhê-lo. A janela **Conferir
+  cópia** da aba Jogos ganhou o botão **Baixar a lista** no lugar de "Abrir o site do Redump".
+- **Conferir as cópias de PS1:** o **Conferir as cópias…** das Configurações também confere os jogos da pasta de PS1, pela
+  faixa de dados de cada disco (a que a lista registra). Jogo de PS1 em `.zip` ou `.vcd` não é comparado. A lista do
+  **Atualizar pendrive** mostra o resultado também nos jogos de PS1.
+- **Super Nintendo: Conferir com a lista…** compara cada ROM da pasta com a lista do No-Intro, sem ler as ROMs de novo, e
+  mostra em Situação se é igual ao cartucho original ou diferente (normal em tradução ou hack).
+- **Conferir as cópias do acervo:** em Configurações, **Conferir as cópias…** lê todos os jogos da pasta de jogos e compara
+  cada um com a lista do Redump que você baixou (a mesma do "Conferir cópia" da aba Jogos). Diz quantos são iguais a uma
+  cópia do disco original e dá o nome dos diferentes, que é normal em tradução ou mod, mas pode ser cópia com defeito. Só
+  lê os arquivos. O resultado fica guardado: na segunda vez, só os jogos novos ou mudados são lidos, e Cancelar não perde o
+  que já foi lido. A lista do **Atualizar pendrive** mostra em cada jogo o que foi achado. Jogos de CD continuam sem
+  comparação.
+- **Olhar também as subpastas:** a seção Super Nintendo e a pasta de jogos das Configurações ganharam essa opção, marcada
+  por padrão. Desmarcada, só a pasta escolhida conta.
+- **Verificar pendrive** diz que conta os jogos de PS2.
+- **Correções prontas para jogos de PS1 (escondido até o teste num PS2):** na aba Jogos, com um jogo de PS1 escolhido,
+  **Correções prontas…** copia para a pasta do jogo no pendrive os arquivos de correção (`PATCH`, `TROJAN` e linhas do
+  `CHEATS.TXT`) de um pacote que você baixou. O PS2 Kit não traz nem baixa pacotes. O jogo é achado pelo código do disco
+  ou pelo nome (aí você confere), a janela mostra tudo o que vai mudar antes, e **Desfazer correção** deixa a pasta como
+  era. **Fica escondido** no programa publicado: só aparece aberto com `--correcoes-ps1`. Detalhes em
+  [docs/correcoes-de-ps1.md](docs/correcoes-de-ps1.md).
+- **Super Nintendo na lista de Apps do OPL (escondido até o teste num PS2):** a aba Apps ganhou uma seção que põe as
+  suas ROMs de Super Nintendo no pendrive, cada jogo como um item da lista de Apps do OPL, com nome e capa próprios,
+  tradução por arquivo IPS ou BPS que você já tenha, cópia dos saves para o computador e ajustes do emulador. O
+  emulador é baixado da página do autor na hora (licença de uso não comercial). **Fica escondido** no programa
+  publicado: só aparece aberto com `--super-nintendo`, até alguém conferir num PS2 que os jogos abrem. Detalhes em
+  [docs/super-nintendo.md](docs/super-nintendo.md).
+- **Traduções de Super Nintendo pelo catálogo (escondido junto com a seção acima):** a seção Super Nintendo reconhece a
+  ROM e, quando o catálogo de traduções do PS2 Kit tem uma para ela, mostra o grupo e quanto está pronto. **Traduzir**
+  baixa o arquivo direto da fonte do grupo, confere antes de usar e o escolhe como tradução do jogo; **Créditos** mostra
+  quem fez, a versão, o site e o leia-me. Só é baixado o que o grupo autorizou; o resto abre o site do grupo. Sem
+  internet, ou enquanto o catálogo não for publicado, nada muda: a tradução por arquivo continua como antes. **Fica
+  escondido** enquanto a seção Super Nintendo estiver escondida.
+- **Apps e Temas, listas vazias:** escolher a unidade com a aba **Apps** ou **Temas** aberta deixava as listas vazias, porque
+  a aba Jogos lia o pendrive primeiro e a leitura delas se perdia. Agora elas esperam a vez e leem.
+- **Capas para mods de fãs:** quando um mod ou tradução troca o código do disco e também o nome, o PS2 Kit consulta uma lista
+  nossa para saber qual é o jogo original e usa as capas dele. A lista é atualizada pela internet, sem precisar de versão nova,
+  e qualquer pessoa pode sugerir um mod pelo GitHub. A tela continua dizendo de onde a capa veio.
+- **Capas feitas para mods de fãs:** um mod sem jogo original de PS2 (conversão de outro console, coleção) ou com capa
+  própria pode ter artes feitas para ele, guardadas no repositório do projeto e apontadas pela mesma lista. Quando a base de
+  artes não tem nada para o código do jogo, **Baixar capas que faltam**, adicionar jogo e **Atualizar pendrive** usam essas
+  artes, e a tela diz "capas feitas para <mod>, por <autor>". O programa só usa a imagem se ela for exatamente a da lista.
+  Ainda não há nenhuma arte na pasta: sem ela, nada muda.
+- **Capas de jogos de outros consoles:** um mod de PS2 que é um jogo de outro console (um Super Mario 64 rodando no PS2) pode
+  ter, na nossa lista, a capa desse jogo na base **libretro-thumbnails** (as capas do RetroArch). O PS2 Kit baixa só essa capa,
+  na hora, e a põe em pé no tamanho do OPL; a tela diz "capa do jogo de <console> (<arquivo>), da base libretro-thumbnails".
+  Sem linha na lista, nada muda. Na seção Super Nintendo (escondida), cada jogo gravado sem imagem escolhida ganha a capa da
+  mesma base, e o botão novo **Baixar capas que faltam** faz o mesmo para os jogos que já estão no pendrive. A imagem que
+  você escolhe sempre ganha, e uma capa que falha nunca desfaz o jogo gravado.
+- **Jogos, opções de gravação mais simples:** no lugar das três caixas empilhadas há duas perguntas, cada uma com uma
+  resposta só: **Como gravar o jogo** (inteiro, compactado ou em partes) e **Nome do arquivo** (com o código ou só o nome).
+  O recomendado está marcado na própria opção, e a tela explica só a escolha feita.
+- **Jogos, janela estreita:** o título **No pendrive**, o filtro **Mostrar** e o código do jogo não são mais cortados. Os
+  botões passam para a linha de baixo, e **Exportar lista…** foi para a barra do alto da tela.
+- **Atualizar pendrive:** o botão **Seguir sem arrumar** do passo 2 agora vai para o passo 3, como o nome diz (antes
+  não mudava nada na tela), e desfaz todas as escolhas do passo 2: nomes, capas baixadas ou escolhidas à mão, qual
+  cópia repetida fica e os arquivos marcados para apagar. Antes, um arquivo marcado para apagar continuava marcado.
+- **Atualizar pendrive:** a pasta `KIT-OPL` que o próprio programa monta (botão **Montar Kit do OPL no pendrive…**)
+  não aparece mais em "Arquivos que não são de jogo nem do OPL" para apagar. Ela entra com as pastas do OPL que dá
+  para manter ao formatar. Uma pasta da pessoa com esse nome e outras coisas dentro continua aparecendo como antes.
+- **Atualizar pendrive:** depois de gravar no pendrive pelas abas Jogos, Apps ou Temas, a aba volta ao passo 1
+  lendo o pendrive de novo. Antes ela mostrava a leitura antiga (por exemplo, "0 jogos" e o espaço livre de antes)
+  até a pessoa clicar em **Atualizar lista**. Do passo 2 em diante as outras abas continuam travadas, então a conta de
+  espaço não fica velha.
+- **Atualizar pendrive:** com uma coisa só para arrumar, a tela diz "Encontrei 1 coisa para arrumar:" (antes
+  dizia "1 coisas").
+- **Proteção nova ao formatar:** antes de apagar qualquer coisa, o programa lê o começo do disco. Se ele estiver no
+  formato clássico do PS2 (o do HDLoader e do OPL no modo HDD, que o Windows mostra como vazio mesmo cheio de jogos e saves), a
+  formatação para sem apagar nada. Na tela **Formatar**, aparece a caixa **Apagar também o formato clássico do PS2** para
+  quem quer mesmo começar do zero; ela só vale para aquele mesmo disco, do jeito que ele estava quando o programa parou.
+  Em **Atualizar pendrive** não há caixa: o texto diz que nada foi apagado e manda usar a tela Formatar. Não conseguir
+  ler o começo do disco também para, sem apagar.
+- **Textos de falha da formatação:** depois que a gravação começou, falam em "disco", e não só em "pendrive".
+- **Formatar:** o motivo de recusa de disco com mais de 2 TB diz que o limite vale para pendrive e HD externo.
+- **PS1 mais completo (Etapa 10):** **Configurar…** na aba Jogos passa a valer para jogo de PS1 e abre uma janela
+  própria com os modos do POPStarter (som e cenas, imagem e abertura, e um campo com os outros comandos do arquivo). O
+  programa muda o `CHEATS.TXT` de cada disco no lugar: o que foi escrito à mão continua igual, e só a linha da opção
+  mexida muda. Na primeira mudança, o arquivo original fica como `CHEATS.TXT.bak`. Cada disco mantém os próprios
+  comandos; o `POPS\CHEATS.TXT` geral nunca é mexido. Lê UTF-8, Latin-1 e UTF-16; a coluna **Config** marca o jogo de
+  PS1 que tem o arquivo. **Cheats…** continua só para PS2. `.cue` que aponta para um `.bin` com outro nome ou com o
+  caminho de outro computador é corrigido na leitura só quando o nome do arquivo prova a ligação (o mesmo nome do
+  `.cue`, ou com "(Track N)"), na mesma pasta e sem mudar o `.cue`; a linha diz qual arquivo foi usado e, com dúvida,
+  ensina o nome certo. Jogo de PS1 em **`.ccd` + `.img`** é aceito. `.zip` de PS1 trocado ou danificado depois da lista
+  para com texto que diz o que fazer. A retomada depois de uma queda recupera as artes do jogo em `.zip`, o aviso de
+  fragmentação e a lista de jogos sem capa. Ainda não testado num PS2.
+- **Mais formatos de jogo (Etapa 9):** a aba Jogos aceita **`.cso`** (lido por dentro, como o `.zso`; vai para o pendrive
+  como ISO, partes ou ZSO) e **ISO dentro de `.zip` ou `.7z`**, lida direto do pacote, sem extrair no computador; a linha
+  do jogo diz isso. O pacote precisa ter uma ISO só; com senha, danificado ou com duas ISOs, o texto diz o que fazer.
+  `.chd` e `.nrg` são recusados com o pedido de converter para ISO. Numa pasta, pacote sem ISO de PS2 não vira linha
+  da lista; uma linha de aviso diz quantos ficaram de fora e o que fazer se algum for jogo de PS2. Arquivo de jogo
+  trocado depois de entrar na lista é recusado na cópia, com o pedido de escolher de novo.
+- **Conferir cópia com o Redump (Etapa 9):** a janela **Conferir cópia…** compara o MD5 com a lista do PlayStation 2 do
+  Redump, se você escolher uma. O programa não baixa nada: o botão abre o site, você baixa a lista e escolhe o arquivo.
+  Cópia fora da lista é explicada como normal em jogo traduzido ou modificado; jogo de CD não é comparado, porque a lista
+  guarda CD em outro formato.
+- **Mais apps na aba Apps (Etapa 8):** **wLaunchELF ISR**, a variante do gerenciador de arquivos que também lê pendrive
+  em exFAT (fica em `APPS\wLaunchELF_ISR`, ao lado do wLaunchELF de sempre), e **NHDDL**, outra forma de abrir jogos do
+  pendrive: o NHDDL mostra a lista e o Neutrino, que vai junto na mesma pasta, abre o jogo. A linha do NHDDL avisa que
+  ele mostra só jogos em `.iso` inteiro. Tudo é baixado na hora e conferido pela soma; se um dos dois pacotes da NHDDL
+  falha, nada vai para o pendrive. Ao remover o NHDDL, o programa pergunta se apaga também a pasta `nhddl` que ele cria
+  na raiz do pendrive (Cancelar é o padrão). Ainda não testado num PS2.
+- Arquivo de endereço fixo que sumiu da fonte agora diz para procurar uma versão mais nova do PS2 Kit, em vez de mandar
+  tentar mais tarde.
+- **Memory cards do pendrive (Etapa 7):** botão **Memory cards…** na aba Jogos, ao lado de **Verificar pendrive…**. A
+  janela lista os saves de cada memory card virtual do pendrive (jogo, nome no cartão, tamanho, data, pasta), com o
+  espaço livre do cartão. **Exportar save…** guarda um save num arquivo `.psu` no computador e **Levar para o PCSX2…**
+  guarda uma cópia do cartão no formato do emulador PCSX2 (`.ps2`); nos dois o cartão do pendrive só é lido. Save com
+  defeito aparece marcado e não é exportado.
+- **Escolher artes (Etapa 4):** a imagem do computador aparece na prévia já como vai para o pendrive, e a legenda diz o
+  que houve: `do computador, ajustada para 140 × 200`, com `(cortei as beiradas)` ou `(com faixas nas bordas)` quando
+  for o caso. Imagem que não serve mostra o motivo no lugar da prévia e não é escolhida; a arte do pendrive continua.
+- Para a medição das capas no PS2: `scripts\criar-artes-de-medicao.ps1` desenha as capas de teste numa pasta do
+  computador, e `docs/medicoes/modelo-artes-no-ps2.md` é o modelo do resultado. A redução para 256 cores ficou pronta,
+  mas o programa só passa a usá-la depois da medição; o que ele grava hoje não muda.
+- **Recuperar jogos em partes (Etapa 3):** partes `ul.…` que estão no pendrive mas fora da lista `ul.cfg` (lista apagada,
+  cópia interrompida) podem voltar pela tela Jogos, botão **Recuperar jogos…**, ou pelo Corrigir do **Verificar pendrive**.
+  A janela mostra o que será gravado e como a lista vai ficar; o `ul.cfg` antigo fica guardado em `PS2KIT\ul` no pendrive e
+  **Devolver o ul.cfg antigo…** desfaz. O programa descobre o nome pelas partes; sem acerto, renomeia as partes para o nome
+  sugerido. Jogo com parte faltando (inclusive só a última, percebida pelo tamanho do disco) não é recuperado.
+- **Verificar pendrive** acha mais problemas do `ul.cfg`: nome que não confere com as partes, quantidade de partes ou mídia
+  errada, registro repetido ou sem partes; e em exFAT sugere voltar o jogo em partes para ISO.
+- **Voltar para ISO…:** o botão "Converter ISO ↔ ZSO…" muda de nome com um jogo em partes escolhido e junta as partes numa
+  ISO conferida por MD5; só então tira o jogo da lista e apaga as partes.
+- **Apagar sobras** nunca apaga um jogo em partes inteiro: só sai o que não fecha um jogo, a pergunta conta só isso e diz
+  quais jogos ficam. Com um conserto parado no meio, nada é apagado.
+- **Devolver o ul.cfg antigo…** sempre tem saída para um conserto parado no meio, mesmo com o `ul.cfg` sumido ou mudado
+  depois (aí o `ul.cfg` fica e cada jogo termina com todas as partes sob um nome só, e a tela diz).
+- **Atualizar pendrive** não começa com um conserto da lista parado no meio (manda devolver antes), e no "Manter alguns" a
+  pasta `PS2KIT` com as cópias do `ul.cfg` vem marcada para ficar.
+- Nada da Etapa 3 foi conferido num PS2 nem num pendrive real; roteiro em `docs/testes/2026-12-17-conserto-do-ul.md`.
+
+- **Cópia mais rápida em HD externo e pendrive bom:** o programa agora lê o pedaço seguinte do jogo enquanto grava o
+  anterior (cópia de jogo, de backup, de partes do OPL antigo, de jogo de PS1, ao juntar partes e ao descomprimir ZSO).
+  Num pendrive USB 2.0 comum não muda nada (medido: ~17 MB/s antes e depois), porque quem segura é a gravação no pendrive.
+- **Capa para tradução que troca o código do disco:** quando a base de artes não tem o código do jogo (ex.: Battle Stadium
+  D.O.N em português usa `MALL_026.04`), o programa procura o mesmo jogo pelo nome na lista de títulos e usa as capas do
+  original, gravadas com o código do pendrive. Ele avisa de onde vieram. Vale para "Baixar capas que faltam", para a cópia
+  de jogo novo e para o Atualizar pendrive. Ainda não aparece na janela de escolher artes (dois cliques no jogo).
+- **Tentar de novo só o que falhou:** depois de uma conversão ISO ↔ ZSO com falhas, o programa pergunta se repete só os jogos
+  que falharam. Na cópia, a tela diz que o botão "Adicionar ao pendrive" repete só os que não foram.
+- **Textos:** o Verificar pendrive agora chama os botões pelo nome certo ("Baixar capas que faltam", aba Apps), e o leitor
+  de tela lê o nome dos temas, das etapas e das escolhas de formatação em vez do nome interno do programa.
 
 ## [0.14.1] — 2026-12-14 (versão de testes)
 

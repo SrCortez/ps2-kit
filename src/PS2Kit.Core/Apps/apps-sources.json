@@ -58,6 +58,72 @@
       }
     },
     {
+      "Id": "wlaunchelf-isr",
+      "Kind": "App",
+      "Title": "wLaunchELF ISR",
+      "Summary": "Gerenciador de arquivos do PS2, na variante que também lê pendrive em exFAT.",
+      "Source": "github.com/israpps/wLaunchELF_ISR (sem licença declarada)",
+      "Folder": "wLaunchELF_ISR",
+      "Boot": "BOOT-EXFAT.ELF",
+      "ReleaseApi": "https://api.github.com/repos/israpps/wLaunchELF_ISR/releases/tags/latest",
+      "Asset": "BOOT-EXFAT.ELF",
+      "Files": ["BOOT-EXFAT.ELF"],
+      "Tested": {
+        "Version": "14/01/2026",
+        "Date": "2026-01-14T03:22:06+00:00",
+        "Url": "https://github.com/israpps/wLaunchELF_ISR/releases/download/latest/BOOT-EXFAT.ELF",
+        "Size": 356052,
+        "Sha256": "2254D5684904D42088421FC6EF6CF46299FAA8C85E5764A3789DE7108180A6D7"
+      }
+    },
+    {
+      "Id": "nhddl",
+      "Kind": "App",
+      "Title": "NHDDL",
+      "Summary": "Outra forma de abrir jogos do pendrive: o NHDDL mostra a lista e o Neutrino abre o jogo.",
+      "Source": "github.com/pcm720/nhddl (licença AFL-3.0)",
+      "Folder": "NHDDL",
+      "Boot": "nhddl.elf",
+      "Asset": "nhddl-v1.2.2.zip",
+      "Url": "https://github.com/pcm720/nhddl/releases/download/v1.2.2/nhddl-v1.2.2.zip",
+      "Size": 363443,
+      "Sha256": "784469248B1767EB324DA4504C704413EA797A8C06AF564AF2AFA50529CACB04",
+      "Version": "1.2.2",
+      "Files": ["nhddl.elf"],
+      "With": "neutrino",
+      "Leftover": { "Folder": "nhddl" }
+    },
+    {
+      "Id": "neutrino",
+      "Kind": "Part",
+      "Title": "Neutrino",
+      "Summary": "Abre o jogo que o NHDDL mostra.",
+      "Source": "github.com/ps2max32/neutrino (licença AFL-3.0)",
+      "Folder": "NHDDL",
+      "Asset": "neutrino_v1.8.0-35-g7b6e14b.7z",
+      "Url": "https://github.com/pcm720/nhddl/releases/download/v1.2.2/neutrino_v1.8.0-35-g7b6e14b.7z",
+      "Size": 206797,
+      "Sha256": "D43289CCF1B89007FBCFB487C1BEB355D81638C3EFE90C756F1DA0EFEBE6A56E",
+      "Version": "1.8.0-35",
+      "Files": [
+        "neutrino.elf", "version.txt", "config/bsd-ata-net.toml", "config/bsd-ata.toml", "config/bsd-ilink.toml",
+        "config/bsd-mmce.toml", "config/bsd-mx4sio.toml", "config/bsd-udpbd-hdd.toml", "config/bsd-udpbd.toml",
+        "config/bsd-udpfs.toml", "config/bsd-usb-debug.toml", "config/bsd-usb.toml", "config/bsdfs-bd.toml", "config/bsdfs-exfat.toml",
+        "config/bsdfs-hdl.toml", "config/compat.toml", "config/emu-ata-file.toml", "config/emu-dvd-esr.toml", "config/emu-dvd-file.toml",
+        "config/emu-mc-file.toml", "config/i_bdm.toml", "config/i_dev9_hidden.toml", "config/i_dev9_ns.toml", "config/p-freemem.toml",
+        "config/p-membo.toml", "config/p-membo2k.toml", "config/p-steeldr.toml", "config/p-uya.toml", "config/system.toml",
+        "modules/ata_bd.irx", "modules/atad_emu.irx", "modules/bdfs.irx", "modules/bdm.irx", "modules/bdmfs_fatfs.irx",
+        "modules/cdvdfsv.irx", "modules/cdvdman_emu.irx", "modules/cdvdman_esr1.irx", "modules/cdvdman_esr2.irx",
+        "modules/dev9_hidden.irx", "modules/dev9_ns.irx", "modules/ee_core.elf", "modules/eesync.irx", "modules/fakemod.irx",
+        "modules/fhi_bd.irx", "modules/fileXio.irx", "modules/hdlfs.irx", "modules/IEEE1394_bd_mini.irx", "modules/iLinkman.irx",
+        "modules/imgdrv.irx", "modules/iomanX.irx", "modules/mc_emu.irx", "modules/ministack.irx", "modules/mmcefhi.irx",
+        "modules/mmceman.irx", "modules/mx4sio_bd_mini.irx", "modules/patch_freemem.irx", "modules/patch_membo.irx",
+        "modules/patch_rc_uya.irx", "modules/ps2hdd-bdm.irx", "modules/smap.irx", "modules/udnl-t300.irx", "modules/udnl.irx",
+        "modules/udpbd.irx", "modules/udpfs_bd.irx", "modules/udpfs_fhi.irx", "modules/udpfs_ioman.irx", "modules/usbd_mini.irx",
+        "modules/usbmass_bd_mini.irx"
+      ]
+    },
+    {
       "Id": "cheatdevice",
       "Kind": "App",
       "Title": "Cheat Device",
@@ -72,6 +138,21 @@
       "Version": "1.7.5",
       "Files": ["cheatdevice.elf", "CheatDatabase.zip", "CheatDevicePS2.ini"],
       "Ini": { "File": "CheatDevicePS2.ini", "Key": "boot1", "Value": "mass:APPS/OPL/OPNPS2LD.ELF" }
+    },
+    {
+      "Id": "snes9x",
+      "Kind": "App",
+      "Title": "Snes9x (Super Nintendo)",
+      "Summary": "Abre jogos de Super Nintendo. Instalado sozinho, mostra a lista de jogos da pasta snes9x/roms (o modo simples).",
+      "Source": "github.com/MrSlopster/snes9x-ps2 (licença Snes9x, uso não comercial)",
+      "Folder": "Snes9x",
+      "Boot": "snes9x-ps2-r9.elf",
+      "Asset": "snes9x-ps2-r9.elf",
+      "Url": "https://github.com/MrSlopster/snes9x-ps2/releases/download/ps2-r9/snes9x-ps2-r9.elf",
+      "Size": 5108656,
+      "Sha256": "28E61974C87D99FDECFB55EAADFC787B9FFADB6A8C5490270AC987405ABD0EDE",
+      "Version": "r9",
+      "Files": ["snes9x-ps2-r9.elf"]
     }
   ]
 }

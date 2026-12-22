@@ -61,7 +61,7 @@ public sealed partial class ConvertManyViewModel : ObservableObject
     {
         0 => Strings.ConvertMany_CountNone,
         1 => Strings.ConvertMany_CountOne,
-        var n => string.Format(Format.PtBr, Strings.ConvertMany_CountMany, n),
+        var n => string.Format(Format.Culture, Strings.ConvertMany_CountMany, n),
     };
 
     /// <summary>"Precisa de até X livres no pendrive (tem Y)." and what to expect when it is tight; empty with nothing checked.</summary>
@@ -70,7 +70,7 @@ public sealed partial class ConvertManyViewModel : ObservableObject
         get
         {
             if (!Rows.Any(r => r.Checked)) return "";
-            var space = string.Format(Format.PtBr, Strings.ConvertMany_Space, Format.Size(NeededBytes), Format.Size(_freeBytes));
+            var space = string.Format(Format.Culture, Strings.ConvertMany_Space, Format.Size(NeededBytes), Format.Size(_freeBytes));
             return Fits ? space : $"{space} {(MayFit ? Strings.ConvertMany_SpaceTight : Strings.ConvertMany_SpaceShort)}";
         }
     }
@@ -117,14 +117,14 @@ public sealed class ConvertManyRow(InstalledGameViewModel game, StickConversion 
     /// <summary>The size of the file; for a ZSO also the ISO it turns into ("2,1 GB → ISO de 4,3 GB").</summary>
     public string SizeText => Plan.ToZso || Plan.Problem is not null
         ? Format.Size(Plan.Game.SizeBytes)
-        : string.Format(Format.PtBr, Strings.ConvertMany_SizeToIso, Format.Size(Plan.Game.SizeBytes), Format.Size(Plan.IsoBytes));
+        : string.Format(Format.Culture, Strings.ConvertMany_SizeToIso, Format.Size(Plan.Game.SizeBytes), Format.Size(Plan.IsoBytes));
 
     /// <summary>Free space this game needs while it is converted.</summary>
     public long NeededBytes => Plan.IsoBytes + CopyPlanner.SpareBytes;
 
     /// <summary>Why it cannot be converted, or that it does not fit right now; null when there is nothing to say.</summary>
     public string? Note => Plan.Problem
-        ?? (Plan.NoSpace is null ? null : string.Format(Format.PtBr, Strings.ConvertMany_NoSpaceNow, Format.Size(NeededBytes)));
+        ?? (Plan.NoSpace is null ? null : string.Format(Format.Culture, Strings.ConvertMany_NoSpaceNow, Format.Size(NeededBytes)));
 
     /// <summary>Lack of space does not lock the box: the smaller games may free enough.</summary>
     public bool CanConvert => Plan.Problem is null;

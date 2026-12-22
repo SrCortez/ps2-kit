@@ -17,6 +17,9 @@ public sealed record StickThemeRow(StickTheme Theme)
         ThemeState.NoConfig => Strings.Themes_NoConfig,
         _ => Strings.Themes_NotListed,
     };
+
+    /// <summary>What the screen reader says for the line (without it, the record's own text with every field).</summary>
+    public override string ToString() => $"{Name}, {StateText}";
 }
 
 /// <summary>One theme of ThemeLab PS, as a card: picture, who made it and whether it is already on the stick.</summary>
@@ -26,11 +29,14 @@ public sealed partial class ThemeCard(CatalogTheme theme) : ObservableObject
     public string Name => Theme.Name;
     public string Comment => Theme.Comment;
 
-    public string Credit => string.Format(Format.PtBr, Strings.Themes_Credit,
-        Theme.Author is { } author ? string.Format(Format.PtBr, Strings.Themes_By, author) : Strings.Themes_NoAuthor,
+    /// <summary>What the screen reader says for the card, instead of the type name.</summary>
+    public override string ToString() => Name;
+
+    public string Credit => string.Format(Format.Culture, Strings.Themes_Credit,
+        Theme.Author is { } author ? string.Format(Format.Culture, Strings.Themes_By, author) : Strings.Themes_NoAuthor,
         Theme.License ?? Strings.Themes_NoLicense);
 
-    public string Details => Theme.Genre.Length == 0 ? SizeOf(Theme.Size) : string.Format(Format.PtBr, Strings.Themes_Credit, Theme.Genre, SizeOf(Theme.Size));
+    public string Details => Theme.Genre.Length == 0 ? SizeOf(Theme.Size) : string.Format(Format.Culture, Strings.Themes_Credit, Theme.Genre, SizeOf(Theme.Size));
 
     /// <summary>Only when the site itself says it was not seen on a console yet.</summary>
     public string Notice => Theme.Checked == false ? Strings.Themes_NotChecked : "";
@@ -38,8 +44,8 @@ public sealed partial class ThemeCard(CatalogTheme theme) : ObservableObject
     public bool HasPage => Theme.Page is not null;
 
     /// <summary>For the screen reader: the buttons of all cards look the same.</summary>
-    public string PutName => string.Format(Format.PtBr, Strings.Themes_PutName, Name);
-    public string PageName => string.Format(Format.PtBr, Strings.Themes_PageName, Name);
+    public string PutName => string.Format(Format.Culture, Strings.Themes_PutName, Name);
+    public string PageName => string.Format(Format.Culture, Strings.Themes_PageName, Name);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNoPreview))]
@@ -53,7 +59,7 @@ public sealed partial class ThemeCard(CatalogTheme theme) : ObservableObject
     internal string Folder { get; set; } = theme.Folder ?? ThemeCandidate.Prefix + theme.Name;
 
     /// <summary>"0,5 MB": themes are small, so one decimal.</summary>
-    internal static string SizeOf(long bytes) => string.Format(Format.PtBr, Strings.Themes_Size, Math.Max(0.1, bytes / (1024d * 1024)));
+    internal static string SizeOf(long bytes) => string.Format(Format.Culture, Strings.Themes_Size, Math.Max(0.1, bytes / (1024d * 1024)));
 
     /// <summary>The picture, small enough for the card and usable by any thread; null when the bytes are not one.</summary>
     internal static ImageSource? Decode(byte[]? bytes)

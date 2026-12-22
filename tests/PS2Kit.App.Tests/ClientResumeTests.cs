@@ -126,7 +126,7 @@ public sealed class ClientResumeTests
 
         await vm.SetDriveAsync(Target());
         Assert.NotNull(vm.StickDisk);
-        Assert.Equal(string.Format(Format.PtBr, Strings.Format_Instruction, "E:"), vm.Instruction);
+        Assert.Equal(string.Format(Format.Culture, Strings.Format_Instruction, "E:"), vm.Instruction);
         Assert.Equal(Strings.Format_DontSwap, vm.DontSwapText);
         Assert.False(vm.FormatAgainCommand.CanExecute(null));   // no letter typed
         vm.Typed = "X:";
@@ -245,7 +245,7 @@ public sealed class ClientResumeTests
 
         await vm.CheckPendingAsync();
 
-        Assert.Equal(string.Format(Format.PtBr, Strings.Client_UnreadableJob, file, BackupFolder), vm.UnreadableJobText);
+        Assert.Equal(string.Format(Format.Culture, Strings.Client_UnreadableJob, file, BackupFolder), vm.UnreadableJobText);
         Assert.Contains(file, vm.UnreadableJobText);
         Assert.Contains(BackupFolder, vm.UnreadableJobText);
         Assert.Null(vm.PendingText);   // nothing to continue
@@ -271,7 +271,7 @@ public sealed class ClientResumeTests
 
         await vm.CheckPendingAsync();
 
-        Assert.Equal(string.Format(Format.PtBr, Strings.Client_UnreadableJobNoBackup, file, BackupWriter.ParentFolder), vm.UnreadableJobText);
+        Assert.Equal(string.Format(Format.Culture, Strings.Client_UnreadableJobNoBackup, file, BackupWriter.ParentFolder), vm.UnreadableJobText);
     }
 
     [Fact]

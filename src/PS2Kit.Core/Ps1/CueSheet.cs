@@ -26,7 +26,7 @@ public static class CueParser
     private const int MaxMinutes = 999;   // far above any CD (about 80), far below what would overflow
 
     private static Ps1FormatException Malformed(string what) =>
-        new($"O CUE está malformado: {what}. Gere o CUE de novo.");
+        new(TextFormat.With(Texts.CueSheet_Malformed, what));
 
     /// <summary>Digits already matched as ASCII; this only refuses a number outside <paramref name="min"/>..<paramref name="max"/> (or too long to be one).</summary>
     private static int Number(string digits, int min, int max, string what) =>
@@ -57,14 +57,14 @@ public static class CueParser
 
             if (GapLine.IsMatch(line))
                 throw new Ps1FormatException(
-                    "Este CUE usa PREGAP ou POSTGAP, que o programa ainda não sabe converter. Use um CUE gerado com os arquivos .bin completos.");
+                    Texts.CueSheet_Parse);
 
             var m = FileLine.Match(line);
             if (m.Success)
             {
                 if (!m.Groups["t"].Value.Equals("BINARY", StringComparison.OrdinalIgnoreCase))
                     throw new Ps1FormatException(
-                        "Este CUE aponta para um arquivo que não é .bin (BINARY). Use a imagem em .bin com o .cue correspondente.");
+                        Texts.CueSheet_Parse2);
                 files.Add(m.Groups["n"].Value);
                 continue;
             }
@@ -73,10 +73,10 @@ public static class CueParser
             if (m.Success)
             {
                 if (files.Count == 0)
-                    throw new Ps1FormatException("O CUE está malformado: uma faixa aparece antes do arquivo .bin. Gere o CUE de novo.");
+                    throw new Ps1FormatException(Texts.CueSheet_Parse3);
                 var isData = !m.Groups["t"].Value.Equals("AUDIO", StringComparison.OrdinalIgnoreCase);
-                var number = Number(m.Groups["n"].Value, 1, MaxTracks, "uma faixa tem número fora de 01 a 99");
-                if (pending.Count >= MaxTracks) throw Malformed("tem faixas demais (um CD tem no máximo 99)");
+                var number = Number(m.Groups["n"].Value, 1, MaxTracks, Texts.CueSheet_Parse4);
+                if (pending.Count >= MaxTracks) throw Malformed(Texts.CueSheet_Parse5);
                 pending.Add(new Pending(number, isData, files.Count - 1, m.Groups["t"].Value));
                 continue;
             }
@@ -84,26 +84,26 @@ public static class CueParser
             m = IndexLine.Match(line);
             if (m.Success && pending.Count > 0)
             {
-                const string badPosition = "uma posição (INDEX) tem minuto, segundo ou quadro inválido";
+                var badPosition = Texts.CueSheet_badPosition;
                 var frames = Number(m.Groups["m"].Value, 0, MaxMinutes, badPosition) * 4500L
                              + Number(m.Groups["s"].Value, 0, 59, badPosition) * 75L
                              + Number(m.Groups["f"].Value, 0, 74, badPosition);
-                var idx = Number(m.Groups["i"].Value, 0, 99, "uma posição (INDEX) tem número fora de 00 a 99");
+                var idx = Number(m.Groups["i"].Value, 0, 99, Texts.CueSheet_Parse6);
                 if (idx == 0) pending[^1].Index0 = frames;
                 else if (idx == 1) pending[^1].Index1 = frames;
             }
         }
 
         if (pending.Count == 0)
-            throw new Ps1FormatException("O CUE não tem nenhuma faixa. Confira se o arquivo é mesmo o CUE de um jogo.");
+            throw new Ps1FormatException(Texts.CueSheet_Parse7);
         if (!pending[0].IsData)
-            throw new Ps1FormatException("A primeira faixa do CUE não é de dados, então não parece um jogo de PlayStation. Confira o arquivo.");
+            throw new Ps1FormatException(Texts.CueSheet_Parse8);
 
         var tracks = new List<CueTrack>(pending.Count);
         foreach (var p in pending)
         {
             if (p.Index1 is not { } i1)
-                throw new Ps1FormatException($"A faixa {p.Number} do CUE não tem posição (INDEX 01). Gere o CUE de novo.");
+                throw new Ps1FormatException(TextFormat.With(Texts.CueSheet_Parse9, p.Number));
             tracks.Add(new CueTrack(p.Number, p.IsData, p.FileIndex, p.Index0 ?? i1, i1, p.Mode));
         }
         return new CueSheet(files, tracks);

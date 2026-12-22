@@ -28,6 +28,10 @@ public sealed partial class RenameViewModel(InstalledGame game, IsoNaming naming
         new(new InstalledGame(null, Path.GetFileNameWithoutExtension(elfPath), GameStorage.IsoDvd, elfPath, 0, []),
             IsoNaming.New, Path.GetFileNameWithoutExtension(elfPath)) { IsAppName = true };
 
+    /// <summary>The name a Super Nintendo game gets in OPL's Apps list (stage 14): same rules as an app's.</summary>
+    public static RenameViewModel ForSnes(string title) =>
+        new(new InstalledGame(null, title, GameStorage.IsoDvd, title, 0, []), IsoNaming.New, title) { IsAppName = true };
+
     private bool IsPs1Title { get; init; }
 
     private bool IsAppName { get; init; }
@@ -54,11 +58,11 @@ public sealed partial class RenameViewModel(InstalledGame game, IsoNaming naming
         : Title.Length == 0 ? "" : StickExam.FinalName(Game, Title, naming);
 
     /// <summary>"Nome atual: …" for a rename; for an app, only the file that was picked (nothing is being renamed).</summary>
-    public string CurrentText => string.Format(Format.PtBr, IsAppName ? Strings.Rename_AppFile : Strings.Rename_Current, CurrentName);
+    public string CurrentText => string.Format(Format.Culture, IsAppName ? Strings.Rename_AppFile : Strings.Rename_Current, CurrentName);
 
     /// <summary>The OK button: "Instalar" for an app, "Renomear" otherwise.</summary>
     public string OkText => IsAppName ? Strings.Apps_Install : Strings.Rename_Ok;
-    public string FinalText => string.Format(Format.PtBr, Strings.Rename_Final, FinalName);
+    public string FinalText => string.Format(Format.Culture, Strings.Rename_Final, FinalName);
 
     /// <summary>Says the name will be cut, or null.</summary>
     public string? LimitWarning

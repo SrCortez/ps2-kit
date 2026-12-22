@@ -81,7 +81,7 @@ public sealed class RawSectorStream : Stream
         {
             1 => 16,
             2 => 24,
-            _ => throw new InvalidDataException("O arquivo não é uma imagem com setores de 2352 bytes."),
+            _ => throw new InvalidDataException(Texts.RawSectorStream_LoadSector),
         };
     }
 

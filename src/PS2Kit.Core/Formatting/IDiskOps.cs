@@ -16,13 +16,21 @@ public interface IDiskOps
     IDisposable LockVolumes(DiskInfo d);
 
     /// <summary>
-    /// Erases the old contents and writes the new partition table, with a FAT32 already inside the partition when
+    /// Reads the first sector of the disk, after proving on that very handle that it is the chosen one, and returns its
+    /// bytes (512 or 4096), for the caller to look for the classic PS2 format (<see cref="ApaHeader"/>). Writes nothing.
+    /// Only valid while the result of <see cref="LockVolumes"/> is alive.
+    /// </summary>
+    /// <exception cref="IOException">The sector could not be read, or the disk not proved: the caller stops without writing.</exception>
+    byte[] ReadFirstSector(DiskInfo d);
+
+    /// <summary>
+    /// Erases the old contents and writes the new partition table (MBR, or GPT when <see cref="FormatPlan.UseGpt"/>), with a FAT32 already inside the partition when
     /// <see cref="FormatPlan.EarlyFat32"/> asks for it. Only valid while the result of <see cref="LockVolumes"/> is alive.
     /// Cannot be cancelled.
     /// </summary>
     /// <exception cref="VolumeInUseException">Windows refused a write because a volume there is in use.</exception>
     /// <exception cref="DiskUntouchedException">Refused before the first write. Any other exception may come after it.</exception>
-    void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress);
+    void WriteSinglePartition(DiskInfo d, FormatPlan p, IProgress<double>? progress);
 
     /// <summary>
     /// Makes the partition just written ready (its FAT32 may be there already) and returns the root of its volume (<c>G:\</c>).
@@ -47,6 +55,7 @@ public interface IDiskOps
 /// </param>
 public sealed record DiskReadBack(ActualLayout Layout, string? LayoutId);
 
+/// <param name="PartitionType">The type of the partition on a GPT disk; null on an MBR one, where <paramref name="MbrType"/> says it.</param>
 public sealed record ActualLayout(
     bool IsMbr,
     int PartitionCount,
@@ -56,7 +65,8 @@ public sealed record ActualLayout(
     string FileSystem,
     int ClusterBytes,
     string Label,
-    string Root);
+    string Root,
+    Guid? PartitionType = null);
 
 /// <summary>Another program is using a volume of the disk, so Windows refused to lock, write or format.</summary>
 public sealed class VolumeInUseException(string message, Exception? inner = null) : IOException(message, inner)

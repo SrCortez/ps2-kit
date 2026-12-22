@@ -80,7 +80,7 @@ public sealed class FolderTestStore : ITestStore
     private static void RequireDriveRoot(string root)
     {
         if (root is not [_, ':', '\\'] || !char.IsAsciiLetter(root[0]))
-            throw new ArgumentException(@"O teste de capacidade só funciona na raiz de uma unidade, como G:\.", nameof(root));
+            throw new ArgumentException(Texts.FolderTestStore_RequireDriveRoot, nameof(root));
     }
 
     public long FreeBytes => new DriveInfo(Path.GetPathRoot(_root)!).AvailableFreeSpace;
@@ -218,8 +218,7 @@ public sealed class FolderTestStore : ITestStore
     private static void RefuseLink(DirectoryInfo folder)
     {
         if (IsLink(folder))
-            throw new IOException($"A pasta \"{folder.FullName}\" é um atalho para outro lugar, então o PS2 Kit não mexeu nela. " +
-                                  "O que fazer: apague esse atalho pelo Explorador de Arquivos e tente de novo.");
+            throw new IOException(TextFormat.With(Texts.FolderTestStore_RefuseLink, folder.FullName));
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]

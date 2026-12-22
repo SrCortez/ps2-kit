@@ -172,7 +172,7 @@ public sealed class ClientViewTests
         var view = await HostAsync(new ClientView { DataContext = vm });
 
         Assert.Contains(Texts(view), t => t.Text == Strings.Format_DontSwap);
-        Assert.Contains(Texts(view), t => t.Text == string.Format(Format.PtBr, Strings.Format_Instruction, vm.StickDisk!.ConfirmText));
+        Assert.Contains(Texts(view), t => t.Text == string.Format(Format.Culture, Strings.Format_Instruction, vm.StickDisk!.ConfirmText));
         var box = Ui.All<TextBox>(view).Single(b => b.IsVisible && b.MaxLength == 10);
         var start = ButtonOf(view, Strings.Client_Start);
         Assert.False(start.IsEnabled);          // the letter is not typed yet

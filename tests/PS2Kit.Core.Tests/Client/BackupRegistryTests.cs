@@ -73,6 +73,26 @@ public sealed class BackupRegistryTests : IDisposable
     }
 
     [Fact]
+    public void Network_library_folder_is_protected_too_even_with_the_function_hidden()
+    {
+        var paths = new ClientDataPaths(Path.Combine(_tmp, "dados"));
+        new PS2Kit.Core.Settings.SettingsStore(paths.Settings).Save(
+            new(@"D:\Jogos") { NetworkFolder = new PS2Kit.Core.Sharing.NetworkFolder(@"D:\PS2Rede", @"\\?\Volume{1}\") });
+        Assert.Equal([@"D:\Jogos", @"D:\PS2Rede"], UserDataFolders.Read(paths));
+    }
+
+    [Fact]
+    public void Folders_of_super_nintendo_roms_and_of_ps1_fixes_are_protected_too()
+    {
+        var paths = new ClientDataPaths(Path.Combine(_tmp, "dados"));
+        new PS2Kit.Core.Settings.SettingsStore(paths.Settings).Save(
+            new(@"D:\Jogos") { SnesFolder = @"F:\SNES", Ps1FixesFolder = @"G:\Correcoes" });
+        Assert.Equal([@"D:\Jogos", @"F:\SNES", @"G:\Correcoes"], UserDataFolders.Read(paths));
+        // The rule of the network library keeps looking only at the games folders.
+        Assert.Equal([@"D:\Jogos"], UserDataFolders.Games(paths));
+    }
+
+    [Fact]
     public void Unreadable_list_is_set_aside_and_never_written_over()
     {
         // B-11: the old records stay on disk for inspection; the next save starts a new list beside them.

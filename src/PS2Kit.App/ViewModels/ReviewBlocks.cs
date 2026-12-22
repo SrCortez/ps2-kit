@@ -46,7 +46,7 @@ public static class ReviewBlocks
         return blocks;
     }
 
-    private static string Summary(int count, long bytes) => string.Format(Format.PtBr, Strings.Client_ReviewSummary, Format.Games(count), Format.Size(bytes));
+    private static string Summary(int count, long bytes) => string.Format(Format.Culture, Strings.Client_ReviewSummary, Format.Games(count), Format.Size(bytes));
 
     private static ReviewBlock? Attention(ClientPlan plan) =>
         plan.Warnings.Count == 0 ? null
@@ -71,7 +71,7 @@ public static class ReviewBlocks
         // OPL folders the plan does not keep go with the formatting ("Manter alguns" only).
         var kept = plan.KeptFolders.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var goneFolders = plan.Formats ? (examFolders ?? []).Where(f => !kept.Contains(f.Name)).ToList() : [];
-        lines.AddRange(goneFolders.Select(f => new ReviewLine("− " + string.Format(Format.PtBr, Strings.Client_ReviewFolder, f.Name), Format.Size(f.SizeBytes), Strings.Client_ReviewNoteFormatting)));
+        lines.AddRange(goneFolders.Select(f => new ReviewLine("− " + string.Format(Format.Culture, Strings.Client_ReviewFolder, f.Name), Format.Size(f.SizeBytes), Strings.Client_ReviewNoteFormatting)));
         var strayNote = plan.Formats ? Strings.Client_ReviewNoteFormatting : Strings.Client_ReviewNoteMarked;
         lines.AddRange(plan.DeletedStrays.Select(s => new ReviewLine("− " + s.RelativePath, Format.Size(s.SizeBytes), strayNote)));
         // Loose .elf and .cfg files of the root are erased by the formatting too; the list of apps stays when APPS stays.
@@ -84,7 +84,7 @@ public static class ReviewBlocks
             + goneRootFiles.Sum(f => f.SizeBytes);
         var summary = plan.DeletedStrays.Count == 0 && goneFolders.Count == 0 && goneRootFiles.Count == 0
             ? Summary(plan.Leaving.Count, bytes)
-            : string.Format(Format.PtBr, Strings.Client_ReviewSummary, string.Format(Format.PtBr, Strings.Client_ReviewItems, lines.Count), Format.Size(bytes));
+            : string.Format(Format.Culture, Strings.Client_ReviewSummary, string.Format(Format.Culture, Strings.Client_ReviewItems, lines.Count), Format.Size(bytes));
         return new ReviewBlock(Strings.Client_ReviewBlockLeaving, summary, lines, false);
     }
 
@@ -96,14 +96,14 @@ public static class ReviewBlocks
         if (renamed.Count > 0)
         {
             var details = renamed.Select(p => new ReviewLine(
-                string.Format(Format.PtBr, Strings.Client_ReviewRenameItem, p.Game.Storage == GameStorage.Ul ? p.Game.Title : Path.GetFileName(p.Game.Path), p.FinalName), null, null)).ToList();
-            lines.Add(new ReviewLine(renamed.Count == 1 ? Strings.Client_ReviewRenamesOne : string.Format(Format.PtBr, Strings.Client_ReviewRenamesMany, renamed.Count), null, null) { Details = details });
+                string.Format(Format.Culture, Strings.Client_ReviewRenameItem, p.Game.Storage == GameStorage.Ul ? p.Game.Title : Path.GetFileName(p.Game.Path), p.FinalName), null, null)).ToList();
+            lines.Add(new ReviewLine(renamed.Count == 1 ? Strings.Client_ReviewRenamesOne : string.Format(Format.Culture, Strings.Client_ReviewRenamesMany, renamed.Count), null, null) { Details = details });
         }
         int ul = plan.Staying.Count(p => p.Target == GameStorage.Ul);
         if (ul > 0)
-            lines.Add(new ReviewLine(ul == 1 ? Strings.Client_ReviewUlOne : string.Format(Format.PtBr, Strings.Client_ReviewUlMany, ul), null, null));
+            lines.Add(new ReviewLine(ul == 1 ? Strings.Client_ReviewUlOne : string.Format(Format.Culture, Strings.Client_ReviewUlMany, ul), null, null));
         lines.AddRange(plan.Staying.Select(p => new ReviewLine(p.Title, Format.Size(p.Game.SizeBytes), null)));
-        lines.AddRange(plan.KeptFolders.Select(f => new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewFolder, f.Name), Format.Size(f.SizeBytes), null)));
+        lines.AddRange(plan.KeptFolders.Select(f => new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewFolder, f.Name), Format.Size(f.SizeBytes), null)));
         return new ReviewBlock(Strings.Client_ReviewBlockStaying, Summary(plan.Staying.Count, plan.Staying.Sum(p => p.Game.SizeBytes)), lines, plan.Staying.Count > CollapseAbove);
     }
 
@@ -114,11 +114,11 @@ public static class ReviewBlocks
     private static ReviewBlock NameFormat(ClientPlan plan)
     {
         var fs = FileSystemOf(plan);
-        var summary = string.Format(Format.PtBr, Strings.Client_ReviewNamingOld, fs);
+        var summary = string.Format(Format.Culture, Strings.Client_ReviewNamingOld, fs);
         var lines = new List<ReviewLine>();
         var example = plan.EnteringNames.FirstOrDefault()?.FinalName
             ?? plan.Staying.Where(p => p.Target != GameStorage.Ul && p.Game.Code is not null).Select(p => p.FinalName).FirstOrDefault();
-        if (example is not null) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewNamingExample, example), null, null));
+        if (example is not null) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewNamingExample, example), null, null));
         lines.Add(new ReviewLine(Strings.Client_ReviewNamingAnyOpl, null, null));
         return new ReviewBlock(Strings.Client_ReviewBlockNaming, summary, lines, false);
     }
@@ -130,26 +130,26 @@ public static class ReviewBlocks
         if (plan.Formats)
         {
             var backup = Format.Size(plan.BackupBytes);
-            if (staying == 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoBackupOne, backup), null, null));
-            else if (staying > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoBackupMany, staying, backup), null, null));
-            else if (plan.BackupBytes > 0) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoBackupOther, backup), null, null));
-            lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoFormat, stickName, FileSystemOf(plan)), null, null));
+            if (staying == 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoBackupOne, backup), null, null));
+            else if (staying > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoBackupMany, staying, backup), null, null));
+            else if (plan.BackupBytes > 0) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoBackupOther, backup), null, null));
+            lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoFormat, stickName, FileSystemOf(plan)), null, null));
             if (staying == 1) lines.Add(new ReviewLine(Strings.Client_ReviewDoReturnOne, null, null));
-            else if (staying > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoReturnMany, staying), null, null));
+            else if (staying > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoReturnMany, staying), null, null));
         }
         else
         {
             int fixes = plan.Renames;
             if (fixes == 1) lines.Add(new ReviewLine(Strings.Client_ReviewDoFixOne, null, null));
-            else if (fixes > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoFixMany, fixes), null, null));
+            else if (fixes > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoFixMany, fixes), null, null));
             if (plan.Leaving.Count == 1) lines.Add(new ReviewLine(Strings.Client_ReviewDoDuplicateOne, null, null));
-            else if (plan.Leaving.Count > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoDuplicateMany, plan.Leaving.Count), null, null));
+            else if (plan.Leaving.Count > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoDuplicateMany, plan.Leaving.Count), null, null));
             if (plan.DeletedStrays.Count == 1) lines.Add(new ReviewLine(Strings.Client_ReviewDoStrayOne, null, null));
-            else if (plan.DeletedStrays.Count > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoStrayMany, plan.DeletedStrays.Count), null, null));
+            else if (plan.DeletedStrays.Count > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoStrayMany, plan.DeletedStrays.Count), null, null));
         }
         var copies = plan.Entering.Count + plan.EnteringPs1.Count;
         if (copies == 1) lines.Add(new ReviewLine(Strings.Client_ReviewDoCopyOne, null, null));
-        else if (copies > 1) lines.Add(new ReviewLine(string.Format(Format.PtBr, Strings.Client_ReviewDoCopyMany, copies), null, null));
+        else if (copies > 1) lines.Add(new ReviewLine(string.Format(Format.Culture, Strings.Client_ReviewDoCopyMany, copies), null, null));
 
         // Games whose art is fixed: filled from the catalog, or picked by hand for a game that stays.
         var stayingCodes = plan.Staying.Where(p => p.Game.Code is not null)

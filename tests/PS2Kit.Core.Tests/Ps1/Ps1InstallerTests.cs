@@ -188,6 +188,158 @@ public sealed class Ps1InstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task Corrected_cue_writes_the_same_vcd()
+    {
+        var (disc, vcd) = CueDisc("Game (USA)", 1, 10, 3);
+        File.WriteAllText(disc.Path, CueText("C:\\rips\\faixa-a.bin", "faixa-b.bin"));   // names of another computer
+
+        await Install(Game("Game (USA)", Code, disc));
+
+        Assert.Equal(vcd, File.ReadAllBytes(Path.Combine(Pops, "Game (USA).VCD")));
+    }
+
+    [Fact]
+    public async Task Cue_in_doubt_is_refused_with_the_list_text()
+    {
+        var (disc, _) = CueDisc("Game (USA)", 1, 4);
+        File.WriteAllText(disc.Path, CueText("outro.bin"));
+        File.Move(Path.Combine(Src, "Game (USA).bin"), Path.Combine(Src, "Primeiro.bin"));   // no name like the .cue's
+        File.WriteAllBytes(Path.Combine(Src, "Segundo.bin"), BinBytes(4, 1));
+
+        var e = await Assert.ThrowsAsync<Ps1FormatException>(() => Install(Game("Game (USA)", Code, disc)));
+
+        Assert.Equal(CueFiles.UnsureText("outro.bin", "Game (USA)", 1), e.Message);
+        Assert.Empty(Directory.GetFiles(Pops));
+    }
+
+    [Fact]
+    public async Task Corrected_cue_still_gives_the_code()
+    {
+        var iso = new TestIsoBuilder().AddRootFile("SYSTEM.CNF", Encoding.ASCII.GetBytes("BOOT = cdrom:\\SCUS_944.26;1\r\n"))
+            .Build(Path.Combine(_tmp, "iso"));
+        var bin = Ps1CodeTests.ToRaw(File.ReadAllBytes(iso));
+        File.WriteAllBytes(Path.Combine(Src, "Coded.bin"), bin);
+        var cue = Path.Combine(Src, "Coded.cue");
+        File.WriteAllText(cue, CueText("D:\\jogos\\nome antigo.bin"));
+        var disc = new Ps1Disc(1, Ps1SourceKind.Cue, cue, VcdHeader.Size + bin.Length, DateTime.UtcNow);
+
+        var r = await Install(Game("Coded", null, disc));
+        Assert.Equal(new GameCode("SCUS_944.26"), r.Code);
+    }
+
+    [Fact]
+    public async Task Corrected_zip_writes_the_same_vcd()
+    {
+        var data = BinBytes(6, 0x30);
+        var audio = BinBytes(3, 0x70);
+        var right = CueText("Zipped (USA) (Track 1).bin", "Zipped (USA) (Track 2).bin");
+        var zipPath = Path.Combine(Src, "Zipped (USA).zip");
+        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            void Put(string name, byte[] bytes)
+            {
+                using var s = zip.CreateEntry(name).Open();
+                s.Write(bytes);
+            }
+            Put("Zipped (USA).cue", Encoding.ASCII.GetBytes(CueText("t1.bin", "t2.bin")));
+            Put("Zipped (USA) (Track 2).bin", audio);
+            Put("Zipped (USA) (Track 1).bin", data);
+        }
+        var expected = VcdHeader.Build(CueParser.Parse(right), [data.Length, audio.Length]).Concat(data).Concat(audio).ToArray();
+        var disc = new Ps1Disc(1, Ps1SourceKind.Zip, zipPath, expected.Length, DateTime.UtcNow);
+
+        await Install(Game("Zipped (USA)", Code, disc));
+
+        Assert.Equal(expected, File.ReadAllBytes(Path.Combine(Pops, "Zipped (USA).VCD")));
+    }
+
+    /// <summary>A zip with one game (a .cue and one .bin) and the disc the list would have made of it.</summary>
+    private Ps1Disc ZipDisc(string name, CompressionLevel level = CompressionLevel.Optimal)
+    {
+        var bin = BinBytes(6, 0x30);
+        var text = CueText(name + ".bin");
+        var zipPath = Path.Combine(Src, name + ".zip");
+        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            using (var s = zip.CreateEntry(name + ".cue").Open()) s.Write(Encoding.ASCII.GetBytes(text));
+            using (var s = zip.CreateEntry(name + ".bin", level).Open()) s.Write(bin);
+        }
+        return new Ps1Disc(1, Ps1SourceKind.Zip, zipPath, VcdHeader.Size + bin.Length, DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task Zip_swapped_for_one_without_the_game_says_to_refresh()
+    {
+        var disc = ZipDisc("Swapped (USA)");
+        File.Delete(disc.Path);
+        using (var zip = ZipFile.Open(disc.Path, ZipArchiveMode.Create))
+        using (var s = zip.CreateEntry("leia.txt").Open())
+            s.Write("oi"u8);
+
+        var e = await Assert.ThrowsAsync<IOException>(() => Install(Game("Swapped (USA)", Code, disc)));
+
+        Assert.Contains("Atualize a lista", e.Message);
+        Assert.Empty(Directory.GetFiles(Pops));
+    }
+
+    [Fact]
+    public async Task Zip_with_a_broken_list_of_files_says_so()
+    {
+        var disc = ZipDisc("Cut (USA)");
+        var bytes = File.ReadAllBytes(disc.Path);
+        File.WriteAllBytes(disc.Path, bytes[..^30]);   // the end of the central directory is gone
+
+        var e = await Assert.ThrowsAsync<IOException>(() => Install(Game("Cut (USA)", Code, disc)));
+
+        Assert.Contains("baixe de novo", e.Message);
+        Assert.Empty(Directory.GetFiles(Pops));
+    }
+
+    [Fact]
+    public async Task Zip_with_damaged_data_says_so()
+    {
+        var disc = ZipDisc("Damaged (USA)", CompressionLevel.NoCompression);
+        var bytes = File.ReadAllBytes(disc.Path);
+        var at = IndexOf(bytes, BinBytes(6, 0x30)[..64]);
+        Assert.True(at > 0);
+        bytes[at + 5000] ^= 0xFF;   // the data no longer matches its CRC
+        File.WriteAllBytes(disc.Path, bytes);
+
+        var e = await Assert.ThrowsAsync<IOException>(() => Install(Game("Damaged (USA)", Code, disc)));
+
+        Assert.Contains("baixe de novo", e.Message);
+        Assert.Empty(Directory.GetFiles(Pops));
+    }
+
+    private static int IndexOf(byte[] haystack, byte[] needle)
+    {
+        for (var i = 0; i + needle.Length <= haystack.Length; i++)
+            if (haystack.AsSpan(i, needle.Length).SequenceEqual(needle)) return i;
+        return -1;
+    }
+
+    [Fact]
+    public async Task Ccd_gives_the_same_vcd_as_the_cue()
+    {
+        // One image with a data track (sectors 0 to 11) and a music track (pause at 10, start at 12), as in the .ccd.
+        var img = BinBytes(20, 0x40);
+        var cueText = "FILE \"Same.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n" +
+                      "  TRACK 02 AUDIO\r\n    INDEX 00 00:00:10\r\n    INDEX 01 00:00:12\r\n";
+        var expected = VcdHeader.Build(CueParser.Parse(cueText), [img.Length]).Concat(img).ToArray();
+
+        var ccdFolder = Path.Combine(Src, "ccd");
+        Directory.CreateDirectory(ccdFolder);
+        File.WriteAllBytes(Path.Combine(ccdFolder, "Same.img"), img);
+        var ccd = Path.Combine(ccdFolder, "Same.ccd");
+        File.WriteAllText(ccd, CcdParserTests.TwoTracks);
+        var disc = new Ps1Disc(1, Ps1SourceKind.Cue, ccd, expected.Length, DateTime.UtcNow);
+
+        await Install(Game("Same", Code, disc));
+
+        Assert.Equal(expected, File.ReadAllBytes(Path.Combine(Pops, "Same.VCD")));
+    }
+
+    [Fact]
     public async Task VcdSourceCopiedAsIs()
     {
         var (_, vcd) = CueDisc("Ready (USA)", 1, 6);

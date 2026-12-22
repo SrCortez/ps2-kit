@@ -38,8 +38,8 @@ public sealed partial class LibraryZsoViewModel : ObservableObject
 
     /// <summary>"Precisa de X livres no disco do acervo (tem Y)." for the checked rows.</summary>
     public string SpaceText => _freeBytes < 0
-        ? string.Format(Format.PtBr, Strings.Zso_SpaceUnknown, Format.Size(NeededBytes))
-        : string.Format(Format.PtBr, Strings.Zso_Space, Format.Size(NeededBytes), Format.Size(_freeBytes));
+        ? string.Format(Format.Culture, Strings.Zso_SpaceUnknown, Format.Size(NeededBytes))
+        : string.Format(Format.Culture, Strings.Zso_Space, Format.Size(NeededBytes), Format.Size(_freeBytes));
 
     /// <summary>Some row is checked and, when the free space is known, the checked ones fit.</summary>
     public bool CanConfirm => Rows.Any(r => r.Checked) && (_freeBytes < 0 || NeededBytes <= _freeBytes);
@@ -68,7 +68,7 @@ public sealed partial class LibraryZsoRow : ObservableObject
     public string Name => Zso.Name;
 
     /// <summary>"303 MB → ISO de 518 MB".</summary>
-    public string SizeText => string.Format(Format.PtBr, Strings.Zso_Sizes, Format.Size(Zso.ZsoBytes), Format.Size(Zso.IsoBytes));
+    public string SizeText => string.Format(Format.Culture, Strings.Zso_Sizes, Format.Size(Zso.ZsoBytes), Format.Size(Zso.IsoBytes));
 
     /// <summary>Why this .zso cannot be converted; null when it can.</summary>
     public string? Problem => Zso.Problem;

@@ -2,7 +2,7 @@ namespace PS2Kit.Core.Games;
 
 /// <summary>The disc in a reader could not be read; the message already says what to do.</summary>
 public sealed class DiscReadException(string drive, Exception? inner)
-    : IOException($"Não consegui ler o disco do leitor {drive}. Limpe o disco e tente de novo, ou use uma ISO.", inner);
+    : IOException(TextFormat.With(Texts.SectorAlignedStream_DiscReadException, drive), inner);
 
 /// <summary>
 /// Read-only view over a stream that only accepts reads of whole sectors at sector offsets (a CD/DVD volume):
@@ -84,7 +84,7 @@ internal sealed class SectorAlignedStream : Stream
             SeekOrigin.Current => _position + offset,
             _ => _length + offset,
         };
-        if (target < 0) throw new IOException("Posição inválida no disco.");
+        if (target < 0) throw new IOException(Texts.SectorAlignedStream_Seek);
         _position = target;
         return _position;
     }

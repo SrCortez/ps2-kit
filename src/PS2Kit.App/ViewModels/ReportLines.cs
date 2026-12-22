@@ -11,7 +11,7 @@ internal static class ReportLines
     public static List<string> Capped(IReadOnlyList<string> lines)
     {
         var list = lines.Take(ListMax).ToList();
-        if (lines.Count > ListMax) list.Add(string.Format(Format.PtBr, Strings.Report_AndMore, lines.Count - ListMax));
+        if (lines.Count > ListMax) list.Add(string.Format(Format.Culture, Strings.Report_AndMore, lines.Count - ListMax));
         return list;
     }
 

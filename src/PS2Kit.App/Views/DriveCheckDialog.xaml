@@ -13,6 +13,9 @@
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{x:Static app:Strings.UlFix_Undo}" Command="{Binding UndoUlCommand}" Margin="0,0,10,0"
+                        ToolTip="{x:Static app:Strings.UlFix_UndoTip}"
+                        Visibility="{Binding HasUlUndo, Converter={StaticResource BoolToVisible}}" />
                 <Button Content="{x:Static app:Strings.Check_Recheck}" Command="{Binding RecheckCommand}" Margin="0,0,10,0" />
                 <Button Content="{x:Static app:Strings.Check_Close}" IsCancel="True" />
             </StackPanel>

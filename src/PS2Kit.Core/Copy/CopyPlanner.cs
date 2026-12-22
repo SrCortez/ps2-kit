@@ -11,7 +11,7 @@ public static class CopyPlanner
     public const long Fat32MaxFileBytes = 4_294_967_295;
     public const long SpareBytes = 16L * 1024 * 1024;
 
-    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+    private static CultureInfo PtBr => TextFormat.Culture;
 
     public static CopyMode Choose(DriveTarget target, DiscInfo disc, bool userWantsOldOpl, bool userWantsZso = false)
     {
@@ -38,11 +38,10 @@ public static class CopyPlanner
 
         long needed = BytesToWrite(disc, mode) + SpareBytes;
         if (target.FreeBytes < needed)
-            return $"Falta espaço: o jogo precisa de {Gb(needed)} GB e o pendrive tem {Gb(target.FreeBytes)} GB livres. Libere espaço ou escolha outro pendrive.";
+            return TextFormat.With(Texts.CopyPlanner_WhyCannotCopy, Gb(needed), Gb(target.FreeBytes));
 
         if (mode == CopyMode.WholeIso && target.FileSystem == TargetFileSystem.Fat32 && disc.SizeBytes > Fat32MaxFileBytes)
-            return "Este jogo tem mais de 4 GB e o pendrive é FAT32, que não aceita arquivos desse tamanho. " +
-                   "Ligue a opção \"OPL antigo (partir jogos)\" para gravar o jogo em partes, ou use um pendrive exFAT.";
+            return Texts.CopyPlanner_WhyCannotCopy2;
         return null;
     }
 
@@ -63,16 +62,16 @@ public static class CopyPlanner
         {
             var dest = target.GamePath(disc, title, mode);
             if (File.Exists(dest))
-                return "Já existe um arquivo com este nome no pendrive. Escolha outro nome para o jogo ou apague a cópia antiga.";
+                return Texts.CopyPlanner_WhyCollides;
         }
         else
         {
             try
             {
                 if (UlCfgFile.Contains(target.Root, disc.Code))
-                    return "Já existe um jogo com este código gravado em partes (ul.cfg) no pendrive. Remova-o antes de gravar de novo.";
+                    return Texts.CopyPlanner_WhyCollides2;
                 if (UlCfgFile.FindOrphanParts(target.Root, disc.Code).Count > 0)
-                    return UlCfgFile.UnlistedPartsText;
+                    return UlCfgFile.UnlistedPartsTextFor(target.Root);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -82,8 +81,7 @@ public static class CopyPlanner
         return null;
     }
 
-    public const string UlCfgUnreadable =
-        "O ul.cfg do pendrive está em uso por outro programa ou não pode ser lido. Feche o programa que está usando o pendrive e clique em Atualizar.";
+    public static string UlCfgUnreadable => Texts.CopyPlanner_UlCfgUnreadable;
 
     private static string Gb(long bytes) =>
         (bytes / (1024.0 * 1024 * 1024)).ToString("0.0", PtBr);

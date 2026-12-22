@@ -10,6 +10,7 @@ public sealed record ClientDataPaths(string DataDir)
     public string Ps1LibraryIndex => Path.Combine(DataDir, "acervo-ps1.json");
     public string LibraryRenames => Path.Combine(DataDir, "organizacao-acervo.json");
     public string LibraryConversions => Path.Combine(DataDir, "conversao-acervo.json");
+    public string LibraryCopies => Path.Combine(DataDir, "conferencia-acervo.json");
     public string Job => Path.Combine(DataDir, "trabalho-pendrive.json");
     public string Backups => Path.Combine(DataDir, "backups.json");
 

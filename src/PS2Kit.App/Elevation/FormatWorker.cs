@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using PS2Kit.Core.Disks;
@@ -18,7 +18,8 @@ internal sealed record WorkerParts(IDiskCatalog Catalog, IDiskOps Ops, Protected
 /// Limit of each wait: connecting, writing the token, and writing the last message. It does not mean the window accepted
 /// the token: the work starts as soon as that message is written.
 /// </param>
-internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix, TimeSpan? patience = null)
+/// <param name="useLanguage">Takes the language of the request before any text is made. Null (tests): leaves the language as it is.</param>
+internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix, TimeSpan? patience = null, Action<string>? useLanguage = null)
 {
     public const string Argument = "--formatar";
 
@@ -39,7 +40,8 @@ internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix,
     internal Action<bool>? Heard { get; init; }
 
     public static FormatWorker ForThisPc() =>
-        new(() => new WorkerParts(new WmiDiskCatalog(), new WindowsDiskOps(), ProtectedPaths.Current(), DiskLog.Default()), DiskMutexPrefix);
+        new(() => new WorkerParts(new WmiDiskCatalog(), new WindowsDiskOps(), ProtectedPaths.Current(), DiskLog.Default()), DiskMutexPrefix,
+            useLanguage: Language.Apply);
 
     /// <summary>Null when this is a normal start of the program, which ignores its arguments.</summary>
     public static int? ExitCodeFor(IReadOnlyList<string> args, Func<IReadOnlyList<string>, int> work, Action<Exception> onCrash)
@@ -69,6 +71,8 @@ internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix,
         // Inherited from the window, it may be the drive itself, and a current directory is an open handle that blocks the lock.
         Environment.CurrentDirectory = Environment.SystemDirectory;
         if (args.Count != 2 || args[0] != Argument || FormatRequest.TryParse(args[1]) is not { } request) return ExitBadRequest;
+        // This process may run under another account, with another language: it speaks the one of the window.
+        useLanguage?.Invoke(request.Language);
 
         // Anonymous: whoever answers on that name must not be able to act as this administrator.
         using var pipe = new NamedPipeClientStream(
@@ -125,7 +129,7 @@ internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix,
             parts.Log.Write(null, request.Disk, request.Profile, stage, "a janela do PS2 Kit parou de responder; a formatação continua"));
         try
         {
-            var read = new DiskFormatter(parts.Catalog, parts.Ops, paths, parts.Log).Run(request.Disk, request.Profile, screen, ct);
+            var read = new DiskFormatter(parts.Catalog, parts.Ops, paths, parts.Log).Run(request.Disk, request.Profile, screen, ct, request.EraseApaMark);
             // The check with the plan ignores the case of the letter; the window does not.
             return (new PipeMessage.Ready(read.Layout with { Root = Letter(read.Layout.Root) }, read.LayoutId), ExitReady);
         }
@@ -266,7 +270,7 @@ internal sealed class FormatWorker(Func<WorkerParts> create, string mutexPrefix,
                     rules.AddAccessRule(new MutexAccessRule(sid, MutexRights.FullControl, AccessControlType.Allow));
 
                 mutex = MutexAcl.Create(false, name, out _, rules);
-                details = $"{name}: em uso";
+                details = string.Format(PS2Kit.App.Format.Culture, Strings.Elevation_InUse, name);
                 if (Take(mutex)) return new DiskClaim(mutex);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)

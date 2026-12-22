@@ -1,9 +1,13 @@
+using PS2Kit.Core.Formatting;
+
 namespace PS2Kit.Core.Disks;
 
 /// <summary>Decides which disks may ever be formatted. Anything unknown is a refusal.</summary>
 public static class DiskPolicy
 {
     public const long MaxSizeBytes = 2_199_023_255_552;
+    /// <summary>16 TiB: the largest disk of the goal "HD interno do PS2", the only one that may use GPT.</summary>
+    public const long MaxGptSizeBytes = 17_592_186_044_416;
 
     // MSFT_Disk.BusType
     private const int Usb = 7;
@@ -11,62 +15,73 @@ public static class DiskPolicy
     private const int Mmc = 13;
     private const int FileBackedVirtual = 15;
 
-    /// <summary>Why the disk cannot be formatted, in words for the user; null when it can.</summary>
-    public static string? WhyNot(DiskInfo d, ProtectedPaths p) => WhyNot(d, p, allowVirtual: false);
+    /// <summary>A disk above 2 TB for every goal but the internal PS2 hard disk. Names no goal: that one may be hidden.</summary>
+    public static string Over2Tb => Texts.DiskPolicy_Over2Tb;
+
+    /// <summary>A disk above the limit of the internal PS2 hard disk.</summary>
+    public static string Over16Tb => Texts.DiskPolicy_Over16Tb;
+
+    /// <summary>Why the disk cannot be formatted, in words for the user; null when it can. Without a goal the limit is 2 TB.</summary>
+    public static string? WhyNot(DiskInfo d, ProtectedPaths p) => WhyNot(d, p, null, allowVirtual: false);
+
+    /// <summary>
+    /// As above, with the size limit of the goal (<see cref="FormatProfile.MaxDiskBytes"/>). The goal changes only the size
+    /// limit and the words of two refusals: the buses that may be formatted are always USB, SD and MMC.
+    /// </summary>
+    public static string? WhyNot(DiskInfo d, ProtectedPaths p, FormatProfile profile) =>
+        WhyNot(d, p, profile ?? throw new ArgumentNullException(nameof(profile)), allowVirtual: false);
 
     /// <summary><paramref name="allowVirtual"/> exists only for tests that format a VHD they created.</summary>
-    internal static string? WhyNot(DiskInfo d, ProtectedPaths p, bool allowVirtual)
-    {
-        if (p.Unresolved is not null)
-            return $"Por segurança, nenhum disco pode ser formatado agora: não consegui confirmar em que disco está \"{p.Unresolved}\". " +
-                   "Se o PS2 Kit foi aberto de uma pasta de rede, copie a pasta do PS2 Kit para o PC e abra por lá. " +
-                   "Se já está no PC, reinicie o computador e tente de novo.";
+    internal static string? WhyNot(DiskInfo d, ProtectedPaths p, bool allowVirtual) => WhyNot(d, p, null, allowVirtual);
 
+    /// <summary><paramref name="allowVirtual"/> exists only for tests that format a VHD they created.</summary>
+    internal static string? WhyNot(DiskInfo d, ProtectedPaths p, FormatProfile? profile, bool allowVirtual)
+    {
+        var hdd = profile is { AllowsGpt: true };
+        var maxBytes = profile?.MaxDiskBytes ?? MaxSizeBytes;
+        if (p.Unresolved is not null)
+            return TextFormat.With(Texts.DiskPolicy_WhyNot, p.Unresolved);
+
+        // The same buses for every goal; only the words change for the internal PS2 hard disk.
         if (d.BusType is not (Usb or Sd or Mmc) && !(allowVirtual && d.BusType is FileBackedVirtual))
-            return "Este disco não é um pendrive, HD externo USB ou cartão de memória. " +
-                   "O PS2 Kit nunca formata discos internos. Conecte o pendrive e escolha ele na lista.";
+            return hdd
+                ? Texts.DiskPolicy_WhyNot2
+                : Texts.DiskPolicy_WhyNot3;
 
         // Before the next rule, which would blame Windows for what is only a failed reading.
         if (d.PartitionsUnread)
-            return "O Windows não deixou ler as partições deste disco, então não dá para saber o que há nele. " +
-                   "Desconecte, conecte de novo e atualize a lista. Se o aviso continuar, reinicie o computador ou tente outra porta USB.";
+            return Texts.DiskPolicy_WhyNot4;
 
         if (d.IsSystem is not false || d.IsBoot is not false)
-            return "O Windows usa este disco para ligar o computador, ou não informou se usa. Escolha outro pendrive.";
+            return Texts.DiskPolicy_WhyNot5;
 
         if (d.SizeBytes <= 0)
-            return "Não há cartão nem pendrive com espaço legível aqui. Coloque o cartão no leitor, ou desconecte e conecte o pendrive, e atualize a lista.";
+            return Texts.DiskPolicy_WhyNot6;
 
-        if (d.SizeBytes > MaxSizeBytes)
-            return "Este disco tem mais de 2 TB, e o formato usado pelo PS2 só vai até 2 TB. Use um disco de até 2 TB.";
+        if (d.SizeBytes > maxBytes)
+            return maxBytes > MaxSizeBytes
+                ? Texts.DiskPolicy_WhyNot7
+                : Over2Tb;
 
         if (d.IsReadOnly is not false)
-            return "Este disco está protegido contra gravação, ou o Windows não informou se está. " +
-                   "Se houver uma trava no cartão ou no pendrive, destrave, conecte de novo e atualize a lista.";
+            return Texts.DiskPolicy_WhyNot8;
 
         if (string.IsNullOrWhiteSpace(d.Serial) && string.IsNullOrWhiteSpace(d.UniqueId))
-            return "Este disco não informa nenhuma identificação, então não dá para garantir que será o mesmo na hora de formatar. " +
-                   "Conecte em outra porta USB ou use outro pendrive.";
+            return Texts.DiskPolicy_WhyNot9;
 
         if (d.LogicalSectorSize is not (512 or 4096))
-            return "Este disco usa um tamanho de setor que o PS2 Kit não conhece, ou o Windows não informou qual é. " +
-                   "Desconecte, conecte de novo e atualize a lista. Se o aviso continuar, use outro pendrive.";
+            return Texts.DiskPolicy_WhyNot10;
 
         return WhyNotVolumes(d, p);
     }
 
     /// <summary>The disk holds a folder the user chose, or a stick backup still needed. See <see cref="ProtectedPaths.UserRoots"/>.</summary>
-    public const string UserData =
-        "Este disco guarda a sua pasta de jogos (ou um backup de pendrive que ainda não voltou). " +
-        "Se quer mesmo formatá-lo, troque a pasta nas Configurações antes.";
+    public static string UserData => Texts.DiskPolicy_UserData;
 
     private static string? WhyNotVolumes(DiskInfo d, ProtectedPaths p)
     {
-        const string Unread =
-            "Não consegui ler todas as partições deste disco, então não dá para saber se o Windows está usando ele. " +
-            "Desconecte, conecte de novo e atualize a lista. " +
-            "Se não resolver, desconecte também os outros HDs externos e pendrives. Se ele aparece como \"Offline\" no Gerenciamento de Disco, " +
-            "coloque \"Online\" antes.";
+        var Unread =
+            Texts.DiskPolicy_WhyNotVolumes;
 
         if (!d.VolumesComplete || d.Volumes is null) return Unread;
 
@@ -74,8 +89,7 @@ public static class DiskPolicy
         foreach (var path in p.Roots)
         {
             if (VolumePath.RootOf(path) is not { } root)
-                return "Por segurança, nenhum disco pode ser formatado agora: não consegui confirmar em que disco o Windows e o PS2 Kit estão. " +
-                       "Reinicie o computador e tente de novo.";
+                return Texts.DiskPolicy_WhyNotVolumes2;
             protectedRoots.Add(root);
         }
         var userRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -91,12 +105,10 @@ public static class DiskPolicy
 
                 // A mounted folder (D:\Pontos\usb\) makes the disk part of another one, so it is never eligible.
                 if (VolumePath.IsFolder(path))
-                    return $"Este disco está montado dentro da pasta {path}. No Gerenciamento de Disco, remova esse caminho e atualize a lista.";
+                    return TextFormat.With(Texts.DiskPolicy_WhyNotVolumes3, path);
 
                 if (protectedRoots.Contains(root))
-                    return "Este disco guarda o próprio PS2 Kit ou algo que o Windows está usando. " +
-                           "Copie a pasta do PS2 Kit para o PC, abra o programa por lá e tente de novo. " +
-                           "Se o aviso continuar, use outro pendrive.";
+                    return Texts.DiskPolicy_WhyNotVolumes4;
             }
         }
 

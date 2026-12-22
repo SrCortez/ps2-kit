@@ -19,7 +19,7 @@ public sealed partial class HashViewModel : ObservableObject
     public HashViewModel(string title, Action<string>? copy = null)
     {
         Token = _cts.Token;
-        Title = string.Format(Format.PtBr, Strings.Hash_WindowTitle, title);
+        Title = string.Format(Format.Culture, Strings.Hash_WindowTitle, title);
         CopyAction = copy;
     }
 
@@ -44,7 +44,39 @@ public sealed partial class HashViewModel : ObservableObject
     /// <summary>The MD5 is being calculated (also while the library copy is read).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActionText))]
+    [NotifyCanExecuteChangedFor(nameof(ChooseListCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadListCommand))]
     public partial bool IsRunning { get; set; }
+
+    // ---- Redump (the list the person downloads from the site and chooses here; the program never downloads it)
+
+    /// <summary>What the Redump list says about this copy, or how to get the list; empty while running and after a cancel.</summary>
+    [ObservableProperty] public partial string RedumpText { get; set; } = "";
+
+    /// <summary>"Lista de …, com … discos."; empty without a list.</summary>
+    [ObservableProperty] public partial string RedumpListText { get; set; } = "";
+
+    /// <summary>A list was chosen before: the button says "Trocar a lista…".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ChooseListText))]
+    public partial bool HasRedumpList { get; set; }
+
+    public string ChooseListText => HasRedumpList ? Strings.Hash_RedumpChange : Strings.Hash_RedumpChoose;
+
+    /// <summary>Asks for the list file and compares again with the MD5 already known; set by the caller.</summary>
+    public Func<Task>? ChooseListAction { get; set; }
+
+    /// <summary>Downloads the list (from libretro-database) and compares again with the MD5 already known; set by the caller.</summary>
+    public Func<Task>? DownloadListAction { get; set; }
+
+    [RelayCommand(CanExecute = nameof(CanUseRedump))]
+    private Task ChooseList() => ChooseListAction?.Invoke() ?? Task.CompletedTask;
+
+    [RelayCommand(CanExecute = nameof(CanDownloadList))]
+    private Task DownloadList() => DownloadListAction?.Invoke() ?? Task.CompletedTask;
+
+    private bool CanUseRedump() => !IsRunning && ChooseListAction is not null;
+    private bool CanDownloadList() => !IsRunning && DownloadListAction is not null;
 
     /// <summary>The label of the window's button: "Cancelar" while running, "Fechar" after.</summary>
     public string ActionText => IsRunning ? Strings.Hash_Cancel : Strings.Hash_Close;

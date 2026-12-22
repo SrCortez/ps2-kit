@@ -50,7 +50,7 @@
     <StackPanel>
     <StackPanel x:Name="TopPart">
     <!-- Header: the title, and the buttons that wrap to a second line when the window is narrow. -->
-    <Grid Margin="0,0,0,8">
+    <Grid Margin="0,0,0,4">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="260" />
             <ColumnDefinition Width="2.4*" />
@@ -77,43 +77,55 @@
             <Button Content="{x:Static app:Strings.Games_ImportarPastaArt}" Command="{Binding ImportArtFolderCommand}" Margin="10,0,0,6"
                     ToolTip="{x:Static app:Strings.Games_CopiaParaOPendriveTip}"
                     views:DisabledReason.Text="{Binding ImportArtFolderDisabledReason}" />
+            <Button Content="{x:Static app:Strings.Games_ExportarLista}" Command="{Binding ExportListCommand}" Margin="10,0,0,6"
+                    ToolTip="{x:Static app:Strings.Games_SalvaAListaDeTip}"
+                    views:DisabledReason.Text="{Binding ExportListDisabledReason}" />
         </WrapPanel>
     </Grid>
 
     <!-- Options and messages -->
-    <StackPanel Margin="0,0,0,8">
+    <StackPanel Margin="0,0,0,6">
             <!-- Why everything is off while another screen works on a drive. -->
             <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
                     Visibility="{Binding LockNotice, Converter={StaticResource NullToCollapsed}}">
                 <TextBlock Text="{Binding LockNotice}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
             </Border>
-            <!-- Closed by default: the three options take as much room as a list, and the user changes them seldom. -->
+            <!-- Stage 12: fixed line while the network library is chosen (never shown while the function is hidden). -->
+            <Border x:Name="NetworkBanner" Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                    Visibility="{Binding IsNetworkLibrary, Converter={StaticResource BoolToVisible}}">
+                <TextBlock Text="{Binding NetworkBanner}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+            </Border>
+            <!-- Closed by default: the options take as much room as a list, and the user changes them seldom. -->
             <Expander x:Name="OptionsExpander" Header="{Binding OptionsSummary}" IsExpanded="False">
             <StackPanel Margin="0,6,0,0">
-            <CheckBox IsChecked="{Binding OldOpl}" IsEnabled="{Binding IsIdle}" VerticalContentAlignment="Center">
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{x:Static app:Strings.Games_OplAntigoPartirJogos}" FontWeight="SemiBold" />
-                    <Run Text="{x:Static app:Strings.Games_GravaCadaJogoEm}"
-                         Foreground="{DynamicResource BrushTextMuted}" />
-                </TextBlock>
-            </CheckBox>
-            <CheckBox IsChecked="{Binding Zso}" IsEnabled="{Binding IsIdle}" VerticalContentAlignment="Center" Margin="0,8,0,0"
-                      ToolTip="{x:Static app:Strings.Games_ZsoTip}">
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{x:Static app:Strings.Games_Zso}" FontWeight="SemiBold" />
-                    <Run Text="{x:Static app:Strings.Games_ComprimeOJogoCabe}"
-                         Foreground="{DynamicResource BrushTextMuted}" />
-                </TextBlock>
-            </CheckBox>
-            <TextBlock Text="{Binding ZsoNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,4,0,0"
-                       Visibility="{Binding ZsoNote, Converter={StaticResource NullToCollapsed}}" />
-            <CheckBox IsChecked="{Binding NewNames}" IsEnabled="{Binding IsIdle}" VerticalContentAlignment="Center" Margin="0,8,0,0">
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{x:Static app:Strings.Games_NomesNovosSemO}" FontWeight="SemiBold" />
-                    <Run Text="{x:Static app:Strings.Games_GravaTekken5Iso}"
-                         Foreground="{DynamicResource BrushTextMuted}" />
-                </TextBlock>
-            </CheckBox>
+            <!-- Two questions, one answer each; only the chosen answer is explained. -->
+            <Grid IsEnabled="{Binding IsIdle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="{x:Static app:Strings.Games_HowLabel}" FontWeight="SemiBold" Margin="0,0,16,0" />
+                <StackPanel Grid.Column="1">
+                    <WrapPanel AutomationProperties.Name="{x:Static app:Strings.Games_HowLabel}">
+                        <RadioButton GroupName="HowToWrite" IsChecked="{Binding WritesWhole}" Content="{x:Static app:Strings.Games_HowWhole}" Margin="0,0,18,4" />
+                        <RadioButton GroupName="HowToWrite" IsChecked="{Binding Zso}" Content="{x:Static app:Strings.Games_HowZso}" Margin="0,0,18,4" />
+                        <RadioButton GroupName="HowToWrite" IsChecked="{Binding OldOpl}" Content="{x:Static app:Strings.Games_HowParts}" Margin="0,0,18,4" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding HowHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Text="{x:Static app:Strings.Games_NameLabel}" FontWeight="SemiBold" Margin="0,12,16,0" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,12,0,0">
+                    <WrapPanel AutomationProperties.Name="{x:Static app:Strings.Games_NameLabel}">
+                        <RadioButton GroupName="FileName" IsChecked="{Binding NamesWithCode}" Content="{x:Static app:Strings.Games_NameCode}" Margin="0,0,18,4" />
+                        <RadioButton GroupName="FileName" IsChecked="{Binding NewNames}" Content="{x:Static app:Strings.Games_NamePlain}" Margin="0,0,18,4" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding NameHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
             <Expander Header="{x:Static app:Strings.Games_QualNomeEuUso}" Margin="0,6,0,0">
                     <TextBlock TextWrapping="Wrap" Margin="4,6,12,4" Style="{StaticResource Muted}">
                         <Run Text="{x:Static app:Strings.Games_NomeAntigoSlus210}" FontWeight="SemiBold" /><LineBreak />
@@ -157,27 +169,37 @@
         <!-- Games on the drive: the list on the left, the selected game on the right -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="0">
             <DockPanel>
-                <StackPanel x:Name="InstalledTop" DockPanel.Dock="Top" Margin="16,14,16,6">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Games_ExportarLista}" Command="{Binding ExportListCommand}"
-                                Margin="12,0,0,0" VerticalAlignment="Center"
-                                ToolTip="{x:Static app:Strings.Games_SalvaAListaDeTip}"
-                                views:DisabledReason.Text="{Binding ExportListDisabledReason}" />
-                        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Check_Button}" Command="{Binding CheckDriveCommand}"
-                                Margin="12,0,0,0" VerticalAlignment="Center"
-                                ToolTip="{x:Static app:Strings.Check_ButtonTip}"
-                                views:DisabledReason.Text="{Binding CheckDriveDisabledReason}" />
-                        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Fill_Button}" Command="{Binding FillArtCommand}"
-                                Margin="12,0,0,0" VerticalAlignment="Center"
-                                ToolTip="{x:Static app:Strings.Games_BaixaAsArtesQueTip}"
-                                views:DisabledReason.Text="{Binding FillArtDisabledReason}" />
-                        <ComboBox DockPanel.Dock="Right" Width="190" ItemsSource="{Binding FilterChoices}"
-                                  DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Filter}"
-                                  VerticalAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.Client_FilterLabel}"
-                                  ToolTip="{x:Static app:Strings.Games_MostraSoOsJogosTip}" />
-                        <TextBlock DockPanel.Dock="Right" Text="{x:Static app:Strings.Games_Mostrar}" Style="{StaticResource Muted}" Margin="12,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding InstalledHeader}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
-                    </DockPanel>
+                <StackPanel x:Name="InstalledTop" DockPanel.Dock="Top" Margin="16,10,16,0">
+                    <!-- The title, "Mostrar:" and the filter keep their width; the buttons wrap to a second line in a narrow window
+                         (as the ones at the top of the page do) instead of squeezing the title out. -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,6">
+                            <TextBlock x:Name="InstalledTitle" Text="{Binding InstalledHeader}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static app:Strings.Games_Mostrar}" Style="{StaticResource Muted}" Margin="12,0,6,0" VerticalAlignment="Center" />
+                            <ComboBox Width="190" ItemsSource="{Binding FilterChoices}"
+                                      DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Filter}"
+                                      VerticalAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.Client_FilterLabel}"
+                                      ToolTip="{x:Static app:Strings.Games_MostraSoOsJogosTip}" />
+                        </StackPanel>
+                        <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <Button Content="{x:Static app:Strings.Fill_Button}" Command="{Binding FillArtCommand}"
+                                    Margin="12,0,0,6" VerticalAlignment="Center"
+                                    ToolTip="{x:Static app:Strings.Games_BaixaAsArtesQueTip}"
+                                    views:DisabledReason.Text="{Binding FillArtDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Check_Button}" Command="{Binding CheckDriveCommand}"
+                                    Margin="12,0,0,6" VerticalAlignment="Center"
+                                    ToolTip="{x:Static app:Strings.Check_ButtonTip}"
+                                    views:DisabledReason.Text="{Binding CheckDriveDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Mc_Button}" Command="{Binding MemoryCardsCommand}"
+                                    Margin="12,0,0,6" VerticalAlignment="Center"
+                                    ToolTip="{x:Static app:Strings.Mc_ButtonTip}"
+                                    views:DisabledReason.Text="{Binding MemoryCardsDisabledReason}" />
+                        </WrapPanel>
+                    </Grid>
                     <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
                             Visibility="{Binding DuplicatesOnDrive, Converter={StaticResource NullToCollapsed}}">
                         <TextBlock Text="{Binding DuplicatesOnDrive}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
@@ -194,10 +216,14 @@
                     <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
                             Visibility="{Binding OrphanPartsMessage, Converter={StaticResource NullToCollapsed}}">
                         <DockPanel>
+                            <!-- Docked from the right: "Apagar sobras…" sits at the end, "Recuperar jogos…" before it. -->
                             <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Games_ApagarSobras}" Command="{Binding DeleteOrphanPartsCommand}"
                                     Visibility="{Binding CanOfferOrphanDelete, Converter={StaticResource BoolToVisible}}"
-                                    Margin="12,0,0,0" VerticalAlignment="Center"
+                                    Margin="8,0,0,0" VerticalAlignment="Center"
                                     ToolTip="{x:Static app:Strings.Games_ApagaSoOsArquivosTip}" />
+                            <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.UlFix_Button}" Command="{Binding RepairUlCommand}"
+                                    Margin="12,0,0,0" VerticalAlignment="Center"
+                                    ToolTip="{x:Static app:Strings.UlFix_ButtonTip}" />
                             <TextBlock Text="{Binding OrphanPartsMessage}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
                         </DockPanel>
@@ -226,9 +252,9 @@
                     <Button Content="{x:Static app:Strings.Hash_Button}" Margin="0,0,10,6"
                             Command="{Binding HashCommand}" views:DisabledReason.Text="{Binding HashDisabledReason}"
                             ToolTip="{x:Static app:Strings.Games_ConfereSeACopiaTip}" />
-                    <Button Content="{x:Static app:Strings.Games_Convert}" Margin="0,0,10,6"
+                    <Button Content="{Binding ConvertButtonText}" Margin="0,0,10,6"
                             Command="{Binding ConvertCommand}" views:DisabledReason.Text="{Binding ConvertDisabledReason}"
-                            ToolTip="{x:Static app:Strings.Games_ConvertTip}" />
+                            ToolTip="{Binding ConvertButtonTip}" />
                     <Button Content="{x:Static app:Strings.Config_Button}" Margin="0,0,10,6" ToolTipService.ShowOnDisabled="True" views:DisabledReason.Text="{Binding ConfigureDisabledReason}"
                             Command="{Binding ConfigureCommand}">
                         <Button.Style>
@@ -236,12 +262,15 @@
                                 <Setter Property="ToolTip" Value="{Binding ConfigureHint}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ConfigureHint}" Value="{x:Null}">
-                                        <Setter Property="ToolTip" Value="{x:Static app:Strings.Config_ButtonTip}" />
+                                        <Setter Property="ToolTip" Value="{Binding ConfigureTip}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
+                    <Button Content="{x:Static app:Strings.Fix_Button}" Margin="0,0,10,6" ToolTipService.ShowOnDisabled="True" views:DisabledReason.Text="{Binding Ps1FixesDisabledReason}"
+                            Command="{Binding Ps1FixesCommand}" ToolTip="{x:Static app:Strings.Fix_ButtonTip}"
+                            Visibility="{Binding ShowPs1Fixes, Converter={StaticResource BoolToVisible}}" />
                     <Button Content="{x:Static app:Strings.Cheats_Button}" Margin="0,0,10,6" ToolTipService.ShowOnDisabled="True" views:DisabledReason.Text="{Binding CheatsDisabledReason}"
                             Command="{Binding CheatsCommand}">
                         <Button.Style>
@@ -280,12 +309,12 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColName}" Binding="{Binding Title}" Width="*" MinWidth="140" />
-                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Codigo}" Binding="{Binding Code}" Width="110" />
-                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColKind}" Binding="{Binding StorageText}" Width="Auto" MinWidth="64" />
-                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColSize}" Binding="{Binding SizeText}" SortMemberPath="Model.SizeBytes" Width="Auto" MinWidth="96" />
-                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Capa}" Binding="{Binding CoverText}" Width="Auto" MinWidth="64" />
-                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Disco}" Binding="{Binding DiscText}" Width="Auto" MinWidth="64" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColName}" Binding="{Binding Title}" Width="*" MinWidth="120" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Codigo}" Binding="{Binding Code}" Width="110" MinWidth="104" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColKind}" Binding="{Binding StorageText}" Width="Auto" MinWidth="56" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Leftovers_ColSize}" Binding="{Binding SizeText}" SortMemberPath="Model.SizeBytes" Width="Auto" MinWidth="80" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Capa}" Binding="{Binding CoverText}" Width="Auto" MinWidth="56" />
+                            <DataGridTextColumn Header="{x:Static app:Strings.Games_Disco}" Binding="{Binding DiscText}" Width="Auto" MinWidth="56" />
                             <DataGridTextColumn Header="{x:Static app:Strings.Config_ColConfig}" Binding="{Binding ConfigText}" Width="Auto" MinWidth="84" />
                             <DataGridTextColumn Header="{x:Static app:Strings.Config_ColCheats}" Binding="{Binding CheatsText}" Width="Auto" MinWidth="84" />
                         </DataGrid.Columns>
@@ -392,7 +421,7 @@
         <!-- Games to add -->
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="0,10,0,0">
             <DockPanel>
-                <DockPanel x:Name="PendingTop" DockPanel.Dock="Top" Margin="16,12,16,8">
+                <DockPanel x:Name="PendingTop" DockPanel.Dock="Top" Margin="16,9,16,8">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Button Content="{x:Static app:Strings.Games_AddFilesButton}" Command="{Binding AddFilesCommand}" Margin="0,0,10,0" ToolTip="{x:Static app:Strings.Games_AddFilesTip}" views:DisabledReason.Text="{Binding AddFilesDisabledReason}" />
                         <Button Content="{x:Static app:Strings.Games_LerDoLeitorDe}" Command="{Binding ReadFromDiscCommand}" Margin="0,0,10,0" views:DisabledReason.Text="{Binding ReadFromDiscDisabledReason}" />
@@ -464,6 +493,8 @@
                                     <StackPanel Margin="0,4">
                                         <TextBlock Text="{Binding Problem}" Style="{StaticResource ErrorText}"
                                                    Visibility="{Binding Problem, Converter={StaticResource NullToCollapsed}}" />
+                                        <TextBlock Text="{Binding SourceNote}" Style="{StaticResource Muted}" FontSize="{StaticResource FontSizeSmall}"
+                                                   Visibility="{Binding SourceNote, Converter={StaticResource NullToCollapsed}}" />
                                         <Border Style="{StaticResource WarningBanner}" Padding="6,3" Margin="0,2,0,0" HorizontalAlignment="Left"
                                                 Visibility="{Binding Warning, Converter={StaticResource NullToCollapsed}}">
                                             <TextBlock Text="{Binding Warning}" Foreground="{DynamicResource BrushWarning}" FontSize="{StaticResource FontSizeSmall}" TextWrapping="Wrap" />

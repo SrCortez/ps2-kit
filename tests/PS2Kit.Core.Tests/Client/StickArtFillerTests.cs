@@ -28,12 +28,63 @@ public sealed class StickArtFillerTests : IDisposable
 
     public void Dispose() { try { Directory.Delete(_root, true); } catch (IOException) { } }
 
-    private StickArtFiller Filler(FakeHttpSource http)
+    private StickArtFiller Filler(FakeHttpSource http, ITitleSearch? titles = null)
     {
         var cache = Path.Combine(_root, "cache");
         var config = ArtSourceConfig.LoadDefault();
         return new StickArtFiller(new ArtCatalog(http, cache, config),
-            new ArtCatalog(http, Path.Combine(cache, "ps1"), config.ForPs1()), new ArtInstaller(http, cache));
+            new ArtCatalog(http, Path.Combine(cache, "ps1"), config.ForPs1()), new ArtInstaller(http, cache),
+            titles is null ? null : _ => Task.FromResult<ITitleSearch?>(titles));
+    }
+
+    private const string Base = "https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS2/";
+    private static readonly GameCode Hack = new("MALL_026.04");
+    private static readonly PS2Kit.Core.Tests.Art.ArtByTitleTests.FakeTitles DonTitles =
+        new(("SLPS_256.75", "Battle Stadium D.O.N."), ("SLUS_203.12", "Final Fantasy X"));
+
+    [Fact]
+    public async Task Translation_with_a_changed_code_gets_the_original_art_under_its_own_code()
+    {
+        var http = new FakeHttpSource().Respond(Base + "SLPS_256.75/SLPS_256.75_COV.png", 200, Png)
+            .Respond(Base + "SLPS_256.75/SLPS_256.75_ICO.png", 200, Png);
+        var game = new InstalledGame(Hack, "Battle Stadium D.O.N (BR)", GameStorage.IsoDvd, "x", 1, []);
+
+        var report = await Filler(http, DonTitles).FillAsync(Stick, [game], null, default);
+
+        Assert.Equal(1, report.CoversPut);
+        Assert.Empty(report.WithoutCover);
+        Assert.Equal([("Battle Stadium D.O.N (BR)", "capas de Battle Stadium D.O.N. (SLPS_256.75)")], report.Borrowed);
+        Assert.Equal(Png, File.ReadAllBytes(Path.Combine(Art, "MALL_026.04_COV.png")));
+        Assert.True(File.Exists(Path.Combine(Art, "MALL_026.04_ICO.png")));
+        Assert.DoesNotContain(Directory.GetFiles(Art), f => f.Contains("SLPS_256.75"));
+    }
+
+    [Fact]
+    public async Task A_game_whose_title_has_no_pair_is_still_reported_as_not_in_the_database()
+    {
+        var http = new FakeHttpSource().Respond(Base + "SLPS_256.75/SLPS_256.75_COV.png", 200, Png);
+        var game = new InstalledGame(Hack, "Battle Stadium D.O.N 2 (BR)", GameStorage.IsoDvd, "x", 1, []);
+
+        var report = await Filler(http, DonTitles).FillAsync(Stick, [game], null, default);
+
+        Assert.Equal(0, report.CoversPut);
+        Assert.Empty(report.Borrowed);
+        Assert.Equal([("Battle Stadium D.O.N 2 (BR)", "a base de capas não tem este jogo")], report.WithoutCover);
+        Assert.Empty(Directory.GetFiles(Art));
+    }
+
+    [Fact]
+    public async Task A_code_with_art_of_its_own_never_borrows()
+    {
+        var http = new FakeHttpSource().Respond(Base + "MALL_026.04/MALL_026.04_LAB.png", 200, Png)
+            .Respond(Base + "SLPS_256.75/SLPS_256.75_COV.png", 200, Png);
+        var game = new InstalledGame(Hack, "Battle Stadium D.O.N (BR)", GameStorage.IsoDvd, "x", 1, []);
+
+        var report = await Filler(http, DonTitles).FillAsync(Stick, [game], null, default);
+
+        Assert.Empty(report.Borrowed);
+        Assert.Equal(["MALL_026.04_LAB.png"], Directory.GetFiles(Art).Select(Path.GetFileName));
+        Assert.Equal([("Battle Stadium D.O.N (BR)", "a base de capas não tem este jogo")], report.WithoutCover);
     }
 
     private static InstalledGame Ps2(string title, GameStorage storage, params string[] present) =>

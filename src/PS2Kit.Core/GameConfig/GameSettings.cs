@@ -51,15 +51,15 @@ public sealed record GameSettings
         "VGA 1280x1024p @60Hz", "VGA 1280x1024p @75Hz"
     ];
 
-    /// <summary>The six compatibility modes: bit, name and a short hint in plain Portuguese.</summary>
-    public static readonly IReadOnlyList<(int Bit, string Name, string Hint)> Modes =
+    /// <summary>The six compatibility modes: bit, name and a short hint, in the language of the program.</summary>
+    public static IReadOnlyList<(int Bit, string Name, string Hint)> Modes =>
     [
-        (0x01, "Modo 1 – Leitura precisa", "Lê o disco de forma mais cuidadosa; use se o jogo travar ou falhar ao carregar."),
-        (0x02, "Modo 2 – Leitura síncrona", "Lê o disco passo a passo, mais devagar e mais seguro; use se o jogo falhar ao carregar partes."),
-        (0x04, "Modo 3 – Desligar ganchos do sistema", "Não deixa o jogo mexer nas funções do console; use se ele travar logo ao abrir."),
-        (0x08, "Modo 4 – Pular vídeos", "Pula os vídeos do jogo; use se ele travar num vídeo."),
-        (0x10, "Modo 5 – Simular DVD de duas camadas", "Faz o jogo achar que o disco tem duas camadas; use se ele travar no meio, mesmo com a imagem inteira."),
-        (0x20, "Modo 6 – Desligar a volta ao menu pelo controle (IGR)", "Desliga o atalho do controle que volta ao menu; use se o jogo sair sozinho para o menu.")
+        (0x01, Texts.GameSettings_Mode1, Texts.GameSettings_Modes),
+        (0x02, Texts.GameSettings_Modes2, Texts.GameSettings_Modes3),
+        (0x04, Texts.GameSettings_Modes4, Texts.GameSettings_Modes5),
+        (0x08, Texts.GameSettings_Modes6, Texts.GameSettings_Modes7),
+        (0x10, Texts.GameSettings_Modes8, Texts.GameSettings_Modes9),
+        (0x20, Texts.GameSettings_Modes10, Texts.GameSettings_Modes11)
     ];
 
     public static GameSettings From(OplCfgFile f)

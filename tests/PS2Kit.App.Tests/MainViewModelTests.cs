@@ -161,6 +161,29 @@ public sealed class MainViewModelTests
         Assert.Equal([(Root, false, false)], _apps.Reads);
     }
 
+    /// <summary>Found by opening the program: Jogos reads the new drive first and locks the other tabs, whose reading was dropped.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Choosing_a_drive_with_the_tab_open_fills_it(bool apps)
+    {
+        var main = Main();
+        _apps.Snapshot = new AppsSnapshot([new StickApp("OPL", Path.Combine(Root, "APPS", "OPL"), "OPL.ELF", AppState.OwnApp, null, null, null, null, null)], [], null);
+        if (apps) main.IsAppsPage = true;
+        else main.IsThemesPage = true;
+        await main.Drive.RefreshAsync();
+        _apps.Reads.Clear();
+        _games.OnScan = () => Thread.Sleep(200);   // a real stick is slower than the fake one
+        var before = _themes.Reads;
+
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+        for (var i = 0; i < 200 && (apps ? _apps.Reads.Count : _themes.Reads - before) == 0; i++) await Task.Delay(10);
+
+        if (apps) { Assert.Single(_apps.Reads); Assert.Single(main.Apps.OnStick); }
+        else Assert.Equal(before + 1, _themes.Reads);
+        Assert.False(main.Drive.IsLocked);
+    }
+
     [Fact]
     public async Task Apps_busy_locks_the_other_tabs_and_the_drive()
     {
@@ -217,6 +240,84 @@ public sealed class MainViewModelTests
         _client.PlanGate.SetResult();
         await running;
         Assert.False(main.Apps.IsLocked);
+    }
+
+    private async Task InstallAppAsync(MainViewModel main)
+    {
+        main.IsAppsPage = true;
+        await main.AppsOpening;
+        await main.Apps.InstallCommand.ExecuteAsync(new CatalogRow(new CatalogEntry(
+            new AppRecipe("opl", AppKind.App, "OPL", "r", "g", "OPL", "OPL.ELF", null, "OPL.ELF", null, null, null, null, null, ["OPL.ELF"], null),
+            false, null)));
+    }
+
+    [Fact]
+    public async Task Back_on_step_1_the_update_tab_reads_the_stick_again_after_another_tab_wrote_on_it()
+    {
+        var main = Main();
+        await main.Drive.RefreshAsync();
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+        Assert.Single(_client.Reads);
+        var before = main.Client.Summary;
+
+        await InstallAppAsync(main);
+        _client.Reading = Reading([Iso("SLUS_203.12", "Final Fantasy X"), Iso("SLUS_209.46", "Kingdom Hearts")]);
+        main.IsClientPage = true;
+        await main.ClientOpening;
+
+        Assert.Equal(2, _client.Reads.Count);
+        Assert.NotEqual(before, main.Client.Summary);
+    }
+
+    [Fact]
+    public async Task Games_copied_by_the_games_tab_make_step_1_read_the_stick_again()
+    {
+        var main = await MainWithGameAsync();
+        main.IsGamesPage = true;
+        _games.ToPrepare.Add(Sample.Pending("Novo", "SLES_500.10"));
+        await main.Games.AddPathsAsync([@"C:\isos"]);
+        await main.Games.AddToDriveCommand.ExecuteAsync(null);
+        var reads = _client.Reads.Count;
+
+        main.IsClientPage = true;
+        await main.ClientOpening;
+
+        Assert.Equal(reads + 1, _client.Reads.Count);
+    }
+
+    [Fact]
+    public async Task Back_on_step_1_without_writes_the_update_tab_does_not_read_again()
+    {
+        var main = Main();
+        await main.Drive.RefreshAsync();
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+
+        main.IsGamesPage = true;
+        main.IsClientPage = true;
+        await main.ClientOpening;
+
+        Assert.Single(_client.Reads);
+    }
+
+    [Fact]
+    public async Task On_step_3_no_tab_can_write_on_the_stick_so_the_space_count_cannot_go_stale()
+    {
+        var main = Main();
+        await main.Drive.RefreshAsync();
+        await main.Drive.SelectAsync(main.Drive.Drives[0]);
+        await main.Client.NextCommand.ExecuteAsync(null);
+        Assert.Equal(ClientStep.Choose, main.Client.Step);
+
+        Assert.True(main.Games.IsLocked);
+        Assert.True(main.Apps.IsLocked);
+        Assert.True(main.Themes.IsLocked);
+        Assert.True(main.Drive.IsLocked);
+
+        main.IsGamesPage = true;
+        main.IsClientPage = true;
+        await main.ClientOpening;
+        Assert.Equal(ClientStep.Choose, main.Client.Step);   // the choices stay
+        Assert.Single(_client.Reads);
     }
 
     [Fact]
@@ -677,7 +778,7 @@ public sealed class MainViewModelTests
         Assert.Equal([AppInfo.Version], asked);
         Assert.Equal($"Há uma versão nova do PS2 Kit: 9.1.0. Você está usando a {AppInfo.Version}.", main.UpdateText);
         main.SeeUpdateCommand.Execute(null);
-        Assert.Equal(["https://github.com/SrCortez/ps2-kit/releases/tag/v9.1.0"], shell.Pages);
+        Assert.Equal(["https://ps2kit.pages.dev/atualizar/"], shell.Pages);
 
         main.HideUpdateCommand.Execute(null);
         Assert.Null(main.UpdateText);

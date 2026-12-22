@@ -81,6 +81,36 @@ public sealed class GamesViewModelTests
     }
 
     [Fact]
+    public async Task Add_says_where_borrowed_art_came_from()
+    {
+        _backend.ToPrepare.Add(Sample.Pending());
+        _backend.Art = new ArtResult([ArtType.COV], [], []) { BorrowedFrom = "capas de Battle Stadium D.O.N. (SLPS_256.75)" };
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+
+        await vm.AddToDriveCommand.ExecuteAsync(null);
+
+        Assert.Contains(string.Format(Format.Culture, Strings.Games_ArtBorrowed, "capas de Battle Stadium D.O.N. (SLPS_256.75)"),
+            vm.Pending[0].Result);
+    }
+
+    [Fact]
+    public async Task Add_says_when_the_art_was_made_for_the_mod()
+    {
+        _backend.ToPrepare.Add(Sample.Pending());
+        _backend.Art = new ArtResult([ArtType.COV], [], []) { MadeFor = "capas feitas para Mario no PS2, por Fulano" };
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+
+        await vm.AddToDriveCommand.ExecuteAsync(null);
+
+        Assert.Contains(string.Format(Format.Culture, Strings.Games_ArtMadeFor, "capas feitas para Mario no PS2, por Fulano"),
+            vm.Pending[0].Result);
+        Assert.DoesNotContain("jogo original", vm.Pending[0].Result);
+        Assert.Contains("dois cliques", Strings.Games_ArtMadeFor);
+    }
+
+    [Fact]
     public async Task Add_copies_only_items_without_problem_and_shows_results()
     {
         _backend.ToPrepare.Add(Sample.Pending());
@@ -145,6 +175,24 @@ public sealed class GamesViewModelTests
         Assert.Equal("ISO inteira", vm.Pending[0].ModeText);
         await vm.AddToDriveCommand.ExecuteAsync(null);
         Assert.False(Assert.Single(_backend.Added).Game.OldOpl);
+    }
+
+    [Fact]
+    public async Task The_how_to_write_buttons_change_games_already_in_the_list()
+    {
+        // Checked again after the real sticks of 18/12/2026: the rows follow the option chosen after them.
+        _backend.ToPrepare.Add(Sample.Pending());
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+        Assert.Equal(CopyMode.WholeIso, vm.Pending[0].Mode);
+
+        vm.OldOpl = true;
+        Assert.Equal(CopyMode.Ul, vm.Pending[0].Mode);
+        vm.Zso = true;
+        Assert.Equal(CopyMode.Zso, vm.Pending[0].Mode);
+        vm.WritesWhole = true;
+        Assert.Equal(CopyMode.WholeIso, vm.Pending[0].Mode);
+        Assert.Equal("ISO inteira", vm.Pending[0].ModeText);
     }
 
     [Fact]
@@ -421,7 +469,7 @@ public sealed class GamesViewModelTests
 
         var question = Assert.Single(_dialogs.Questions);
         Assert.Contains("SLUS_203.12 (2 arquivos)", question);
-        Assert.Contains("jogo completo", question);
+        Assert.Contains("sumiu da lista", question);
     }
 
     [Fact]
@@ -524,14 +572,30 @@ public sealed class GamesViewModelTests
     }
 
     [Fact]
-    public async Task Zso_note_shows_only_when_on()
+    public async Task The_way_of_writing_is_one_choice_of_three_and_only_the_chosen_one_is_explained()
     {
         var vm = await WithDrive();
-        Assert.Equal("", vm.ZsoNote);
+        Assert.True(vm.WritesWhole);
+        Assert.Equal(Strings.Games_HowWholeHint, vm.HowHint);
+        Assert.Equal(Strings.Games_NameCodeHint, vm.NameHint);
+
         vm.Zso = true;
-        Assert.Equal("O ZSO só abre no OPL 1.2 (versão \"latest\"). Na aba Apps, instale essa versão no pendrive.", vm.ZsoNote);
-        vm.Zso = false;
-        Assert.Equal("", vm.ZsoNote);
+        Assert.False(vm.WritesWhole);
+        Assert.Equal(Strings.Games_HowZsoHint, vm.HowHint);
+
+        vm.OldOpl = true;
+        Assert.False(vm.WritesWhole);
+        Assert.Equal(Strings.Games_HowPartsHint, vm.HowHint);
+        Assert.Equal(Strings.Games_NamePartsHint, vm.NameHint);
+
+        vm.WritesWhole = true;
+        Assert.False(vm.OldOpl || vm.Zso);
+
+        vm.NewNames = true;
+        Assert.False(vm.NamesWithCode);
+        Assert.Equal(Strings.Games_NamePlainHint, vm.NameHint);
+        vm.NamesWithCode = true;
+        Assert.False(vm.NewNames);
     }
 
     [Fact]
@@ -544,6 +608,51 @@ public sealed class GamesViewModelTests
         _drives.Targets[other] = target;
         await vm.SetDriveAsync(target);
         Assert.False(vm.Zso);
+    }
+
+    [Fact]
+    public async Task Packages_left_out_of_a_folder_give_one_warning_line()
+    {
+        _backend.ToPrepare.Add(Sample.Pending());
+        _backend.SkippedPackages = 3;
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+        Assert.Single(vm.Pending); // the warning is not a game: nothing to copy, nothing counted
+        Assert.Equal("3 pacotes desta pasta ficaram de fora porque não têm uma ISO de PS2 dentro. " +
+                     "Se algum for jogo de PS2, extraia e escolha o arquivo de dentro.", vm.StatusMessage);
+        Assert.False(vm.StatusIsError);
+    }
+
+    [Fact]
+    public async Task One_package_left_out_is_said_in_the_singular()
+    {
+        _backend.ToPrepare.Add(Sample.Pending());
+        _backend.SkippedPackages = 1;
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+        Assert.Equal("1 pacote desta pasta ficou de fora porque não tem uma ISO de PS2 dentro. " +
+                     "Se for jogo de PS2, extraia e escolha o arquivo de dentro.", vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task Without_packages_left_out_no_warning_appears()
+    {
+        _backend.ToPrepare.Add(Sample.Pending());
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+        Assert.Null(vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task Nothing_found_also_says_how_many_packages_were_left_out()
+    {
+        _backend.SkippedPackages = 2;
+        var vm = await WithDrive();
+        await vm.AddPathsAsync([@"C:\isos"]);
+        Assert.Empty(vm.Pending);
+        Assert.StartsWith("Nenhuma ISO nova encontrada.", vm.StatusMessage);
+        Assert.EndsWith("2 pacotes desta pasta ficaram de fora porque não têm uma ISO de PS2 dentro. " +
+                        "Se algum for jogo de PS2, extraia e escolha o arquivo de dentro.", vm.StatusMessage);
     }
 
     [Fact]
@@ -770,5 +879,32 @@ public sealed class GamesViewModelTests
         await reading;
         Assert.False(vm.HasProgress);
         Assert.Equal(TaskbarState.None, taskbar.Last);
+    }
+
+    private static PendingGameViewModel Row(SourceKind source, string path, string? problem = null)
+    {
+        var disc = problem is null ? new DiscInfo(new GameCode("SLUS_203.12"), DiscMedia.DVD, 4096, true, path, source) : null;
+        return new PendingGameViewModel(new PendingGame(path, disc, "Jogo", DiscMedia.DVD, CopyMode.WholeIso, problem, null), _ => { });
+    }
+
+    [Fact]
+    public void A_game_from_a_package_says_it_is_read_from_there()
+    {
+        Assert.Equal("A ISO será lida direto do pacote, sem extrair neste computador.", Row(SourceKind.Package, "C:\\x\\jogo.7z").SourceNote);
+    }
+
+    [Theory]
+    [InlineData(SourceKind.Iso, "jogo.iso")]
+    [InlineData(SourceKind.Zso, "jogo.zso")]
+    [InlineData(SourceKind.Cso, "jogo.cso")]
+    [InlineData(SourceKind.BinCue, "jogo.cue")]
+    public void Other_sources_have_no_note(SourceKind source, string file) => Assert.Null(Row(source, file).SourceNote);
+
+    [Fact]
+    public void A_package_with_a_problem_shows_the_problem_not_the_note()
+    {
+        var row = Row(SourceKind.Package, "jogo.zip", "Este pacote tem senha. Extraia-o com a senha e escolha a ISO.");
+        Assert.Null(row.SourceNote);
+        Assert.Equal("Este pacote tem senha. Extraia-o com a senha e escolha a ISO.", row.Problem);
     }
 }

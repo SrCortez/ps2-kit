@@ -175,7 +175,7 @@ public sealed partial class ArtPickerViewModel : ObservableObject
         }
         else
         {
-            Message = string.Format(Format.PtBr, Strings.Art_SaveFailed, ArtLabels.Join(missing));
+            Message = string.Format(Format.Culture, Strings.Art_SaveFailed, ArtLabels.Join(missing));
         }
     }
 

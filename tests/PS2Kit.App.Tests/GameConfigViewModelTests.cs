@@ -48,7 +48,7 @@ public sealed class GameConfigViewModelTests
     }
 
     [Fact]
-    public async Task Configure_disabled_for_ps1_and_no_code()
+    public async Task Configure_disabled_for_no_code()
     {
         _backend.OnDrive.Add(new InstalledGame(new GameCode("SCUS_944.26"), "Crash", GameStorage.Ps1, Path.Combine(Root, "POPS", "c.VCD"), 500, []));
         _backend.OnDrive.Add(new InstalledGame(null, "Sem codigo", GameStorage.IsoDvd, Path.Combine(Root, "DVD", "s.iso"), 500, []));
@@ -56,7 +56,7 @@ public sealed class GameConfigViewModelTests
         var vm = await WithDrive();
 
         vm.Selected = vm.Shown.Single(g => g.IsPs1);
-        Assert.False(vm.ConfigureCommand.CanExecute(null));
+        Assert.True(vm.ConfigureCommand.CanExecute(null));   // its own window (stage 10)
         vm.Selected = vm.Shown.Single(g => g.Title == "Sem codigo");
         Assert.False(vm.ConfigureCommand.CanExecute(null));
         Assert.Equal("Este jogo não tem código; o OPL não guarda configuração para ele.", vm.ConfigureHint);
@@ -267,7 +267,7 @@ public sealed class GameConfigViewModelTests
         var crash = vm.Shown.Single(g => g.Title == "Crash");
         Assert.Equal(("Sim", "Não"), (god.ConfigText, god.CheatsText));
         Assert.Equal(("Não", "Sim"), (okami.ConfigText, okami.CheatsText));
-        Assert.Equal(("—", "—"), (crash.ConfigText, crash.CheatsText));
+        Assert.Equal(("Não", "—"), (crash.ConfigText, crash.CheatsText));   // a PS1 game has a CHEATS.TXT or not
     }
 
     [Fact]

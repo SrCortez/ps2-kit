@@ -13,6 +13,8 @@ entender ou mexer no código.
 - [iso-zso.md](iso-zso.md): ISO, ZSO, leitura de disco e BIN/CUE no pendrive.
 - [acervo-zso.md](acervo-zso.md): criar a ISO dos jogos que estão só em ZSO na pasta de jogos do computador.
 - [nomes-dos-jogos.md](nomes-dos-jogos.md): os dois formatos de nome do OPL e a organização dos nomes do acervo.
+- [artes-pelo-nome.md](artes-pelo-nome.md): artes de traduções que trocam o código do disco, achadas pelo nome do jogo ou pela lista de mods.
+- [artes-no-padrao.md](artes-no-padrao.md): o que o OPL aceita nas artes, como o programa converte e o que espera a medição no console.
 - [interface.md](interface.md): regras das telas e dos textos, para quem vai construir ou mudar uma tela.
 
 ## Formatos de arquivo
@@ -21,6 +23,7 @@ entender ou mexer no código.
 - [formato-ul-cfg.md](formato-ul-cfg.md): o `ul.cfg` e os jogos partidos em pedaços para o OPL antigo.
 - [formato-zso.md](formato-zso.md): o ZSO, conferido no código do OPL.
 - [formato-cfg-vmc-cht.md](formato-cfg-vmc-cht.md): os arquivos de configuração, memory card virtual e cheats do OPL.
+- [formato-cheats-popstarter.md](formato-cheats-popstarter.md): o `CHEATS.TXT` do POPStarter (modos dos jogos de PS1).
 
 ## Pacote, site e licenças
 

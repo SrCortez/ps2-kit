@@ -1,0 +1,92 @@
+name: Artes de um mod ou tradução
+description: O PS2 Kit não achou as capas de um mod porque ele tem outro código de disco
+title: "Artes de mod: "
+labels: [artes-de-mod]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Com estes dados o PS2 Kit passa a usar no mod as capas do jogo original.
+        Se o mod é um jogo de outro console (um Super Mario 64 no PS2), diga o console e o nome da capa desse jogo na base
+        libretro-thumbnails, nos campos próprios. Se o mod não tem jogo original (coleção) ou tem capa própria, você pode
+        anexar artes feitas para ele, no fim do formulário.
+        Não mande o jogo, o patch nem links para baixar o jogo. Capa oficial copiada, logotipo de empresa e captura
+        de tela do jogo original não entram.
+        Um pedido para cada mod, por favor.
+  - type: input
+    id: codigo
+    attributes:
+      label: Código do mod
+      description: É o que aparece na coluna Código, na tela Jogos.
+      placeholder: "MALL_026.04"
+    validations:
+      required: true
+  - type: input
+    id: nome
+    attributes:
+      label: Nome do mod
+      placeholder: "Battle Stadium D.O.N (BR)"
+    validations:
+      required: true
+  - type: input
+    id: nome-original
+    attributes:
+      label: Jogo original de PS2
+      description: O jogo de PS2 que foi modificado. Se não houver (jogo de outro console ou coleção), escreva "não tem" e preencha os campos de outro console ou anexe as artes abaixo.
+      placeholder: "Battle Stadium D.O.N."
+    validations:
+      required: true
+  - type: input
+    id: original
+    attributes:
+      label: Código do jogo original, se você souber
+      placeholder: "SLPS_256.75"
+  - type: input
+    id: outro-console
+    attributes:
+      label: Console do jogo, se o mod é um jogo de outro console (opcional)
+      description: |
+        O nome do repositório do console em https://github.com/libretro-thumbnails, com espaços no lugar de "_".
+        Por exemplo, Nintendo_-_Nintendo_64 vira "Nintendo - Nintendo 64".
+      placeholder: "Nintendo - Nintendo 64"
+  - type: input
+    id: outro-console-arquivo
+    attributes:
+      label: Nome da capa na base libretro-thumbnails (opcional)
+      description: |
+        Abra https://github.com/libretro-thumbnails/<repositório do console>/tree/master/Named_Boxarts, ache a capa do jogo e
+        copie o nome do arquivo, sem ".png", exatamente como está.
+      placeholder: "Super Mario 64 (USA)"
+  - type: textarea
+    id: confere
+    attributes:
+      label: Como você sabe que é esse jogo?
+      description: Por exemplo, o autor do mod diz, ou você tem o disco original.
+    validations:
+      required: true
+  - type: textarea
+    id: artes
+    attributes:
+      label: Artes feitas para o mod (opcional)
+      description: |
+        Arraste aqui os arquivos PNG, coloridos, no tamanho padrão de cada tipo, com até 2 MB cada:
+        capa da frente (COV) 140 x 200, capa de trás (COV2) 242 x 344, lombada (LAB) 18 x 240, ícone (ICO) 128 x 128,
+        logotipo (LGO) 300 x 125, telas (SCR e SCR2) 250 x 188, fundo (BG) 640 x 480.
+  - type: input
+    id: autor
+    attributes:
+      label: Autor das artes
+      description: Quem fez as artes, como deve aparecer no programa. Obrigatório se você anexou artes.
+  - type: input
+    id: licenca
+    attributes:
+      label: Licença das artes
+      description: Precisa deixar o projeto guardar e distribuir as imagens. Por exemplo, CC BY 4.0 ou CC0. Obrigatório se você anexou artes.
+      placeholder: "CC BY 4.0"
+  - type: checkboxes
+    id: permissao
+    attributes:
+      label: De quem são as artes
+      description: Marque se você anexou artes.
+      options:
+        - label: Eu fiz as artes anexadas, ou tenho permissão escrita do autor (link da permissão no campo das artes). Não são capa oficial copiada, logotipo de empresa nem captura de tela do jogo original.

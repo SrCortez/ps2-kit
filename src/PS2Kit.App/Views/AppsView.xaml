@@ -4,6 +4,16 @@
              xmlns:app="clr-namespace:PS2Kit.App"
              xmlns:views="clr-namespace:PS2Kit.App.Views"
              Background="Transparent">
+    <UserControl.Resources>
+        <!-- A name cut by the column ends in "…" and shows whole under the mouse. -->
+        <Style x:Key="SnesText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <!-- The columns of a DataGrid are not in the visual tree: the "Tradução" column reaches the section through this. -->
+        <views:BindingProxy x:Key="SnesProxy" Data="{Binding Snes}" />
+    </UserControl.Resources>
     <DockPanel>
         <views:DriveBarView DockPanel.Dock="Top" DataContext="{Binding DriveBar}" ShowPickHint="False"
                             Visibility="{Binding DataContext.DriveBar, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToCollapsed}}" />
@@ -136,7 +146,7 @@
                 </Border>
 
                 <!-- Other ways -->
-                <WrapPanel Margin="0,14,0,16">
+                <WrapPanel Margin="0,14,0,10">
                     <Button Content="{x:Static app:Strings.Apps_AppDoComputador}" Command="{Binding InstallLocalCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding InstallLocalDisabledReason}"
                             ToolTip="{x:Static app:Strings.Apps_EscolheUmProgramaElfTip}" />
                     <Button Content="{x:Static app:Strings.Apps_MontarKitDoOpl}" Command="{Binding BuildKitCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding BuildKitDisabledReason}"
@@ -144,6 +154,160 @@
                     <Button Content="{x:Static app:Strings.Apps_ProcurarVersoesNovas}" Command="{Binding CheckNowCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding CheckNowDisabledReason}"
                             ToolTip="{x:Static app:Strings.Apps_PerguntaAoGithubSeTip}" />
                 </WrapPanel>
+
+                <!-- Super Nintendo (stage 14): only while its switch is on (Snes is null otherwise, and the card is not there). -->
+                <Border x:Name="SnesCard" Style="{StaticResource Card}" Margin="0,0,0,16" DataContext="{Binding Snes}"
+                        Visibility="{Binding DataContext.Snes, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToCollapsed}}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static app:Strings.Snes_Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="{x:Static app:Strings.Snes_Intro}" TextWrapping="Wrap" Style="{StaticResource Muted}" />
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
+                                Visibility="{Binding OplNotice, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding OplNotice}" Foreground="{DynamicResource BrushWarning}" TextWrapping="Wrap" />
+                        </Border>
+                        <!-- Only when the catalogue of translations needs the person (a newer format, a damaged list); never for no internet. -->
+                        <TextBlock Text="{Binding TranslationNotice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding TranslationNotice, Converter={StaticResource NullToCollapsed}}" />
+
+                        <TextBlock Text="{x:Static app:Strings.Snes_RomsTitle}" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Left" Content="{x:Static app:Strings.Snes_ChooseFolder}" Command="{Binding ChooseFolderCommand}" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding FolderText}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding FolderText}" />
+                        </DockPanel>
+                        <CheckBox Content="{x:Static app:Strings.Folder_Subfolders}" IsChecked="{Binding Subfolders}" IsEnabled="{Binding CanChangeSubfolders}"
+                                  ToolTip="{x:Static app:Strings.Folder_SubfoldersTip}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                        <Grid MinHeight="90">
+                            <DataGrid x:Name="SnesGrid" ItemsSource="{Binding Roms}" SelectedItem="{Binding SelectedRom, Mode=TwoWay}" SelectionMode="Single"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      MaxHeight="420" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                      VirtualizingPanel.ScrollUnit="Pixel"
+                                      views:PassWheelToParent.Enabled="True" VerticalAlignment="Top"
+                                      AutomationProperties.Name="{x:Static app:Strings.Snes_RomsTitle}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="36">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
+                                                          HorizontalAlignment="Center" AutomationProperties.Name="{Binding Title}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColName}" Binding="{Binding Title}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColFile}" Binding="{Binding FileName}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSize}" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="60" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColState}" Binding="{Binding StateText}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
+                                    <DataGridTextColumn x:Name="SnesTranslationColumn" Header="{x:Static app:Strings.Snes_ColTranslation}" Binding="{Binding TranslationText}" Width="2*"
+                                                        IsReadOnly="True" ElementStyle="{StaticResource SnesText}"
+                                                        Visibility="{Binding Data.HasCatalog, Source={StaticResource SnesProxy}, Converter={StaticResource BoolToVisible}, FallbackValue=Collapsed}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{StaticResource SpaceL}" IsHitTestVisible="False"
+                                       Visibility="{Binding EmptyText, Converter={StaticResource NullToCollapsed}}" />
+                        </Grid>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="{x:Static app:Strings.Snes_Rename}" Command="{Binding RenameCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding ItemDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_Cover}" Command="{Binding CoverCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding ItemDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_Patch}" Command="{Binding PatchCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding PatchDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_Write}" Command="{Binding WriteCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding WriteDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_CheckList}" Command="{Binding CheckListCommand}" Margin="0,0,10,6"
+                                    ToolTip="{x:Static app:Strings.Snes_CheckListTip}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ListNotice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Visibility="{Binding ListNotice, Converter={StaticResource NullToCollapsed}}" AutomationProperties.LiveSetting="Polite" />
+                        <!-- The catalogue of translations (stage 15): only when it has entries; otherwise the section is as in stage 14. -->
+                        <StackPanel Margin="0,4,0,6" Visibility="{Binding HasCatalog, Converter={StaticResource BoolToVisible}}">
+                            <TextBlock Text="{x:Static app:Strings.Snes_CatalogNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <DockPanel Margin="0,0,0,6">
+                                <Label DockPanel.Dock="Left" Content="{x:Static app:Strings.Snes_OfferLabel}" Target="{Binding ElementName=SnesOffers}"
+                                       VerticalAlignment="Center" Padding="0,0,8,0" />
+                                <ComboBox x:Name="SnesOffers" ItemsSource="{Binding SelectedRom.Offers}" SelectedItem="{Binding SelectedRom.SelectedOffer}"
+                                          IsEnabled="{Binding SelectedRom.HasOffers, FallbackValue=False}" HorizontalAlignment="Left" MinWidth="280" MaxWidth="560" Padding="8,6,30,6"
+                                          AutomationProperties.Name="{x:Static app:Strings.Snes_OfferLabel}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Text}" Style="{StaticResource SnesText}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </DockPanel>
+                            <WrapPanel>
+                                <Button Content="{x:Static app:Strings.Snes_Translate}" Command="{Binding TranslateCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding TranslateDisabledReason}" />
+                                <Button Content="{x:Static app:Strings.Snes_OpenSite}" Command="{Binding OpenSiteCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding OpenSiteDisabledReason}" />
+                                <Button Content="{x:Static app:Strings.Snes_Credits}" Command="{Binding CreditsCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding CreditsDisabledReason}" />
+                            </WrapPanel>
+                            <DockPanel Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisible}}">
+                                <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Snes_CancelDownload}" Command="{Binding CancelDownloadCommand}" Margin="10,0,0,0" />
+                                <ProgressBar DockPanel.Dock="Right" Value="{Binding DownloadPercent, Mode=OneWay}" Maximum="100" Width="160" Height="12" VerticalAlignment="Center"
+                                             AutomationProperties.Name="{Binding DownloadText}" />
+                                <TextBlock Text="{Binding DownloadText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DownloadText}" />
+                            </DockPanel>
+                        </StackPanel>
+                        <CheckBox Content="{x:Static app:Strings.Snes_SimpleMode}" IsChecked="{Binding SimpleMode}" Margin="0,2,0,0"
+                                  ToolTip="{x:Static app:Strings.Snes_SimpleModeTip}" />
+                        <TextBlock Text="{Binding SpaceText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding SpaceText, Converter={StaticResource NullToCollapsed}}" />
+
+                        <TextBlock Text="{x:Static app:Strings.Snes_OnStickTitle}" FontWeight="SemiBold" Margin="0,14,0,4" />
+                        <Grid MinHeight="70">
+                            <DataGrid ItemsSource="{Binding OnStick}" SelectedItem="{Binding SelectedStickGame, Mode=TwoWay}" SelectionMode="Single" IsReadOnly="True"
+                                      ScrollViewer.VerticalScrollBarVisibility="Disabled" views:PassWheelToParent.Enabled="True" VerticalAlignment="Top"
+                                      AutomationProperties.Name="{x:Static app:Strings.Snes_OnStickTitle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColName}" Binding="{Binding Title}" Width="2*" ElementStyle="{StaticResource SnesText}" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColFile}" Binding="{Binding FileName}" Width="2*" ElementStyle="{StaticResource SnesText}" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSize}" Binding="{Binding SizeText}" Width="80" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="60" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSave}" Binding="{Binding SaveText}" Width="60" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="{Binding StickEmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{StaticResource SpaceL}" IsHitTestVisible="False"
+                                       Visibility="{Binding StickEmptyText, Converter={StaticResource NullToCollapsed}}" />
+                        </Grid>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="{x:Static app:Strings.Snes_StickCover}" Command="{Binding StickCoverCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding StickDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_DownloadCovers}" Command="{Binding DownloadCoversCommand}" Margin="0,0,10,6"
+                                    ToolTip="{x:Static app:Strings.Snes_DownloadCoversTip}" views:DisabledReason.Text="{Binding CoversDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_RestoreSave}" Command="{Binding RestoreSaveCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding StickDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_Remove}" Command="{Binding RemoveCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding StickDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_BackupSaves}" Command="{Binding BackupSavesCommand}" Margin="0,0,10,6" views:DisabledReason.Text="{Binding DriveDisabledReason}" />
+                            <Button Content="{x:Static app:Strings.Snes_OpenSaves}" Command="{Binding OpenSavesFolderCommand}" Margin="0,0,10,6" />
+                        </WrapPanel>
+
+                        <Expander Header="{x:Static app:Strings.Snes_ConfigTitle}" Margin="0,10,0,0">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Text="{x:Static app:Strings.Snes_ConfigNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,14,6">
+                                        <Label Content="{x:Static app:Strings.Snes_ConfigVideo}" Target="{Binding ElementName=SnesVideo}" Padding="0,0,0,2" />
+                                        <ComboBox x:Name="SnesVideo" ItemsSource="{Binding VideoModes}" SelectedIndex="{Binding VideoMode}" MinWidth="170" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,14,6">
+                                        <Label Content="{x:Static app:Strings.Snes_ConfigFilter}" Target="{Binding ElementName=SnesFilter}" Padding="0,0,0,2" />
+                                        <ComboBox x:Name="SnesFilter" ItemsSource="{Binding Filters}" SelectedIndex="{Binding Filter}" MinWidth="110" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,14,6">
+                                        <Label Content="{x:Static app:Strings.Snes_ConfigFrameskip}" Target="{Binding ElementName=SnesFrameskip}" Padding="0,0,0,2" />
+                                        <ComboBox x:Name="SnesFrameskip" ItemsSource="{Binding Frameskips}" SelectedIndex="{Binding FrameskipIndex}" MinWidth="110" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,14,6">
+                                        <Label Content="{x:Static app:Strings.Snes_ConfigSound}" Target="{Binding ElementName=SnesSound}" Padding="0,0,0,2" />
+                                        <ComboBox x:Name="SnesSound" ItemsSource="{Binding Sounds}" SelectedIndex="{Binding Sound}" MinWidth="110" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,14,6">
+                                        <Label Content="{x:Static app:Strings.Snes_ConfigRenderer}" Target="{Binding ElementName=SnesRenderer}" Padding="0,0,0,2" />
+                                        <ComboBox x:Name="SnesRenderer" ItemsSource="{Binding Renderers}" SelectedIndex="{Binding Renderer}" MinWidth="170" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <Button Content="{x:Static app:Strings.Snes_SaveConfig}" Command="{Binding SaveConfigCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                        views:DisabledReason.Text="{Binding DriveDisabledReason}" />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

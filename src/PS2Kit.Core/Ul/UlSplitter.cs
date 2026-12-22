@@ -12,6 +12,9 @@ public sealed class UlSplitter
 
     private readonly long _partSize;
 
+    /// <summary>Opens the disc image of the source; <see cref="GameCopier"/> hands over its own (a test seam there).</summary>
+    internal Func<string, Stream> OpenSource { get; init; } = path => GameSource.OpenIso(path);
+
     public UlSplitter() : this(DefaultPartSize) { }
 
     internal UlSplitter(long partSize)
@@ -33,17 +36,17 @@ public sealed class UlSplitter
         var name = GameFileName.ForUl(title, disc.Code);
         long total = disc.SizeBytes;
         if (total <= 0)
-            throw new InvalidOperationException("A ISO está vazia (0 bytes). Confira o arquivo do jogo e tente de novo.");
+            throw new InvalidOperationException(Texts.UlSplitter_SplitAsync);
         long partCount = (total + _partSize - 1) / _partSize;
         if (partCount is < 1 or > 255)
-            throw new InvalidOperationException("O jogo não cabe em partes do ul.cfg (máximo de 255 partes de 1 GiB). Use a cópia em .iso inteira, se o pendrive for exFAT/NTFS.");
+            throw new InvalidOperationException(Texts.UlSplitter_SplitAsync2);
         var entry = new UlEntry(name, disc.Code, (byte)partCount, disc.Media);
 
         if (UlCfgFile.Contains(driveRoot, disc.Code))
-            throw new InvalidOperationException("Já existe um jogo com este código no pendrive. Remova-o antes de gravar de novo.");
+            throw new InvalidOperationException(Texts.UlSplitter_SplitAsync3);
         for (int i = 0; i < partCount; i++)
             if (File.Exists(Path.Combine(driveRoot, entry.PartFileName(i))))
-                throw new InvalidOperationException("Já existe um jogo com este código no pendrive. Remova-o antes de gravar de novo.");
+                throw new InvalidOperationException(Texts.UlSplitter_SplitAsync3);
 
         var created = new List<string>();   // every path this run may have created (.part or final)
         var buffer = new byte[BufferSize];
@@ -51,7 +54,9 @@ public sealed class UlSplitter
         long done = 0;
         try
         {
-            await using var src = GameSource.OpenIso(disc.IsoPath);
+            await using var src = OpenSource(disc.IsoPath);
+            // Only disc.SizeBytes is read: a bigger image put in its place would be cut and registered as complete.
+            if (src.Length != total) throw new SourceChangedException();
             for (int i = 0; i < partCount; i++)
             {
                 var tmpPath = Path.Combine(driveRoot, entry.PartFileName(i)) + ".part";
@@ -68,11 +73,11 @@ public sealed class UlSplitter
                         int want = (int)Math.Min(buffer.Length, left);
                         int got = await ReadFullyAsync(src, buffer, want, ct);
                         if (got < want)
-                            throw new EndOfStreamException("O arquivo ISO terminou antes do esperado. Confira se a ISO não está corrompida ou ainda sendo copiada.");
+                            throw new EndOfStreamException(Texts.UlSplitter_SplitAsync4);
                         await dst.WriteAsync(buffer.AsMemory(0, want), ct);
                         left -= want;
                         done += want;
-                        progress.Report(new CopyProgress(done, total, Rate(done, clock), "Partindo o jogo"));
+                        progress.Report(new CopyProgress(done, total, Rate(done, clock), Texts.UlSplitter_SplitAsync5));
                     }
                     dst.Flush(true);
                 }
@@ -107,21 +112,20 @@ public sealed class UlSplitter
     {
         progress ??= NullProgress.Instance;
         if (File.Exists(outputIso))
-            throw new IOException("Já existe um arquivo com o nome escolhido para a ISO. Escolha outro nome ou apague o arquivo antes.");
+            throw new IOException(Texts.UlSplitter_JoinAsync);
         long total = 0;
         for (int i = 0; i < entry.Parts; i++)
         {
             var p = Path.Combine(driveRoot, entry.PartFileName(i));
             if (!File.Exists(p))
-                throw new FileNotFoundException($"Falta a parte {i + 1} de {entry.Parts} do jogo no pendrive: {entry.PartFileName(i)}. O jogo não pode ser juntado.", p);
+                throw new FileNotFoundException(TextFormat.With(Texts.UlSplitter_JoinAsync2, i + 1, entry.Parts, entry.PartFileName(i)), p);
             long len = new FileInfo(p).Length;
             if (i < entry.Parts - 1 && len != _partSize)
-                throw new InvalidDataException($"A parte {i + 1} ({entry.PartFileName(i)}) tem {len} bytes, mas devia ter {_partSize}. Ela está incompleta ou corrompida; o jogo não pode ser juntado.");
+                throw new InvalidDataException(TextFormat.With(Texts.UlSplitter_JoinAsync3, i + 1, entry.PartFileName(i), len, _partSize));
             total += len;
         }
 
         var tmp = outputIso + ".part";
-        var buffer = new byte[BufferSize];
         var clock = Stopwatch.StartNew();
         long done = 0;
         try
@@ -134,14 +138,11 @@ public sealed class UlSplitter
                     await using var src = new FileStream(Path.Combine(driveRoot, entry.PartFileName(i)),
                         FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize,
                         FileOptions.Asynchronous | FileOptions.SequentialScan);
-                    int got;
-                    while ((got = await src.ReadAsync(buffer.AsMemory(), ct)) > 0)
+                    await PipelinedCopy.CopyAsync(src, dst, BufferSize, null, n =>
                     {
-                        ct.ThrowIfCancellationRequested();
-                        await dst.WriteAsync(buffer.AsMemory(0, got), ct);
-                        done += got;
-                        progress.Report(new CopyProgress(done, total, Rate(done, clock), "Juntando o jogo"));
-                    }
+                        done += n;
+                        progress.Report(new CopyProgress(done, total, Rate(done, clock), Texts.UlSplitter_JoinAsync4));
+                    }, ct);
                 }
                 dst.Flush(true);
             }

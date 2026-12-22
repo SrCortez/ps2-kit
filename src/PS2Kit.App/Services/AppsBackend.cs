@@ -21,6 +21,10 @@ public sealed class AppsBackend(AppCenter center) : IAppsBackend
 
     public void Remove(string root, StickApp app) => center.Remove(root, app);
 
+    public LeftoverFound? FindLeftover(string root, string appId) => center.FindLeftover(root, appId);
+
+    public void RemoveLeftover(string root, string appId) => center.RemoveLeftover(root, appId);
+
     public Task<string> BuildKitAsync(string root, IProgress<double>? progress, CancellationToken ct, bool newestIfTestedGone = false) =>
         Task.Run(() => center.BuildKitAsync(root, ct, progress, newestIfTestedGone), ct);
 

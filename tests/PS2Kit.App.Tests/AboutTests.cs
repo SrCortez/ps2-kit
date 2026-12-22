@@ -56,7 +56,7 @@ public sealed class AboutTests
 
         Assert.Equal(Strings.App_Title, vm.ProgramName);
         Assert.Equal($"Versão {AppInfo.Version}", vm.VersionText);
-        Assert.Equal(Credits.Downloaded().Select(c => c.What), vm.DownloadedCredits.Select(c => c.What));
+        Assert.Equal(Credits.Downloaded(withSuperNintendo: false).Select(c => c.What), vm.DownloadedCredits.Select(c => c.What));
         Assert.Equal(Credits.Bundled().Select(c => c.What), vm.BundledCredits.Select(c => c.What));
         Assert.All(vm.DownloadedCredits.Concat(vm.BundledCredits), c => Assert.Contains(" · ", c.Detail));
     }
@@ -131,5 +131,82 @@ public sealed class AboutTests
         var text = File.ReadAllText(Path.Combine(AppInfoTests.RepoRoot(), file));
 
         Assert.Contains(Strings.About_Trademarks, Regex.Replace(text, @"\s+", " "));
+    }
+
+    [Fact]
+    public void The_english_readme_is_ready_with_the_english_notice_but_stays_out_of_the_package_while_english_is_hidden()
+    {
+        var root = AppInfoTests.RepoRoot();
+        var readMe = File.ReadAllText(Path.Combine(root, "docs", "portatil", "READ-ME.txt"));
+        var en = Strings.ResourceManager.GetString(nameof(Strings.About_Trademarks), System.Globalization.CultureInfo.GetCultureInfo("en"))!;
+
+        Assert.Contains(en, Regex.Replace(readMe, @"\s+", " "));
+        // When PendingFeatures.English is turned on in the Release build, READ-ME.txt joins LEIA-ME.txt in scripts/publicar.ps1
+        // (see the internal notes on the English review) and this line turns into Assert.Contains.
+        Assert.DoesNotContain("READ-ME.txt", File.ReadAllText(Path.Combine(root, "scripts", "publicar.ps1")));
+    }
+
+    [Fact]
+    public void The_language_button_shows_only_when_english_is_shown()
+    {
+        Assert.False(Vm().CanSwitchLanguage);
+        Assert.True(new SettingsViewModel(_backend, _dialogs, _shell, canSwitchLanguage: true).CanSwitchLanguage);
+    }
+
+    [Fact]
+    public void Switching_saves_the_other_language_keeps_the_rest_and_says_to_reopen()
+    {
+        _backend.Settings = new PS2Kit.Core.Settings.AppSettings(@"D:\Jogos") { NewestApps = true };
+        var vm = new SettingsViewModel(_backend, _dialogs, _shell, canSwitchLanguage: true);
+
+        vm.SwitchLanguageCommand.Execute(null);
+
+        Assert.Equal(Language.English, _backend.Settings.Language);   // the tests run in Portuguese
+        Assert.Equal(@"D:\Jogos", _backend.Settings.LibraryFolder);
+        Assert.True(_backend.Settings.NewestApps);
+        Assert.Equal(Strings.About_SwitchDone, vm.LanguageNote);
+        Assert.Equal(Language.Portuguese, Language.Current);   // it changes only at the next start
+    }
+
+    [Fact]
+    public void A_second_click_goes_back_to_the_language_of_now_and_the_button_says_so()
+    {
+        var vm = new SettingsViewModel(_backend, _dialogs, _shell, canSwitchLanguage: true);
+        Assert.Equal(Strings.About_SwitchLanguage, vm.SwitchLanguageText);
+
+        vm.SwitchLanguageCommand.Execute(null);
+        Assert.Equal(Strings.About_SwitchBack, vm.SwitchLanguageText);
+
+        vm.SwitchLanguageCommand.Execute(null);
+
+        Assert.Equal(Language.Portuguese, _backend.Settings.Language);
+        Assert.Equal(Strings.About_SwitchUndone, vm.LanguageNote);
+        Assert.Equal(Strings.About_SwitchLanguage, vm.SwitchLanguageText);
+
+        vm.SwitchLanguageCommand.Execute(null);   // and once more: English again
+        Assert.Equal(Language.English, _backend.Settings.Language);
+        Assert.Equal(Strings.About_SwitchDone, vm.LanguageNote);
+    }
+
+    [Fact]
+    public void A_switch_that_cannot_be_saved_says_what_to_do()
+    {
+        _backend.SaveFails = new UnauthorizedAccessException();
+        var vm = new SettingsViewModel(_backend, _dialogs, _shell, canSwitchLanguage: true);
+
+        vm.SwitchLanguageCommand.Execute(null);
+
+        Assert.Equal(Strings.About_SwitchFailed, vm.LanguageNote);
+    }
+
+    [Fact]
+    public void The_about_section_has_the_language_button_bound_to_its_switch()
+    {
+        var xaml = File.ReadAllText(Path.Combine(LayoutTests.AppSource(), "Views", "SettingsView.xaml"));
+
+        Assert.Contains("SwitchLanguageText", xaml);
+        Assert.Contains("SwitchLanguageCommand", xaml);
+        Assert.Contains("CanSwitchLanguage", xaml);
+        Assert.Contains("LanguageNote", xaml);
     }
 }

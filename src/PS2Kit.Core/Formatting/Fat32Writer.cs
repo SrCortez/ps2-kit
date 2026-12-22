@@ -133,10 +133,10 @@ public static class Fat32Writer
             // Falls into the refusal below.
         }
         if (l != expected)
-            throw new ArgumentException("As medidas do FAT32 não batem com o tamanho da partição. Nada foi gravado.");
+            throw new ArgumentException(Texts.Fat32Writer_Check);
         // With another alignment FatFs would choose another layout; and MBR sector numbers have 32 bits.
         if (hiddenSectors % l.SectorsPerCluster != 0 || (long)hiddenSectors + l.TotalSectors > uint.MaxValue)
-            throw new ArgumentException("O início da partição não serve para este FAT32. Nada foi gravado.");
+            throw new ArgumentException(Texts.Fat32Writer_Check2);
     }
 
     /// <summary>First sector of the root directory, or null when the label is blank (FatFs creates no entry then).</summary>
@@ -144,7 +144,7 @@ public static class Fat32Writer
     {
         if (label.Length > 11 || label.Any(c => c is not (>= 'A' and <= 'Z' or >= '0' and <= '9' or ' ' or '_')))
             throw new ArgumentException(
-                "O nome do pendrive só pode ter letras maiúsculas sem acento, números, espaço e _, com até 11 caracteres. Nada foi gravado.");
+                Texts.Fat32Writer_LabelEntry);
         if (label.Trim(' ').Length == 0) return null;
 
         var s = new byte[Sector];

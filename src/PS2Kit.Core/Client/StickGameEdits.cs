@@ -1,12 +1,17 @@
 using PS2Kit.Core.Drive;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Sharing;
 using PS2Kit.Core.Ul;
 
 namespace PS2Kit.Core.Client;
 
 /// <summary>A refusal whose message is shown to the user as it is.</summary>
-public sealed class StickEditException(string message) : Exception(message);
+/// <param name="inner">The error behind it, kept only for the error log; its text is never shown.</param>
+public sealed class StickEditException(string message, Exception? inner) : Exception(message, inner)
+{
+    public StickEditException(string message) : this(message, null) { }
+}
 
 /// <summary>What <see cref="StickGameEdits.Delete"/> will remove. <c>KeptFolder</c> (the PS1 memory card folder) is never deleted.</summary>
 public sealed record DeletePlan(InstalledGame Game, IReadOnlyList<string> Files, IReadOnlyList<string> Folders,
@@ -18,16 +23,16 @@ public sealed record DeletePlan(InstalledGame Game, IReadOnlyList<string> Files,
 /// </summary>
 public static class StickGameEdits
 {
-    internal const string MissingGameText = "Não achei este jogo no pendrive. Atualize a lista e tente de novo.";
-    internal const string BadUlNameText = "Este nome não serve para jogo em partes. Use até 32 letras, sem acento.";
-    internal const string NameTakenText = "Já existe um jogo com este nome no pendrive. Escolha outro nome.";
-    internal const string OutsideText = "Este jogo não fica dentro do pendrive escolhido, então não mexi nele. Clique em Atualizar e tente de novo.";
-    internal const string BadNameText = "Este nome não pode ser usado em um arquivo. Escolha outro nome, sem os símbolos \\ / : * ? \" < > |.";
-    internal const string Ps1RenameText = "Jogos de PS1 não podem ser renomeados por aqui.";
-    internal const string NoCodeText = "Este jogo não tem código, então não dá para mexer nele por aqui.";
+    public static string MissingGameText => Texts.StickGameEdits_MissingGameText;
+    internal static string BadUlNameText => Texts.StickGameEdits_BadUlNameText;
+    internal static string NameTakenText => Texts.StickGameEdits_NameTakenText;
+    internal static string OutsideText => Texts.StickGameEdits_OutsideText;
+    internal static string BadNameText => Texts.StickGameEdits_BadNameText;
+    internal static string Ps1RenameText => Texts.StickGameEdits_Ps1RenameText;
+    internal static string NoCodeText => Texts.StickGameEdits_NoCodeText;
     /// <summary>The only line <see cref="Delete"/> returns when the stick is no longer there.</summary>
-    public const string StickMissingText = "O pendrive não foi encontrado. Ponha o pendrive de volta, clique em Atualizar e tente de novo.";
-    private const string FailureSuffix = "Feche o que estiver usando o pendrive e tente de novo.";
+    public static string StickMissingText => Texts.StickGameEdits_StickMissingText;
+    private static string FailureSuffix => Texts.StickGameEdits_FailureSuffix;
 
     /// <summary>Full path of <paramref name="path"/> when it is strictly inside <paramref name="root"/> (never the root itself); null otherwise.</summary>
     public static string? Inside(string root, string path)
@@ -50,7 +55,8 @@ public static class StickGameEdits
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
     /// <summary>Renames in the same folder; never overwrites another file. Already renamed (a resume) is fine.</summary>
-    public static void RenameIso(string path, string finalName)
+    /// <param name="files">The door of the target; a plain rename when null (a pendrive).</param>
+    public static void RenameIso(string path, string finalName, ITargetFiles? files = null)
     {
         var dest = Path.Combine(Path.GetDirectoryName(path)!, finalName);
         if (string.Equals(path, dest, StringComparison.Ordinal)) return;
@@ -58,15 +64,16 @@ public static class StickGameEdits
         if (!File.Exists(path))
         {
             if (File.Exists(dest)) return;
-            throw new FileNotFoundException("Não achei o arquivo do jogo no pendrive.", path);
+            throw new FileNotFoundException(Texts.StickGameEdits_RenameIso, path);
         }
         if (!sameFile && File.Exists(dest))
-            throw new IOException($"Já existe um arquivo chamado {finalName} na mesma pasta.");
-        File.Move(path, dest);
+            throw new IOException(TextFormat.With(Texts.StickGameEdits_RenameIso2, finalName));
+        (files ?? PermanentFiles.Instance).Move(path, dest);
     }
 
     /// <summary>Gives a PS2 game a new file name (ISO) or ul name. Throws <see cref="StickEditException"/> for a refusal; IO errors propagate.</summary>
-    public static void Rename(string root, InstalledGame game, string finalName)
+    /// <param name="files">The door of the target; a plain rename when null (a pendrive).</param>
+    public static void Rename(string root, InstalledGame game, string finalName, ITargetFiles? files = null)
     {
         switch (game.Storage)
         {
@@ -95,7 +102,7 @@ public static class StickGameEdits
                         if (string.Equals(Path.GetFileName(other), finalName, StringComparison.OrdinalIgnoreCase)
                             && !string.Equals(Path.GetFullPath(other), path, StringComparison.OrdinalIgnoreCase))
                             throw new StickEditException(NameTakenText);
-                RenameIso(Inside(root, path) ?? throw new StickEditException(OutsideText), finalName);
+                RenameIso(Inside(root, path) ?? throw new StickEditException(OutsideText), finalName, files);
                 return;
             }
         }
@@ -204,8 +211,10 @@ public static class StickGameEdits
     /// Deletes what the plan lists. Returns one pt-BR line per thing that could not be removed; when the stick is gone
     /// (pulled after the question), only <see cref="StickMissingText"/> and nothing more is touched.
     /// </summary>
-    public static IReadOnlyList<string> Delete(string root, DeletePlan plan)
+    /// <param name="files">How each file goes; for good when null (a pendrive). In the network library: Recycle Bin.</param>
+    public static IReadOnlyList<string> Delete(string root, DeletePlan plan, ITargetFiles? files = null)
     {
+        files ??= PermanentFiles.Instance;
         var failures = new List<string>();
         if (!Directory.Exists(root)) return [StickMissingText];
 
@@ -214,7 +223,7 @@ public static class StickGameEdits
             // ul.cfg first (a leftover part is harmless, an entry without parts is not), then each part on its own.
             if (Inside(root, Path.Combine(root, UlCfgFile.FileName)) is null)
             {
-                failures.Add(Failure(UlCfgFile.FileName, "fica fora do pendrive"));
+                failures.Add(Failure(UlCfgFile.FileName, Texts.StickGameEdits_Delete));
                 return failures;
             }
             try { UlCfgFile.Remove(root, code); }
@@ -224,17 +233,19 @@ public static class StickGameEdits
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { stillThere = true; }
             if (stillThere)
             {
-                failures.Add(Failure(UlCfgFile.FileName, "não consegui atualizar a lista de jogos"));
+                failures.Add(Failure(UlCfgFile.FileName, Texts.StickGameEdits_Delete2));
                 return failures;
             }
         }
 
         foreach (var f in plan.Files)
-            if (!DeleteFile(root, f, failures)) return Gone(failures);
+            if (!DeleteFile(root, f, failures, files)) return Gone(failures);
+        // In the network library a game that did not leave (the Recycle Bin refused) keeps its art and settings.
+        if (failures.Count > 0 && !ReferenceEquals(files, PermanentFiles.Instance)) return failures;
         foreach (var d in plan.Folders)
-            if (!DeleteFolder(root, d, failures)) return Gone(failures);
+            if (!DeleteFolder(root, d, failures, files)) return Gone(failures);
         foreach (var a in plan.ArtFiles)
-            if (!DeleteFile(root, a, failures)) return Gone(failures);
+            if (!DeleteFile(root, a, failures, files)) return Gone(failures);
         return failures;
     }
 
@@ -246,18 +257,18 @@ public static class StickGameEdits
     }
 
     /// <summary>False only when the stick is gone (nothing is tried then); a failure of the item itself goes to <paramref name="failures"/>.</summary>
-    private static bool DeleteFile(string root, string path, List<string> failures)
+    private static bool DeleteFile(string root, string path, List<string> failures, ITargetFiles files)
     {
         if (!Directory.Exists(root)) return false;
         var full = Inside(root, path);
         if (full is null)
         {
-            failures.Add(Failure(Path.GetFileName(path), "fica fora do pendrive"));
+            failures.Add(Failure(Path.GetFileName(path), Texts.StickGameEdits_DeleteFile));
             return true;
         }
         try
         {
-            if (File.Exists(full)) File.Delete(full);
+            if (File.Exists(full)) files.Delete(full);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -267,19 +278,19 @@ public static class StickGameEdits
     }
 
     /// <summary>Same as <see cref="DeleteFile"/>, for the launcher's own folder.</summary>
-    private static bool DeleteFolder(string root, string path, List<string> failures)
+    private static bool DeleteFolder(string root, string path, List<string> failures, ITargetFiles files)
     {
         if (!Directory.Exists(root)) return false;
         // Only a folder inside APPS (the launcher's own folder), never APPS itself.
         var full = Inside(Path.Combine(root, "APPS"), path);
         if (full is null || Inside(root, full) is null)
         {
-            failures.Add(Failure(Path.GetFileName(path), "fica fora do pendrive"));
+            failures.Add(Failure(Path.GetFileName(path), Texts.StickGameEdits_DeleteFolder));
             return true;
         }
         try
         {
-            if (Directory.Exists(full)) Directory.Delete(full, recursive: true);
+            if (Directory.Exists(full)) files.DeleteFolder(full);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -290,7 +301,8 @@ public static class StickGameEdits
 
     /// <summary>A fixed pt-BR reason (the .NET message is in English and carries the full path).</summary>
     private static string ReasonOf(Exception e) =>
-        e is UnauthorizedAccessException ? "o Windows não deixou apagar" : "está em uso ou não pôde ser apagado";
+        e is NetworkLibraryException ? (IoReason.OwnText(e) ?? IoReason.Unknown).TrimEnd('.')
+        : e is UnauthorizedAccessException ? Texts.StickGameEdits_ReasonOf : Texts.StickGameEdits_ReasonOf2;
 
     private static string Failure(string name, string reason) =>
         $"{name}: {reason.Trim().TrimEnd('.')}. {FailureSuffix}";

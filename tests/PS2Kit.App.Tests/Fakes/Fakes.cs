@@ -8,6 +8,8 @@ using PS2Kit.Core.Drive;
 using PS2Kit.Core.Formatting;
 using PS2Kit.Core.GameConfig;
 using PS2Kit.Core.Games;
+using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Ul;
 
 namespace PS2Kit.App.Tests.Fakes;
 
@@ -58,6 +60,23 @@ public sealed class FakeArtService : IArtService
     {
         PreviewRequests.Add(option);
         return Task.FromResult<string?>(option.CachePath);
+    }
+
+    /// <summary>What the preview of an image of the computer says; Untouched (the default) shows the image itself.</summary>
+    public ArtConversion LocalConversion { get; set; } = new(140, 200, ArtFit.Untouched);
+    public Exception? PrepareError { get; set; }
+    /// <summary>When set, the preview of an image of the computer waits for it.</summary>
+    public TaskCompletionSource? PrepareGate { get; set; }
+    public List<(ArtType Slot, string Path)> Prepares { get; } = new();
+
+    public static string AdjustedPreview(ArtType slot) => $@"C:\cache\previa-artes\{slot}.png";
+
+    public async Task<LocalArtPreview> PrepareLocalAsync(ArtType slot, string imagePath, CancellationToken ct)
+    {
+        Prepares.Add((slot, imagePath));
+        if (PrepareGate is { } gate) await gate.Task.WaitAsync(ct);
+        if (PrepareError is { } e) throw e;
+        return new LocalArtPreview(LocalConversion.Fit == ArtFit.Untouched ? imagePath : AdjustedPreview(slot), LocalConversion);
     }
 
     public IReadOnlyDictionary<ArtType, string> FindOnDrive(string artKey, string driveRoot) => OnDrive;
@@ -255,9 +274,47 @@ public sealed class FakeDialogs : IDialogService
     /// <summary>What the user does while the "Verificar pendrive" window is open (default: closes it).</summary>
     public Action<DriveCheckViewModel> OnDriveCheck { get; set; } = _ => { };
 
+    /// <summary>Every repair window opened, in order.</summary>
+    public List<UlRepairViewModel> UlRepairWindows { get; } = new();
+
+    /// <summary>What the repair window answers; false (the default) is "Cancelar".</summary>
+    public Func<UlRepairViewModel, bool> OnUlRepair { get; set; } = _ => false;
+
+    public bool PickUlRepair(UlRepairViewModel vm)
+    {
+        UlRepairWindows.Add(vm);
+        return OnUlRepair(vm);
+    }
+
+    /// <summary>Every memory cards window opened, in order.</summary>
+    public List<MemoryCardsViewModel> MemoryCardWindows { get; } = new();
+
+    /// <summary>What the user does while the memory cards window is open (default: closes it).</summary>
+    public Action<MemoryCardsViewModel> OnMemoryCards { get; set; } = _ => { };
+
+    /// <summary>Every "Correções prontas" window opened, in order.</summary>
+    public List<Ps1FixesViewModel> Ps1FixesWindows { get; } = new();
+
+    /// <summary>What the user does while the "Correções prontas" window is open (default: closes it).</summary>
+    public Action<Ps1FixesViewModel> OnPs1Fixes { get; set; } = _ => { };
+
+    public void ShowPs1Fixes(Ps1FixesViewModel vm)
+    {
+        Ps1FixesWindows.Add(vm);
+        OnPs1Fixes(vm);
+    }
+
+    public void ShowMemoryCards(MemoryCardsViewModel vm)
+    {
+        MemoryCardWindows.Add(vm);
+        OnMemoryCards(vm);
+    }
+
     public void ShowDriveCheck(DriveCheckViewModel vm)
     {
         DriveChecks.Add(vm);
+        // The screen has started the first reading: a person can only act once it is over (the buttons are off until then).
+        Assert.True(SpinWait.SpinUntil(() => !vm.IsRunning, TimeSpan.FromSeconds(10)), "a primeira leitura não terminou");
         OnDriveCheck(vm);
     }
 
@@ -296,6 +353,18 @@ public sealed class FakeDialogs : IDialogService
     {
         GameConfigWindows.Add(vm);
         return OnGameConfig(vm);
+    }
+
+    /// <summary>Every "Configurar jogo de PS1" window opened, in order.</summary>
+    public List<Ps1ConfigViewModel> Ps1ConfigWindows { get; } = new();
+
+    /// <summary>What the "Configurar jogo de PS1" window answers; false (the default) is "Cancelar".</summary>
+    public Func<Ps1ConfigViewModel, bool> OnPs1Config { get; set; } = _ => false;
+
+    public bool ShowPs1Config(Ps1ConfigViewModel vm)
+    {
+        Ps1ConfigWindows.Add(vm);
+        return OnPs1Config(vm);
     }
 
     /// <summary>Every cheat editor opened, in order.</summary>
@@ -339,8 +408,59 @@ public sealed class FakeGamesBackend : IGamesBackend
     public ScanResult Scan(string root)
     {
         OnScan?.Invoke();
-        return new(OnDrive.ToList(), 0, OrphanParts.ToList()) { UlListLost = UlListLost };
+        return new(OnDrive.ToList(), 0, OrphanParts.ToList()) { UlListLost = UlListLost, UlRepairInterrupted = UlRepairInterrupted };
     }
+
+    // ---- repair of ul.cfg
+
+    /// <summary>What <see cref="ExamineUlAsync"/> answers (by default a plan with nothing to do).</summary>
+    public Func<string, UlRepairPlan> UlPlan { get; set; } = root => new(root, null, [], 0, [], [], false);
+
+    /// <summary>When set, <see cref="ExamineUlAsync"/> throws it.</summary>
+    public Exception? UlExamineError { get; set; }
+
+    /// <summary>When set, <see cref="RepairUlAsync"/> throws it and writes nothing.</summary>
+    public Exception? UlRepairError { get; set; }
+
+    public List<(UlRepairPlan Plan, IReadOnlyList<UlChoice> Choices)> UlRepairs { get; } = new();
+
+    public UlUndoInfo? UlUndo { get; set; }
+
+    /// <summary>When set, <see cref="UndoUlRepair"/> throws it.</summary>
+    public Exception? UlUndoError { get; set; }
+
+    public List<UlUndoInfo> UlUndos { get; } = new();
+
+    public Task<UlRepairPlan> ExamineUlAsync(string root, CancellationToken ct) =>
+        UlExamineError is { } e ? Task.FromException<UlRepairPlan>(e) : Task.FromResult(UlPlan(root));
+
+    public Task<UlRepairResult> RepairUlAsync(UlRepairPlan plan, IReadOnlyList<UlChoice> choices, CancellationToken ct)
+    {
+        if (UlRepairError is { } e) return Task.FromException<UlRepairResult>(e);
+        UlRepairs.Add((plan, choices));
+        OrphanParts.Clear();
+        return Task.FromResult(new UlRepairResult(choices.Count, Path.Combine(plan.Root, "PS2KIT", "ul", "20261217-101500")));
+    }
+
+    public UlUndoInfo? LatestUlRepair(string root) => UlUndo;
+
+    public UlUndoResult UlUndoResult { get; set; } = new(false, null);
+
+    public UlUndoResult UndoUlRepair(string root, UlUndoInfo info)
+    {
+        if (UlUndoError is { } e) throw e;
+        UlUndos.Add(info);
+        UlUndo = null;
+        return UlUndoResult;
+    }
+
+    public bool UlRepairInterrupted { get; set; }
+
+    /// <summary>What "Apagar sobras…" would delete; null: every orphan part (no whole game among them).</summary>
+    public UlOrphanPlan? OrphanPlan { get; set; }
+
+    public UlOrphanPlan PlanOrphanUlDelete(string root) =>
+        OrphanPlan ?? new UlOrphanPlan(OrphanParts.ToList(), [], [], UlRepairInterrupted);
 
     public int DeleteOrphanUlParts(string root)
     {
@@ -350,14 +470,17 @@ public sealed class FakeGamesBackend : IGamesBackend
         return n;
     }
 
-    public async Task<IReadOnlyList<PendingGame>> PrepareAsync(IEnumerable<string> paths, DriveTarget target, bool oldOpl, bool zso, CancellationToken ct)
+    /// <summary>Packages of the folder left out quietly (no PS2 ISO inside), as the next reading reports them.</summary>
+    public int SkippedPackages { get; set; }
+
+    public async Task<PreparedGames> PrepareAsync(IEnumerable<string> paths, DriveTarget target, bool oldOpl, bool zso, CancellationToken ct)
     {
         PrepareOldOpl.Add(oldOpl);
         PreparePaths.Add(paths.ToList());
         PrepareZso.Add(zso);
         PrepareTokens.Add(ct);
         if (PrepareGate is { } gate) await gate.Task.WaitAsync(ct);
-        return ToPrepare.Select(p => p with { OldOpl = oldOpl, Zso = zso }).ToList();
+        return new PreparedGames(ToPrepare.Select(p => p with { OldOpl = oldOpl, Zso = zso }).ToList(), SkippedPackages);
     }
 
     // ---- ISO <-> ZSO conversion
@@ -380,6 +503,18 @@ public sealed class FakeGamesBackend : IGamesBackend
     {
         Converted.Add(game);
         if (OnConvert is { } custom) return await custom(game, ct);
+        if (game.Storage == GameStorage.Ul)
+        {
+            // A split game goes back to one ISO in DVD/, named with its code.
+            var iso = game with
+            {
+                Storage = GameStorage.IsoDvd,
+                Path = Path.Combine(Path.GetDirectoryName(game.Path)!, "DVD", $"{game.Code?.Value}.{game.Title}.iso"),
+            };
+            var at = OnDrive.IndexOf(game);
+            if (at >= 0) OnDrive[at] = iso;
+            return new ConvertResult(iso.Path, null);
+        }
         var ext = Path.GetExtension(game.Path).Equals(".iso", StringComparison.OrdinalIgnoreCase) ? ".zso" : ".iso";
         var moved = game with { Path = Path.ChangeExtension(game.Path, ext) };
         var i = OnDrive.IndexOf(game);
@@ -414,6 +549,28 @@ public sealed class FakeGamesBackend : IGamesBackend
         await gate.Task.WaitAsync(ct);
         Added.Add((game, enabledArt));
         return new GameAddResult(Path.Combine(target.Root, "DVD", "x.iso"), Art, Warning);
+    }
+
+    // ---- network library (stage 12) ----
+
+    /// <summary>Games that cannot get a second name in the network library (another disk): adding them needs the yes to copy.</summary>
+    public Func<PendingGame, bool> MustCopy { get; set; } = _ => false;
+
+    /// <summary>The yes to copy given to each add, in order.</summary>
+    public List<bool> CopyAllowed { get; } = new();
+
+    /// <summary>What the original of a game in the network library is, as the delete question tells.</summary>
+    public PS2Kit.Core.Sharing.LinkState? LinkState { get; set; }
+
+    public bool MustCopyToLibrary(PendingGame game, DriveTarget target) => MustCopy(game);
+
+    public PS2Kit.Core.Sharing.LinkState? LinkStateOf(string root, InstalledGame game) => LinkState;
+
+    public Task<GameAddResult> AddAsync(PendingGame game, DriveTarget target, ISet<ArtType> enabledArt,
+        IProgress<CopyProgress> progress, CancellationToken ct, bool copyAllowed)
+    {
+        CopyAllowed.Add(copyAllowed);
+        return AddAsync(game, target, enabledArt, progress, ct);
     }
 
     /// <summary>The title base: code → title.</summary>
@@ -536,6 +693,52 @@ public sealed class FakeGamesBackend : IGamesBackend
         return OnHashFile(path, ct);
     }
 
+    // ---- Redump list
+
+    /// <summary>The list kept by the program (null: never chosen).</summary>
+    public PS2Kit.Core.Redump.RedumpList? SavedRedump { get; set; }
+
+    /// <summary>When set, <see cref="LoadRedumpAsync"/> throws it.</summary>
+    public Exception? RedumpLoadError { get; set; }
+
+    /// <summary>What importing a chosen file gives; the default refuses it as not a list.</summary>
+    public Func<string, PS2Kit.Core.Redump.RedumpList> OnImportRedump { get; set; } =
+        _ => throw new PS2Kit.Core.Redump.RedumpListException(PS2Kit.Core.Redump.RedumpListException.NotAListText);
+
+    public List<string> RedumpImports { get; } = new();
+
+    /// <summary>Size of the disc image of the game on the stick.</summary>
+    public long ImageSize { get; set; } = 4_700_000_000;
+
+    public Task<PS2Kit.Core.Redump.RedumpList?> LoadRedumpAsync(CancellationToken ct) =>
+        RedumpLoadError is { } e ? Task.FromException<PS2Kit.Core.Redump.RedumpList?>(e) : Task.FromResult(SavedRedump);
+
+    /// <summary>What "Baixar a lista" gives; null: it fails as with no internet.</summary>
+    public PS2Kit.Core.Redump.RedumpList? DownloadedRedump { get; set; }
+    public int RedumpDownloads { get; private set; }
+
+    public Task<PS2Kit.Core.Redump.RedumpList> DownloadRedumpAsync(CancellationToken ct)
+    {
+        RedumpDownloads++;
+        if (DownloadedRedump is null) return Task.FromException<PS2Kit.Core.Redump.RedumpList>(new System.Net.Http.HttpRequestException("sem internet"));
+        SavedRedump = DownloadedRedump;
+        return Task.FromResult(DownloadedRedump);
+    }
+
+    public Task<PS2Kit.Core.Redump.RedumpList> ImportRedumpAsync(string path, CancellationToken ct)
+    {
+        RedumpImports.Add(path);
+        try
+        {
+            var list = OnImportRedump(path);
+            SavedRedump = list;
+            return Task.FromResult(list);
+        }
+        catch (Exception e) { return Task.FromException<PS2Kit.Core.Redump.RedumpList>(e); }
+    }
+
+    public long ImageBytes(string root, InstalledGame game) => ImageSize;
+
     // ---- Game configuration (CFG / VMC / CHT)
 
     /// <summary>The settings on the "stick", by game code.</summary>
@@ -572,6 +775,67 @@ public sealed class FakeGamesBackend : IGamesBackend
         ConfigRemoves.Add((root, code));
         Configs.Remove(code.Value);
         SetHasConfig(code, false);
+    }
+
+    // ---- PS1 game configuration (CHEATS.TXT)
+
+    /// <summary>What "Configurar…" reads for a PS1 game, by title; missing = no file.</summary>
+    public Dictionary<string, Ps1Config> Ps1Configs { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Exception? LoadPs1ConfigError { get; set; }
+    public Exception? SavePs1ConfigError { get; set; }
+    public List<(string Root, InstalledGame Game, Ps1Settings Settings)> Ps1ConfigSaves { get; } = new();
+
+    // ---- Correções prontas de PS1 (stage 16): the real Core on the fake stick of the test, unless a test sets otherwise.
+
+    public string? Ps1FixesFolder { get; set; }
+    public List<string?> SavedPs1FixesFolders { get; } = new();
+    public Ps1FixTable Ps1FixTable { get; set; } = Ps1FixTable.Empty;
+    public Ps1FixStore Ps1FixStore { get; set; } = new(_ => long.MaxValue);
+    public List<(string Root, InstalledGame Game, Ps1FixPlan Plan)> Ps1FixApplies { get; } = new();
+    public int Ps1FixUndos { get; private set; }
+
+    public string? LoadPs1FixesFolder() => Ps1FixesFolder;
+
+    public void SavePs1FixesFolder(string? folder)
+    {
+        Ps1FixesFolder = folder;
+        SavedPs1FixesFolders.Add(folder);
+    }
+
+    public Ps1FixPack ReadPs1FixPack(string folder, CancellationToken ct) => new Ps1FixPackReader().Read(folder, ct);
+
+    public Ps1FixMatches MatchPs1Fixes(Ps1FixPack pack, InstalledGame game) => Ps1FixMatcher.Match(pack, game.Code, game.Title, Ps1FixTable);
+
+    public Ps1FixStatus Ps1FixStatus(string root, InstalledGame game) => Ps1FixStore.Status(root, game);
+
+    public Ps1FixPlan PlanPs1Fix(string root, InstalledGame game, Ps1FixMatch match) => Ps1FixStore.Plan(root, game, match);
+
+    public void ApplyPs1Fix(string root, InstalledGame game, Ps1FixPlan plan, CancellationToken ct)
+    {
+        Ps1FixApplies.Add((root, game, plan));
+        Ps1FixStore.Apply(root, game, plan, ct);
+    }
+
+    public IReadOnlyList<string> UndoPs1Fix(string root, InstalledGame game)
+    {
+        Ps1FixUndos++;
+        return Ps1FixStore.Undo(root, game);
+    }
+
+    public Ps1Config LoadPs1Config(string root, InstalledGame game)
+    {
+        if (LoadPs1ConfigError is { } e) throw e;
+        return Ps1Configs.GetValueOrDefault(game.Title) ?? new Ps1Config(Ps1Settings.Empty, false, false, false);
+    }
+
+    public void SavePs1Config(string root, InstalledGame game, Ps1Settings settings)
+    {
+        if (SavePs1ConfigError is { } e) throw e;
+        Ps1ConfigSaves.Add((root, game, settings));
+        Ps1Configs[game.Title] = new Ps1Config(settings, false, false, false);
+        var has = Ps1CheatsFile.Build(settings).Length > 0;
+        for (var i = 0; i < OnDrive.Count; i++)
+            if (OnDrive[i].Path == game.Path) OnDrive[i] = OnDrive[i] with { HasConfig = has };
     }
 
     private void SetHasConfig(GameCode code, bool has)
@@ -800,6 +1064,27 @@ public sealed class FakeAppsBackend : IAppsBackend
     }
 
     public bool KitExists(string root) => KitPresent;
+
+    /// <summary>What <see cref="FindLeftover"/> answers (null: no folder left in the root).</summary>
+    public LeftoverFound? Leftover { get; set; }
+
+    /// <summary>When set, deleting the leftover folder throws it before recording anything.</summary>
+    public Exception? LeftoverError { get; set; }
+
+    public List<(string Root, string AppId)> LeftoverLookups { get; } = new();
+    public List<(string Root, string AppId)> LeftoversRemoved { get; } = new();
+
+    public LeftoverFound? FindLeftover(string root, string appId)
+    {
+        LeftoverLookups.Add((root, appId));
+        return Leftover;
+    }
+
+    public void RemoveLeftover(string root, string appId)
+    {
+        if (LeftoverError is { } e) throw e;
+        LeftoversRemoved.Add((root, appId));
+    }
 }
 
 public static class Sample

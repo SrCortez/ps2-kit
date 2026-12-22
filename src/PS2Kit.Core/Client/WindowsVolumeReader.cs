@@ -25,7 +25,7 @@ public sealed class WindowsVolumeReader : IVolumeReader
         }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw new IOException($"O caminho {root} não é válido. Escolha uma letra de unidade ou uma pasta válida.", e);
+            throw new IOException(TextFormat.With(Texts.WindowsVolumeReader_Read, root), e);
         }
         if (!volume.EndsWith('\\')) volume += '\\';
 
@@ -43,12 +43,12 @@ public sealed class WindowsVolumeReader : IVolumeReader
         }
         catch (Exception e) when (e is ArgumentException or UnauthorizedAccessException or IOException)
         {
-            throw new IOException($"A unidade {volume} não é uma unidade local acessível. Conecte o pendrive ou escolha uma pasta de uma unidade local.", e);
+            throw new IOException(TextFormat.With(Texts.WindowsVolumeReader_Read2, volume), e);
         }
         if (!ready)
-            throw new IOException($"A unidade {volume} não está pronta. Confira se o pendrive está conectado e tente de novo.");
+            throw new IOException(TextFormat.With(Texts.WindowsVolumeReader_Read3, volume));
         if (!string.Equals(full.TrimEnd('\\') + '\\', volume, StringComparison.OrdinalIgnoreCase) && !Directory.Exists(full))
-            throw new IOException($"Não encontrei a pasta {full}. Confira se ela existe e escolha de novo.");
+            throw new IOException(TextFormat.With(Texts.WindowsVolumeReader_Read4, full));
 
         var fs = format.ToUpperInvariant() switch
         {

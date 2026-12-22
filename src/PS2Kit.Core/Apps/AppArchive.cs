@@ -28,31 +28,47 @@ public static class AppArchive
 {
     public const long MaxEntryBytes = 64L * 1024 * 1024;
 
-    private sealed record Item(string Name, long Size, Func<Stream> Open);
+    /// <summary>One file of the package: its last name and its whole path inside the package, with <c>/</c> (only ever compared, never a destination).</summary>
+    private sealed record Item(string Name, string Path, long Size, Func<Stream> Open);
 
-    /// <summary>Extracts each of <paramref name="names"/> (matched by file name, any case, any folder) into <paramref name="destFolder"/>.</summary>
+    /// <summary>
+    /// Extracts each of <paramref name="names"/> into <paramref name="destFolder"/>, at the place the name says. A name without
+    /// <c>/</c> is matched by file name, any case, in any folder of the package; one with a folder (<c>config/a.toml</c>) by the
+    /// path, any case, which may sit inside one or more wrapping folders. The destination always comes from the name, checked by
+    /// <see cref="AppNames.CheckRecipePath"/>, never from the package. On failure nothing that was written is left.
+    /// </summary>
     public static void Extract(string archive, IReadOnlyList<string> names, string destFolder, string title, long maxBytes = MaxEntryBytes)
     {
+        if (names.Any(n => AppNames.CheckRecipePath(n) is not null))
+            throw new InvalidOperationException(TextFormat.With(Texts.AppArchive_Extract, title));
+
         using var reader = Open(archive);
         var picked = new List<(string Name, Item Item)>();
         foreach (var name in names)
         {
-            var matches = reader.Items.Where(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            var matches = reader.Items.Where(i => Matches(i, name)).ToList();
             if (matches.Count == 0)
-                throw new AppDownloadException($"O pacote do {title} não traz {name}. Tente de novo mais tarde.");
+                throw new AppDownloadException(TextFormat.With(Texts.AppArchive_Extract2, title, name));
             if (matches.Count > 1)
-                throw new AppDownloadException($"O pacote do {title} tem {name} repetido e não foi usado. Tente de novo mais tarde.");
+                throw new AppDownloadException(TextFormat.With(Texts.AppArchive_Extract3, title, name));
             if (matches[0].Size > maxBytes) throw TooBig(name, title);
             picked.Add((name, matches[0]));
         }
 
         Directory.CreateDirectory(destFolder);
         var written = new List<string>();
+        var madeFolders = new List<string>();
         try
         {
             foreach (var (name, item) in picked)
             {
-                var target = Path.Combine(destFolder, Path.GetFileName(name));
+                var target = System.IO.Path.Combine(destFolder, name.Replace('/', System.IO.Path.DirectorySeparatorChar));
+                var folder = System.IO.Path.GetDirectoryName(target)!;
+                if (!Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                    madeFolders.Add(folder);
+                }
                 CopyCapped(item, target, maxBytes, () => TooBig(name, title));
                 written.Add(target);
             }
@@ -60,9 +76,17 @@ public static class AppArchive
         catch
         {
             foreach (var f in written) TryDelete(f);
+            foreach (var d in madeFolders) TryDeleteEmptyFolder(d);
             throw;
         }
     }
+
+    /// <summary>Without <c>/</c> in <paramref name="wanted"/>: the last name, as always. With it: the path, or the path inside other folders.</summary>
+    private static bool Matches(Item item, string wanted) =>
+        !wanted.Contains('/')
+            ? item.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+            : item.Path.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+              || item.Path.EndsWith("/" + wanted, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Extracts the one entry whose name ends in <paramref name="extension"/> (e.g. the .zip inside a .7z) as
@@ -70,16 +94,16 @@ public static class AppArchive
     /// </summary>
     public static string ExtractSingle(string archive, string extension, string destFolder, string? title = null, long maxBytes = MaxEntryBytes)
     {
-        title ??= "programa";
+        title ??= Texts.AppArchive_DefaultTitle;
         using var reader = Open(archive);
         var matches = reader.Items.Where(i => i.Name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count != 1)
-            throw new AppDownloadException($"O pacote do {title} não tem o arquivo {extension} esperado. Tente de novo mais tarde.");
+            throw new AppDownloadException(TextFormat.With(Texts.AppArchive_ExtractSingle, title, extension));
         var item = matches[0];
         Directory.CreateDirectory(destFolder);
         // A fixed name, never the one that comes in the package: "D:algo.zip" or "CON.zip" there would leave the folder.
         var target = Path.Combine(destFolder, "interno" + extension);
-        CopyCapped(item, target, maxBytes, () => TooBig("O arquivo " + extension, title));
+        CopyCapped(item, target, maxBytes, () => TooBig(TextFormat.With(Texts.AppArchive_TheFile, extension), title));
         return target;
     }
 
@@ -96,7 +120,7 @@ public static class AppArchive
     }
 
     private static AppDownloadException TooBig(string name, string title) =>
-        new($"{name} dentro do pacote do {title} passa de 64 MB e não foi usado. Tente de novo mais tarde.");
+        new(TextFormat.With(Texts.AppArchive_TooBig, name, title));
 
     private static void CopyCapped(Item item, string target, long maxBytes, Func<AppDownloadException> tooBig)
     {
@@ -130,6 +154,12 @@ public static class AppArchive
         try { File.Delete(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
+    private static void TryDeleteEmptyFolder(string path)
+    {
+        try { if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     private sealed class Reader(IReadOnlyList<Item> items, IDisposable owner) : IDisposable
     {
         public IReadOnlyList<Item> Items { get; } = items;
@@ -138,27 +168,38 @@ public static class AppArchive
 
     private static string LastName(string entry) => entry.Split('/', '\\')[^1];
 
+    private static string Slashed(string entry) => entry.Replace('\\', '/');
+
     private static Reader Open(string archive)
     {
+        IDisposable? opened = null;   // closed here when reading its list of entries fails
         try
         {
             if (archive.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
             {
                 var sz = SevenZipArchive.OpenArchive(archive);
+                opened = sz;
                 var items = sz.Entries.Where(e => !e.IsDirectory && e.Key is not null)
-                    .Select(e => new Item(LastName(e.Key!), e.Size, () => e.OpenEntryStream()))
+                    .Select(e => new Item(LastName(e.Key!), Slashed(e.Key!), e.Size, () => e.OpenEntryStream()))
                     .Where(i => i.Name.Length > 0).ToList();
+                opened = null;
                 return new Reader(items, sz);
             }
             var zip = ZipFile.OpenRead(archive);
+            opened = zip;
             var zitems = zip.Entries.Where(e => e.Length > 0 || !e.FullName.EndsWith('/'))
-                .Select(e => new Item(LastName(e.FullName), e.Length, () => e.Open()))
+                .Select(e => new Item(LastName(e.FullName), Slashed(e.FullName), e.Length, () => e.Open()))
                 .Where(i => i.Name.Length > 0).ToList();
+            opened = null;
             return new Reader(zitems, zip);
         }
         catch (Exception e) when (e is InvalidDataException or IOException or SharpCompress.Common.SharpCompressException)
         {
-            throw new AppDownloadException("O pacote baixado está danificado e não foi usado. Tente de novo mais tarde.");
+            throw new AppDownloadException(Texts.AppArchive_Open);
+        }
+        finally
+        {
+            opened?.Dispose();
         }
     }
 }

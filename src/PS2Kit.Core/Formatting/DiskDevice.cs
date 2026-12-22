@@ -57,34 +57,34 @@ internal static class DiskDevice
     public static DiskFacts ReadFacts(SafeFileHandle disk)
     {
         var (bus, serial) = ReadDescriptor(disk);
-        var length = Control(disk, IoctlDiskGetLengthInfo, null, 8, "ler o tamanho do disco");
-        if (length.Length != 8) throw new IOException("O Windows não informou o tamanho do disco.");
+        var length = Control(disk, IoctlDiskGetLengthInfo, null, 8, Texts.DiskDevice_ReadFacts);
+        if (length.Length != 8) throw new IOException(Texts.DiskDevice_ReadFacts2);
         return new(bus, serial, BitConverter.ToInt64(length), ReadTable(disk));
     }
 
     public static (int BusType, string? Serial) ReadDescriptor(SafeFileHandle disk) =>
         // STORAGE_PROPERTY_QUERY all zero = StorageDeviceProperty, PropertyStandardQuery.
-        DiskNative.ParseDescriptor(Control(disk, IoctlStorageQueryProperty, new byte[12], 4096, "ler a descrição do disco"));
+        DiskNative.ParseDescriptor(Control(disk, IoctlStorageQueryProperty, new byte[12], 4096, Texts.DiskDevice_ReadDescriptor));
 
     public static DiskTable ReadTable(SafeFileHandle disk) =>
-        DiskNative.ParseTable(Control(disk, IoctlDiskGetDriveLayoutEx, null, 65536, "ler a tabela de partições"));
+        DiskNative.ParseTable(Control(disk, IoctlDiskGetDriveLayoutEx, null, 65536, Texts.DiskDevice_ReadTable));
 
-    public static void RequireWritable(SafeFileHandle disk) => Control(disk, IoctlDiskIsWritable, null, 0, "confirmar que o disco aceita gravação");
+    public static void RequireWritable(SafeFileHandle disk) => Control(disk, IoctlDiskIsWritable, null, 0, Texts.DiskDevice_RequireWritable);
 
     public static void CreateDisk(SafeFileHandle disk, byte[] createDisk) =>
-        Control(disk, IoctlDiskCreateDisk, createDisk, 0, "iniciar a tabela de partições");
+        Control(disk, IoctlDiskCreateDisk, createDisk, 0, Texts.DiskDevice_CreateDisk);
 
     public static void SetLayout(SafeFileHandle disk, byte[] layout) =>
         // The output is optional; the size of the input is the one that matters.
-        Control(disk, IoctlDiskSetDriveLayoutEx, layout, 0, "gravar a tabela de partições");
+        Control(disk, IoctlDiskSetDriveLayoutEx, layout, 0, Texts.DiskDevice_SetLayout);
 
     public static void UpdateProperties(SafeFileHandle disk) =>
-        Control(disk, IoctlDiskUpdateProperties, null, 0, "avisar o Windows sobre a nova tabela");
+        Control(disk, IoctlDiskUpdateProperties, null, 0, Texts.DiskDevice_UpdateProperties);
 
     /// <summary>
     /// IOCTL_DISK_DELETE_DRIVE_LAYOUT: Windows forgets the table. Only on a disk already proved, with its volumes locked.
     /// </summary>
-    public static void DeleteTable(SafeFileHandle disk) => Control(disk, IoctlDiskDeleteDriveLayout, null, 0, "apagar a tabela de partições antiga");
+    public static void DeleteTable(SafeFileHandle disk) => Control(disk, IoctlDiskDeleteDriveLayout, null, 0, Texts.DiskDevice_DeleteTable);
 
     /// <summary>
     /// Writes at an absolute position, from memory aligned for any sector size. Windows refuses (access denied) a write over
@@ -100,8 +100,8 @@ internal static class DiskDevice
             Marshal.Copy(data, 0, aligned, data.Length);
             // The position goes in the call itself, never in a file pointer that could have stayed at 0.
             var at = new Overlapped { Offset = offset };
-            if (!WriteFile(disk, aligned, data.Length, out var written, ref at)) throw Error("gravar no disco");
-            if (written != data.Length) throw new IOException($"O disco gravou só {written} de {data.Length} bytes.");
+            if (!WriteFile(disk, aligned, data.Length, out var written, ref at)) throw Error(Texts.DiskDevice_WriteAt);
+            if (written != data.Length) throw new IOException(TextFormat.With(Texts.DiskDevice_WriteAt2, written, data.Length));
         }
         finally
         {
@@ -118,8 +118,8 @@ internal static class DiskDevice
         {
             var aligned = (memory + alignment - 1) / alignment * alignment;
             var at = new Overlapped { Offset = offset };
-            if (!ReadFile(disk, aligned, count, out var got, ref at)) throw Error("ler o disco");
-            if (got != count) throw new IOException($"O disco devolveu só {got} de {count} bytes.");
+            if (!ReadFile(disk, aligned, count, out var got, ref at)) throw Error(Texts.DiskDevice_ReadAt);
+            if (got != count) throw new IOException(TextFormat.With(Texts.DiskDevice_ReadAt2, got, count));
             var data = new byte[count];
             Marshal.Copy(aligned, data, 0, count);
             return data;
@@ -132,7 +132,7 @@ internal static class DiskDevice
 
     public static void Flush(SafeFileHandle disk)
     {
-        if (!FlushFileBuffers(disk)) throw Error("descarregar a gravação no disco");
+        if (!FlushFileBuffers(disk)) throw Error(Texts.DiskDevice_Flush);
     }
 
     // ---- volume. "path" is always \\?\Volume{guid}\ , never a drive letter.
@@ -143,15 +143,15 @@ internal static class DiskDevice
     public static SafeFileHandle OpenVolumeUncached(string path) => Open(path.TrimEnd('\\'), Access.Read, NoBuffering);
 
     public static List<VolumeExtent> ReadExtents(SafeFileHandle volume) =>
-        DiskNative.ParseExtents(Control(volume, IoctlVolumeGetVolumeDiskExtents, null, 8192, "descobrir em que disco está a partição"));
+        DiskNative.ParseExtents(Control(volume, IoctlVolumeGetVolumeDiskExtents, null, 8192, Texts.DiskDevice_ReadExtents));
 
     public static bool TryLock(SafeFileHandle volume, out IOException? error)
     {
-        error = DeviceIoControl(volume, FsctlLockVolume, null, 0, null, 0, out _, 0) ? null : Error("reservar a partição");
+        error = DeviceIoControl(volume, FsctlLockVolume, null, 0, null, 0, out _, 0) ? null : Error(Texts.DiskDevice_TryLock);
         return error is null;
     }
 
-    public static void Dismount(SafeFileHandle lockedVolume) => Control(lockedVolume, FsctlDismountVolume, null, 0, "desmontar a partição");
+    public static void Dismount(SafeFileHandle lockedVolume) => Control(lockedVolume, FsctlDismountVolume, null, 0, Texts.DiskDevice_Dismount);
 
     /// <summary>
     /// Every volume with a piece on this disk. CD drives and volumes that are no disk at all are skipped; a volume that
@@ -166,7 +166,7 @@ internal static class DiskDevice
             using var volume = CreateFileW(path.TrimEnd('\\'), 0, ShareReadWrite, 0, OpenExisting, 0, 0);
             if (volume.IsInvalid)
             {
-                var error = Error("consultar uma partição");
+                var error = Error(Texts.DiskDevice_VolumesOnDisk);
                 if ((error.HResult & 0xFFFF) is ErrorFileNotFound or ErrorPathNotFound) continue; // unplugged meanwhile
                 throw error;
             }
@@ -199,13 +199,13 @@ internal static class DiskDevice
     {
         var name = new StringBuilder(260);
         var find = FindFirstVolumeW(name, name.Capacity);
-        if (find == -1) throw Error("listar as partições");
+        if (find == -1) throw Error(Texts.DiskDevice_AllVolumes);
         try
         {
             var all = new List<string>();
             do all.Add(name.ToString());
             while (FindNextVolumeW(find, name, name.Capacity));
-            if (Marshal.GetLastPInvokeError() != ErrorNoMoreFiles) throw Error("listar as partições");
+            if (Marshal.GetLastPInvokeError() != ErrorNoMoreFiles) throw Error(Texts.DiskDevice_AllVolumes);
             return all;
         }
         finally
@@ -218,10 +218,10 @@ internal static class DiskDevice
     public static List<int> WindowsDisks()
     {
         var path = VolumePath.PhysicalVolumeOf(Environment.SystemDirectory)
-            ?? throw new IOException("Não consegui descobrir em que partição está o Windows.");
+            ?? throw new IOException(Texts.DiskDevice_WindowsDisks);
         using var volume = OpenVolume(path, Access.Query);
         var disks = ReadExtents(volume).Select(e => e.Disk).ToList();
-        return disks.Count > 0 ? disks : throw new IOException("Não consegui descobrir em que disco está o Windows.");
+        return disks.Count > 0 ? disks : throw new IOException(Texts.DiskDevice_WindowsDisks2);
     }
 
     /// <summary>
@@ -259,7 +259,7 @@ internal static class DiskDevice
     {
         var data = new byte[65536];
         var status = NtQueryInformationFile(handle, new byte[16], data, data.Length, FileProcessIdsUsingFileInformation);
-        return status == 0 ? DiskNative.ParseProcessIds(data) : throw new IOException($"O Windows não disse quem usa a partição (0x{status:X8}).");
+        return status == 0 ? DiskNative.ParseProcessIds(data) : throw new IOException(TextFormat.With(Texts.DiskDevice_ProcessesUsing, status));
     }
 
     public static IReadOnlyList<string> ProgramsUsing(string volumePath)
@@ -284,7 +284,7 @@ internal static class DiskDevice
         if (!GetVolumeInformationW(path, label, label.Capacity, out var serial, out _, out _, fileSystem, fileSystem.Capacity)
             || !GetDiskFreeSpaceW(path, out var perCluster, out var sector, out _, out _))
         {
-            error = Error("ler o sistema de arquivos");
+            error = Error(Texts.DiskDevice_ReadFileSystem);
             return null;
         }
         return (label.ToString(), fileSystem.ToString(), checked((int)(perCluster * sector)), serial);
@@ -296,7 +296,7 @@ internal static class DiskDevice
     public static string? LetterOf(string volumePath)
     {
         var names = new char[4096];
-        if (!GetVolumePathNamesForVolumeNameW(volumePath, names, names.Length, out var length)) throw Error("ler a letra da unidade");
+        if (!GetVolumePathNamesForVolumeNameW(volumePath, names, names.Length, out var length)) throw Error(Texts.DiskDevice_LetterOf);
         return new string(names, 0, length).Split('\0').FirstOrDefault(n => n.Length == 3 && n[1] == ':');
     }
 
@@ -311,7 +311,7 @@ internal static class DiskDevice
 
     public static bool TrySetLetter(string root, string volumePath, out IOException? error)
     {
-        error = SetVolumeMountPointW(root, volumePath) ? null : Error("dar uma letra à unidade");
+        error = SetVolumeMountPointW(root, volumePath) ? null : Error(Texts.DiskDevice_TrySetLetter);
         return error is null;
     }
 
@@ -329,7 +329,7 @@ internal static class DiskDevice
         };
         var handle = CreateFileW(name, rights, ShareReadWrite, 0, OpenExisting, flags | moreFlags, 0);
         if (!handle.IsInvalid) return handle;
-        var error = Error("abrir o disco");
+        var error = Error(Texts.DiskDevice_Open);
         handle.Dispose();
         throw error;
     }
@@ -346,7 +346,7 @@ internal static class DiskDevice
     private static IOException Error(string action)
     {
         var code = Marshal.GetLastPInvokeError();
-        return new IOException($"Não consegui {action}: {Marshal.GetPInvokeErrorMessage(code)} (erro do Windows {code})",
+        return new IOException(TextFormat.With(Texts.DiskDevice_Error, action, Marshal.GetPInvokeErrorMessage(code), code),
             unchecked((int)0x80070000) | code);
     }
 

@@ -8,15 +8,19 @@ public sealed record DriveChoice(string Root, string Label, string FileSystem, l
     /// <summary>A volume of a USB hard drive.</summary>
     public bool IsExternalDisk { get; init; }
 
-    public string Name => IsFolder
-        ? string.Format(Format.PtBr, Strings.Drive_FolderName, Root)
+    /// <summary>The folder of the network library (stage 12): last in the list, never chosen by itself.</summary>
+    public bool IsNetworkLibrary { get; init; }
+
+    public string Name => IsNetworkLibrary ? string.Format(Format.Culture, Strings.Net_DriveItem, Root)
+        : IsFolder
+        ? string.Format(Format.Culture, Strings.Drive_FolderName, Root)
         : $"{Root} {(string.IsNullOrWhiteSpace(Label) ? Strings.Drive_NoLabel : Label)}";
 
-    public string Details => IsExternalDisk ? string.Format(Format.PtBr, Strings.Drive_External, SpaceText) : SpaceText;
+    public string Details => IsExternalDisk ? string.Format(Format.Culture, Strings.Drive_External, SpaceText) : SpaceText;
 
-    private string SpaceText => IsFolder || TotalBytes <= 0
-        ? string.Format(Format.PtBr, Strings.Drive_DetailsFree, FileSystem, Format.Size(FreeBytes))
-        : string.Format(Format.PtBr, Strings.Drive_Details, FileSystem, Format.Size(FreeBytes), Format.Size(TotalBytes));
+    private string SpaceText => IsFolder || IsNetworkLibrary || TotalBytes <= 0
+        ? string.Format(Format.Culture, Strings.Drive_DetailsFree, FileSystem, Format.Size(FreeBytes))
+        : string.Format(Format.Culture, Strings.Drive_Details, FileSystem, Format.Size(FreeBytes), Format.Size(TotalBytes));
 
     /// <summary>What a screen reader announces for the list item (WPF uses ToString for it).</summary>
     public override string ToString() => $"{Name}, {Details}";

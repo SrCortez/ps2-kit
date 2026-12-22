@@ -36,10 +36,8 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
     private const string Writing = "gravando";
     private const string Ready = "pronta";
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
-    public const string MismatchMessage =
-        "A conversão deste jogo não saiu igual ao original. O .zso continua intacto. Tente de novo; se repetir, o disco do acervo pode estar com problema.";
+    public static string MismatchMessage => Texts.LibraryZsoConverter_MismatchMessage;
 
     /// <summary>Test seam: receives the MD5 read back from the new ISO and may change it.</summary>
     internal Func<string, string>? AlterReadBackMd5 { get; init; }
@@ -53,9 +51,12 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
     private sealed record Item(string ZsoPath, string IsoPath, string State, long IsoBytes, DateTime IsoWrittenUtc, bool ZsoRecycled);
     private sealed record Saved(int Version, string LibraryFolder, DateTime CreatedUtc, List<Item> Items);
 
-    private static readonly EnumerationOptions Enumeration = new()
+    /// <summary>True: only the .zso right in the folder ("Olhar também as subpastas" unticked). Asked at each reading.</summary>
+    public Func<bool> TopFolderOnly { get; init; } = () => false;
+
+    private EnumerationOptions Enumeration => new()
     {
-        RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive,
+        RecurseSubdirectories = !TopFolderOnly(), IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive,
     };
 
     /// <summary>How many .zso can be converted now: the ones with an .iso or a leftover .iso.part of the same name beside are not counted.</summary>
@@ -93,23 +94,25 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                problem = "Não consegui abrir este .zso. Feche outros programas que possam estar usando o arquivo e tente de novo.";
+                problem = Texts.LibraryZsoConverter_Plan;
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                problem = "Este .zso está danificado ou não é um ZSO; não dá para converter. Use a ISO original do jogo.";
+                problem = Texts.LibraryZsoConverter_Plan2;
             }
             var isoPath = IsoPathOf(f.FullName);
-            if (File.Exists(isoPath)) problem = $"Já existe {name}.iso nesta pasta.";
+            if (File.Exists(isoPath)) problem = TextFormat.With(Texts.LibraryZsoConverter_Plan3, name);
             else if (File.Exists(PartOf(isoPath)))
-                problem = $"Ficou {Path.GetFileName(PartOf(isoPath))} nesta pasta, sobra de uma conversão interrompida. " +
-                          "Use \"Apagar sobras\" ou apague esse arquivo e tente de novo.";
+                problem = TextFormat.With(Texts.LibraryZsoConverter_Plan4, Path.GetFileName(PartOf(isoPath)));
             result.Add(new LibraryZso(f.FullName, name, f.Length, isoBytes, problem));
         }
         return result;
     }
 
     /// <summary>Never throws <see cref="OperationCanceledException"/>: a cancelled round comes back with <c>Cancelled</c>.</summary>
+    /// <summary>The folders of a games folder that are left alone (the network library left inside it by an old settings file).</summary>
+    public Func<string, IReadOnlyList<string>> Skip { get; init; } = _ => [];
+
     public Task<ZsoConvertReport> ConvertAsync(string libraryFolder, IReadOnlyList<LibraryZso> chosen,
         IProgress<ZsoConvertProgress>? progress, CancellationToken ct) =>
         Task.Run(() => ConvertCoreAsync(libraryFolder, chosen, progress, ct), CancellationToken.None);
@@ -130,8 +133,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
         var isoSizes = chosen.Select(z => z.IsoBytes).ToList();
         if (!Write(saved))
         {
-            failures.Add("Não consegui gravar o registro que permite desfazer, na pasta de dados do programa. " +
-                         "Confira se o disco do programa tem espaço livre e tente de novo.");
+            failures.Add(Texts.LibraryZsoConverter_ConvertCoreAsync);
             return new ZsoConvertReport(converted, failures, false);
         }
 
@@ -151,14 +153,13 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             if (!Write(saved))
             {
                 saved.Items.Remove(item);
-                failures.Add($"{name}: não consegui anotar a conversão no registro do programa, então não converti. " +
-                             "Os jogos seguintes também não foram convertidos. Confira se o disco do programa tem espaço livre.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_ConvertCoreAsync2, name));
                 break;
             }
 
             var copy = new CopyProgressAdapter(progress, index + 1, chosen.Count, name, isoSizes, checking: false);
             var check = new CopyProgressAdapter(progress, index + 1, chosen.Count, name, isoSizes, checking: true);
-            copy.Report(new CopyProgress(0, zso.IsoBytes, 0, "Descomprimindo o jogo"));
+            copy.Report(new CopyProgress(0, zso.IsoBytes, 0, Texts.LibraryZsoConverter_ConvertCoreAsync3));
             string? failure = null;
             bool foreignPart = false;
             bool partCreated = false;   // true only after this round opened the .part itself: only then it is ours to delete
@@ -173,7 +174,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
                 var actual = await StickConverter.Md5OfIsoAsync(part, asZso: false, check, ct);
                 if (AlterReadBackMd5 is not null) actual = AlterReadBackMd5(actual);
                 if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException(MismatchMessage);
+                    throw Mismatch();
 
                 ct.ThrowIfCancellationRequested();
                 BeforeRename?.Invoke(isoPath);
@@ -189,8 +190,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             {
                 // Someone else put a .part there after the check: it is not ours, so it is neither truncated nor deleted.
                 foreignPart = true;
-                failure = $"{name}: apareceu um arquivo {Path.GetFileName(part)} na pasta durante a conversão; não mexi nele. " +
-                          "Confira esse arquivo, apague-o se não for de nenhum programa aberto e tente de novo.";
+                failure = TextFormat.With(Texts.LibraryZsoConverter_ConvertCoreAsync4, name, Path.GetFileName(part));
             }
             catch (Exception e)
             {
@@ -211,8 +211,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
                 // There is neither an ISO nor a .part of this game: nothing to record, and the round goes on.
                 saved.Items.Remove(item);
                 Write(saved);
-                failures.Add($"{name}: a ISO foi criada e conferida, mas sumiu da pasta logo em seguida. O .zso continua intacto. " +
-                             "Confira se o antivírus não tirou o arquivo da pasta e tente de novo.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_ConvertCoreAsync5, name));
                 continue;
             }
 
@@ -237,8 +236,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             converted.Add(new ZsoConversion(zso.ZsoPath, isoPath));
             if (!Write(saved))
             {
-                failures.Add($"{name}: a ISO foi criada e conferida, mas não consegui anotar para desfazer. " +
-                             "Os jogos seguintes não foram convertidos. Confira se o disco do programa tem espaço livre.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_ConvertCoreAsync6, name));
                 break;
             }
         }
@@ -259,41 +257,51 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
     private string? WhyNot(string libraryFolder, LibraryZso zso)
     {
         if (zso.Problem is not null) return zso.Problem;
-        if (!zso.ZsoPath.EndsWith(".zso", StringComparison.OrdinalIgnoreCase) || !IsInside(libraryFolder, zso.ZsoPath))
-            return "este arquivo não está na pasta do acervo. Atualize a lista e tente de novo.";
-        if (!File.Exists(zso.ZsoPath)) return "o .zso sumiu da pasta. Atualize a lista e tente de novo.";
+        if (!zso.ZsoPath.EndsWith(".zso", StringComparison.OrdinalIgnoreCase) || !IsInside(libraryFolder, zso.ZsoPath)
+            || Sharing.SkippedFolders.Covers(Skip(libraryFolder), zso.ZsoPath))
+            return Texts.LibraryZsoConverter_WhyNot;
+        if (!File.Exists(zso.ZsoPath)) return Texts.LibraryZsoConverter_WhyNot2;
         var isoPath = IsoPathOf(zso.ZsoPath);
         if (File.Exists(isoPath))
-            return $"já existe {Path.GetFileName(isoPath)} nesta pasta; não gravo por cima. Apague ou renomeie esse arquivo e tente de novo.";
+            return TextFormat.With(Texts.LibraryZsoConverter_WhyNot3, Path.GetFileName(isoPath));
         if (File.Exists(PartOf(isoPath)))
-            return $"já existe {Path.GetFileName(PartOf(isoPath))} nesta pasta, sobra de outra conversão. Apague esse arquivo e tente de novo.";
+            return TextFormat.With(Texts.LibraryZsoConverter_WhyNot4, Path.GetFileName(PartOf(isoPath)));
 
         long free;
         try { free = freeBytes(Path.GetDirectoryName(zso.ZsoPath)!); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return "não consegui ver o espaço livre do disco do acervo. Confira se a unidade está conectada e tente de novo.";
+            return Texts.LibraryZsoConverter_WhyNot5;
         }
         long needed = zso.IsoBytes + CopyPlanner.SpareBytes;
         if (free < needed)
-            return $"Falta espaço: a conversão precisa de {Gb(needed)} GB livres e o disco do acervo tem {Gb(free)} GB. " +
-                   "Libere espaço no disco do acervo e tente de novo.";
+            return TextFormat.With(Texts.LibraryZsoConverter_WhyNot6, Gb(needed), Gb(free));
         return null;
+    }
+
+    private const string MismatchMark = "ps2kit.mismatch";
+
+    private static InvalidDataException Mismatch()
+    {
+        var e = new InvalidDataException(MismatchMessage);
+        e.Data[MismatchMark] = true;
+        return e;
     }
 
     private static string FailureLine(string name, string isoPath, Exception e) => e switch
     {
-        InvalidDataException when e.Message == MismatchMessage => $"{name}: {MismatchMessage}",
-        InvalidZsoException => $"{name}: este .zso está danificado ou não é um ZSO; não dá para converter. Use a ISO original do jogo.",
+        // Told apart by a mark, never by its text: the text follows the language of the program.
+        InvalidDataException when e.Data.Contains(MismatchMark) => $"{name}: {MismatchMessage}",
+        InvalidZsoException => TextFormat.With(Texts.LibraryZsoConverter_FailureLine, name),
         UnauthorizedAccessException =>
-            $"{name}: o Windows não deixou gravar na pasta do acervo. Confira se a pasta não é só de leitura e tente de novo.",
+            TextFormat.With(Texts.LibraryZsoConverter_FailureLine2, name),
         IOException when File.Exists(isoPath) =>
-            $"{name}: apareceu um arquivo {Path.GetFileName(isoPath)} na pasta durante a conversão; não gravei por cima. Confira esse arquivo e tente de novo.",
+            TextFormat.With(Texts.LibraryZsoConverter_FailureLine3, name, Path.GetFileName(isoPath)),
         EndOfStreamException =>
-            $"{name}: o .zso terminou antes do esperado; ele pode estar incompleto. Copie o .zso de novo e tente outra vez.",
+            TextFormat.With(Texts.LibraryZsoConverter_FailureLine4, name),
         IOException =>
-            $"{name}: não consegui gravar a ISO. Confira se o disco do acervo tem espaço e se nenhum programa está usando o arquivo, e tente de novo.",
-        _ => $"{name}: não consegui ler este .zso. Confira se o arquivo está inteiro e tente de novo.",
+            TextFormat.With(Texts.LibraryZsoConverter_FailureLine5, name),
+        _ => TextFormat.With(Texts.LibraryZsoConverter_FailureLine6, name),
     };
 
     /// <summary>Sends to the Recycle Bin the .zso of games converted in the last round. Returns failure lines.</summary>
@@ -309,18 +317,18 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
                 string.Equals(it.ZsoPath, d.ZsoPath, StringComparison.OrdinalIgnoreCase)) ?? -1;
             if (i < 0)
             {
-                failures.Add($"{name}: este .zso não está na última conversão, então não mandei para a Lixeira.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Recycle, name));
                 continue;
             }
             var item = saved!.Items[i];
             if (!File.Exists(item.IsoPath))
             {
-                failures.Add($"{name}: a ISO criada não está mais na pasta, então deixei o .zso onde está.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Recycle2, name));
                 continue;
             }
             if (!File.Exists(item.ZsoPath))
             {
-                failures.Add($"{name}: o .zso não está mais na pasta.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Recycle3, name));
                 continue;
             }
             try
@@ -334,14 +342,14 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             }
             catch (UnauthorizedAccessException)
             {
-                failures.Add($"{name}: não consegui mandar o .zso para a Lixeira. Feche os programas que estejam usando o arquivo e tente de novo.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Recycle4, name));
                 continue;
             }
             saved.Items[i] = item with { ZsoRecycled = true };
             changed = true;
         }
         if (changed && !Write(saved!))
-            failures.Add("Não consegui atualizar o registro de desfazer. Confira se o disco do programa tem espaço livre.");
+            failures.Add(Texts.LibraryZsoConverter_Recycle5);
         return failures;
     }
 
@@ -371,19 +379,19 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             if (!File.Exists(item.IsoPath))
             {
                 // Already gone (renamed by "Organizar nomes", moved or deleted): nothing left to undo, but say so.
-                failures.Add($"{Path.GetFileName(item.IsoPath)} não está mais na pasta (talvez renomeada); nada a desfazer para este jogo.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Undo, Path.GetFileName(item.IsoPath)));
                 continue;
             }
             if (!File.Exists(item.ZsoPath))
             {
-                failures.Add($"{name}: a ISO ficou porque o .zso não está mais na pasta; restaure o .zso da Lixeira antes de desfazer.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Undo2, name));
                 kept.Add(item);
                 continue;
             }
             var info = new FileInfo(item.IsoPath);
             if (info.Length != item.IsoBytes || info.LastWriteTimeUtc != item.IsoWrittenUtc)
             {
-                failures.Add($"{name}: a ISO ficou porque mudou depois da conversão.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Undo3, name));
                 kept.Add(item);
                 continue;
             }
@@ -399,13 +407,13 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
             }
             catch (UnauthorizedAccessException)
             {
-                failures.Add($"{name}: não consegui mandar a ISO para a Lixeira. Feche os programas que estejam usando o arquivo e tente de novo.");
+                failures.Add(TextFormat.With(Texts.LibraryZsoConverter_Undo4, name));
                 kept.Add(item);
             }
         }
 
         if (!(kept.Count == 0 ? Delete() : Write(saved with { Items = kept })))
-            failures.Add("Não consegui atualizar o registro de desfazer. Confira se o disco do programa tem espaço livre.");
+            failures.Add(Texts.LibraryZsoConverter_Undo5);
         return new ZsoUndoReport(removed, failures);
     }
 
@@ -432,9 +440,12 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
         return deleted;
     }
 
-    private static IEnumerable<FileInfo> ZsoFiles(string libraryFolder) =>
-        new DirectoryInfo(libraryFolder).EnumerateFiles("*.zso", Enumeration)
-            .Where(f => f.Extension.Equals(".zso", StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<FileInfo> ZsoFiles(string libraryFolder)
+    {
+        var skipped = Skip(libraryFolder);
+        return new DirectoryInfo(libraryFolder).EnumerateFiles("*.zso", Enumeration)
+            .Where(f => f.Extension.Equals(".zso", StringComparison.OrdinalIgnoreCase) && !Sharing.SkippedFolders.Covers(skipped, f.FullName));
+    }
 
     private static string IsoPathOf(string zsoPath) => Path.ChangeExtension(zsoPath, ".iso");
     private static string PartOf(string isoPath) => isoPath + ".part";
@@ -460,7 +471,7 @@ public sealed class LibraryZsoConverter(string recordFile, Func<string, long> fr
 
     private static bool IsInside(string libraryFolder, string path) => LibraryPaths.IsInside(libraryFolder, path);
 
-    private static string Gb(long bytes) => (bytes / (1024.0 * 1024 * 1024)).ToString("0.0", PtBr);
+    private static string Gb(long bytes) => (bytes / (1024.0 * 1024 * 1024)).ToString("0.0", TextFormat.Culture);
 
     private Saved? Read(string libraryFolder)
     {

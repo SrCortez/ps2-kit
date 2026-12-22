@@ -159,6 +159,39 @@ public sealed class GamesLayoutTests
         Assert.True(BoundsIn(lists, view).Bottom >= BoundsIn(scroll, view).Bottom - 1.5);
     });
 
+    /// <summary>A click on one answer clears the others, and an answer set by the program (a FAT32 drive) shows on the screen.</summary>
+    [Fact]
+    public void Each_question_of_the_options_shows_one_answer() => Ui.Run(async () =>
+    {
+        var (view, vm, _, _) = await ViewAsync(1240, 820, games: 0, pending: 0);
+        Named<Expander>(view, "OptionsExpander").IsExpanded = true;
+        await SettleAsync();
+        RadioButton Radio(string text) => Ui.All<RadioButton>(view).Single(r => Equals(r.Content, text));
+        RadioButton whole = Radio(Strings.Games_HowWhole), zso = Radio(Strings.Games_HowZso), parts = Radio(Strings.Games_HowParts);
+        RadioButton code = Radio(Strings.Games_NameCode), plain = Radio(Strings.Games_NamePlain);
+        (bool?, bool?, bool?) How() => (whole.IsChecked, zso.IsChecked, parts.IsChecked);
+
+        Assert.Equal((true, false, false), How());
+        zso.IsChecked = true;
+        Assert.True(vm.Zso);
+        Assert.Equal((false, true, false), How());
+        parts.IsChecked = true;
+        Assert.True(vm.OldOpl && !vm.Zso);
+        Assert.Equal((false, false, true), How());
+        whole.IsChecked = true;
+        Assert.False(vm.OldOpl || vm.Zso);
+        Assert.Equal((true, false, false), How());
+        vm.OldOpl = true;   // what choosing a FAT32 drive does
+        Assert.Equal((false, false, true), How());
+
+        plain.IsChecked = true;
+        Assert.True(vm.NewNames);
+        Assert.False(code.IsChecked);
+        code.IsChecked = true;
+        Assert.False(vm.NewNames);
+        Assert.False(plain.IsChecked);
+    });
+
     [Fact]
     public void A_short_window_gives_the_line_under_the_title_to_the_lists() => Ui.Run(async () =>
     {
@@ -250,5 +283,18 @@ public sealed class GamesLayoutTests
         Assert.Equal(Strings.Games_ParaAdicionar, AutomationProperties.GetName(pendingGrid));
         var remove = Ui.All<Button>(pendingGrid).First(b => Equals(b.Content, "✕"));
         Assert.Equal(Strings.Games_TirarDaListaTip, AutomationProperties.GetName(remove));
+    });
+
+    [Theory]
+    [InlineData(1000, 560)]
+    [InlineData(1240, 820)]
+    public void The_title_of_the_stick_list_is_not_cut_by_its_buttons(int windowWidth, int windowHeight) => Ui.Run(async () =>
+    {
+        var (view, _, _, _) = await ViewAsync(windowWidth, windowHeight, games: 40, pending: 0);
+        var title = Named<TextBlock>(view, "InstalledTitle");
+        var shown = title.ActualWidth;
+        title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        Assert.True(shown + 0.5 >= title.DesiredSize.Width, $"O título da lista do pendrive foi cortado: {shown} de {title.DesiredSize.Width}");
     });
 }

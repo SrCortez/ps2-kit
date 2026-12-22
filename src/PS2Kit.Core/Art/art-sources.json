@@ -3,10 +3,13 @@
   "FrontFallbackPattern": "https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/{dashed}.jpg",
   "MaxVariations": 7,
   "Ps1FullSetPattern": "https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS1/{code}/{code}_{type}.png",
+  "OtherConsoleCoverPattern": "https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/Named_Boxarts/{file}.png",
+  "OtherConsoleIndexPattern": "https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master:Named_Boxarts",
   "Credits": [
     { "Use": "FullSetPattern", "What": "artes dos jogos de PS2", "Owner": "Luden02", "License": "licença não conferida" },
     { "Use": "Ps1FullSetPattern", "What": "artes dos jogos de PS1", "Owner": "Luden02", "License": "licença não conferida" },
     { "Use": "TitleList", "What": "base de nomes dos jogos", "Owner": "Luden02", "License": "licença não conferida" },
-    { "Use": "FrontFallbackPattern", "What": "capa de reserva dos jogos de PS2", "Owner": "xlenore", "License": "licença não conferida" }
+    { "Use": "FrontFallbackPattern", "What": "capa de reserva dos jogos de PS2", "Owner": "xlenore", "License": "licença não conferida" },
+    { "Use": "OtherConsoleCoverPattern", "What": "capas de jogos de outros consoles", "Owner": "libretro-thumbnails", "License": "licença não conferida" }
   ]
 }

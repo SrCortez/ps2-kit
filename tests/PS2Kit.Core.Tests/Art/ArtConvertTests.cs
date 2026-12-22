@@ -53,6 +53,17 @@ public sealed class ArtConvertTests : IDisposable
     }
 
     [Fact]
+    public void Goes_as_it_is_only_when_opl_shows_the_content()
+    {
+        Assert.True(ArtInstaller.GoesAsIs(Put("boa.png", TestImages.Png(300, 400, 8, PngColor.Rgb))));
+        Assert.True(ArtInstaller.GoesAsIs(Put("boa-com-nome-errado.jpg", TestImages.Png(140, 200))));
+        Assert.False(ArtInstaller.GoesAsIs(Put("mentira.png", TestImages.Jpeg(140, 200))));
+        Assert.False(ArtInstaller.GoesAsIs(Put("enorme.png", TestImages.Png(3000, 4000, 8, PngColor.Rgb))));
+        Assert.False(ArtInstaller.GoesAsIs(Put("texto.png", "nada"u8.ToArray())));
+        Assert.Throws<FileNotFoundException>(() => ArtInstaller.GoesAsIs(Path.Combine(_tmp, "sumiu.png")));
+    }
+
+    [Fact]
     public async Task A_jpeg_named_png_is_converted_too()
     {
         await Installer().InstallLocalAsync(Code, Drive, ArtType.COV, Put("mentira.png", TestImages.Jpeg(140, 200)));

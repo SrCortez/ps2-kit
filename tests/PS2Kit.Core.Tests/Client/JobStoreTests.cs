@@ -168,6 +168,28 @@ public sealed class JobStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_job_saved_without_the_note_still_loads()
+    {
+        // A job saved by a version without Ps1Game.Note must still resume.
+        var disc = new PS2Kit.Core.Ps1.Ps1Disc(1, PS2Kit.Core.Ps1.Ps1SourceKind.Cue, @"D:\PS1\Jogo.cue", 1000, DateTime.UtcNow);
+        var ps1 = new PS2Kit.Core.Ps1.Ps1Game(disc.Path, "Jogo", "Jogo", [disc], null, null, "nota");
+        var job = Job() with { Plan = Job().Plan with { EnteringPs1 = [ps1] } };
+        var store = new JobStore(JobFile);
+        store.Save(job);
+        var node = JsonNode.Parse(File.ReadAllText(JobFile))!;
+        var game = node["Plan"]!["EnteringPs1"]![0]!.AsObject();
+        Assert.True(game.Remove("Note"));
+        File.WriteAllText(JobFile, node.ToJsonString());
+
+        var loaded = store.Load();
+
+        Assert.NotNull(loaded);
+        var g = Assert.Single(loaded!.Plan.EnteringPs1);
+        Assert.Null(g.Note);
+        Assert.Equal("Jogo", g.Name);
+    }
+
+    [Fact]
     public void Null_items_inside_the_lists_are_refused()
     {
         Assert.Null(Tampered(n => n["Plan"]!["Staying"]!.AsArray().Add(null)).Load());

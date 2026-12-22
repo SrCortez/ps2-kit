@@ -30,13 +30,29 @@ public sealed class ClientBackend(
     Func<IReadOnlyList<string>> driveRoots,
     IFormatClient formatClient,
     Func<CancellationToken, Task<ITitleLookup>> titles,
-    IRecycleBin? recycleBin = null) : IClientBackend
+    IRecycleBin? recycleBin = null,
+    RomLists? romLists = null) : IClientBackend
 {
+    private readonly RomLists _lists = romLists ?? new RomLists(Path.Combine(paths.DataDir, "redump"), null);
     private readonly SettingsStore _settings = new(paths.Settings);
-    private readonly LibraryIndex _library = new(paths.LibraryIndex);
-    private readonly LibraryRenamer _renamer = new(paths.LibraryRenames);
-    private readonly LibraryZsoConverter _zso = new(paths.LibraryConversions, FreeBytesOf, recycleBin ?? new RecycleBin());
-    private readonly Ps1Library _ps1Library = new(paths.Ps1LibraryIndex);
+    private LibraryIndex? _libraryIndex;
+    private LibraryRenamer? _libraryRenamer;
+    private LibraryZsoConverter? _zsoConverter;
+    private Ps1Library? _ps1Index;
+    private LibraryIndex _library => _libraryIndex ??= new(paths.LibraryIndex) { Skip = Skipped, TopFolderOnly = LibraryTopFolderOnly };
+    private LibraryRenamer _renamer => _libraryRenamer ??= new(paths.LibraryRenames) { Skip = Skipped };
+    private LibraryZsoConverter _zso => _zsoConverter ??= new(paths.LibraryConversions, FreeBytesOf, recycleBin ?? new RecycleBin())
+        { Skip = Skipped, TopFolderOnly = LibraryTopFolderOnly };
+
+    private bool LibraryTopFolderOnly() => _settings.Load().LibraryTopFolderOnly;
+    private Ps1Library _ps1Library => _ps1Index ??= new(paths.Ps1LibraryIndex) { Skip = Skipped };
+
+    /// <summary>
+    /// The network library kept in the settings (with its switch on or off) is never listed, organized nor converted as part
+    /// of a games folder: an old settings file may have left one inside the other.
+    /// </summary>
+    private IReadOnlyList<string> Skipped(string gamesFolder) =>
+        Core.Sharing.SkippedFolders.In(gamesFolder, _settings.Load().NetworkFolder?.Path, new Core.Sharing.WindowsFolderFacts(catalog).RealPathOf);
     private readonly BackupRegistry _registry = new(paths.Backups);
     private readonly ClientJobRunner _runner = new(new JobStore(paths.Job), new BackupRegistry(paths.Backups), ports);
 
@@ -90,6 +106,44 @@ public sealed class ClientBackend(
     }, ct);
 
     public int LibraryZsoCount(string folder) => _zso.Count(folder);
+
+    private LibraryCopyCheck? _copyCheck;
+    private LibraryCopyCheck _copies => _copyCheck ??= new(paths.LibraryCopies);
+
+    public async Task<LibraryCopyReport> CheckLibraryCopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct)
+    {
+        IReadOnlyList<LibraryGame> games;
+        try { games = await _library.LoadAsync(folder, null, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new LibraryCopyReport([], 0, [], true); }
+        return await _copies.RunAsync(games, progress, ct).ConfigureAwait(false);
+    }
+
+    public IReadOnlyList<LibraryCopySum> KnownLibraryCopies(IReadOnlyList<LibraryGame> games) => _copies.Known(games);
+
+    public async Task<LibraryCopyReport> CheckPs1CopiesAsync(string folder, IProgress<LibraryCopyProgress>? progress, CancellationToken ct)
+    {
+        IReadOnlyList<CopyTarget> targets;
+        try
+        {
+            var games = await LoadPs1LibraryAsync(folder, new Progress<(int, int)>(), ct).ConfigureAwait(false);
+            targets = await Task.Run(() => games.SelectMany(CopyTarget.DataTracks).ToList(), ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new LibraryCopyReport([], 0, [], true); }
+        return await _copies.RunAsync(targets, progress, ct).ConfigureAwait(false);
+    }
+
+    public IReadOnlyList<Ps1CopyState> KnownPs1Copies(IReadOnlyList<Ps1Game> games) =>
+        games.Select(g =>
+        {
+            var targets = CopyTarget.DataTracks(g);
+            return new Ps1CopyState(g.Key, targets.Count, targets.Count == 0 ? [] : _copies.Known(targets));
+        }).ToList();
+
+    public Core.Redump.RedumpList? LoadRomList(Core.Redump.RomListKind kind) => _lists.Load(kind);
+
+    public Core.Redump.RedumpList ImportRomList(Core.Redump.RomListKind kind, string path) => _lists.Import(kind, path);
+
+    public Task<Core.Redump.RedumpList> DownloadRomListAsync(Core.Redump.RomListKind kind, CancellationToken ct) => _lists.DownloadAsync(kind, ct);
 
     public long LibraryFreeBytes(string folder)
     {

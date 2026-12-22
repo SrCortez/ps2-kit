@@ -1,5 +1,7 @@
 using System.Text;
+using PS2Kit.Core.Cso;
 using PS2Kit.Core.Iso;
+using PS2Kit.Core.Packages;
 using PS2Kit.Core.Zso;
 
 namespace PS2Kit.Core.Games;
@@ -14,13 +16,19 @@ public sealed class NotPs2GameException(string message) : Exception(message);
 /// <summary>Identifies a PS2 game from its ISO9660 image (never via UDF).</summary>
 public static class DiscInspector
 {
-    private const long CdMaxBytes = 734_003_200; // 700 MiB
+    /// <summary>Largest image counted as a CD (700 MiB); bigger is a DVD. The one rule of the whole program.</summary>
+    public const long CdMaxBytes = 734_003_200;
 
-    public static DiscInfo Inspect(string isoPath)
+    public static DiscInfo Inspect(string isoPath) => Inspect(isoPath, CancellationToken.None);
+
+    /// <param name="ct">Stops the reading of a big source in the middle (a package read forward).</param>
+    public static DiscInfo Inspect(string isoPath, CancellationToken ct)
     {
-        // A .zso can also fail while it is read (a damaged block), not only when it is opened.
-        try { return InspectCore(isoPath); }
+        // A .zso, .cso or package can also fail while it is read (a damaged block), not only when it is opened.
+        try { return InspectCore(isoPath, ct); }
         catch (InvalidZsoException e) { throw new InvalidIsoException(e.Message); }
+        catch (InvalidCsoException e) { throw new InvalidIsoException(e.Message, e); }
+        catch (PackageException e) { throw new InvalidIsoException(e.Message, e); }
         catch (Exception e) when (e is InvalidIsoException or InvalidDataException or EndOfStreamException
                                   && GameSource.KindOf(isoPath) == SourceKind.BinCue)
         {
@@ -30,16 +38,16 @@ public static class DiscInspector
         }
     }
 
-    private static DiscInfo InspectCore(string isoPath)
+    private static DiscInfo InspectCore(string isoPath, CancellationToken ct)
     {
-        var stream = OpenStream(isoPath);
+        var stream = GameSource.OpenIso(isoPath, ct);
         long size = stream.Length;
         Iso9660Reader reader;
         try { reader = Iso9660Reader.Open(stream); }
         catch { stream.Dispose(); throw; }
         using var _ = reader;
         var bytes = reader.ReadRootFile("SYSTEM.CNF", Iso9660Reader.MaxSystemCnfBytes)
-            ?? throw new NotPs2GameException("Não achei o SYSTEM.CNF: esta ISO não parece ser de um jogo de PS2.");
+            ?? throw new NotPs2GameException(Texts.DiscInspector_InspectCore);
         var text = Encoding.UTF8.GetString(bytes);
 
         var path = SystemCnf.ParseBoot2Path(text);
@@ -47,10 +55,9 @@ public static class DiscInspector
         if (path is null || code is null)
         {
             if (SystemCnf.HasPs1Boot(text))
-                throw new NotPs2GameException("Este arquivo é um jogo de PS1, não de PS2. Jogos de PS1 entram pela tela Atualizar pendrive.");
+                throw new NotPs2GameException(Texts.DiscInspector_InspectCore2);
             throw new NotPs2GameException(
-                "O SYSTEM.CNF desta ISO não tem uma linha BOOT2 com o código do jogo (como SLUS_203.12). " +
-                "Confira se a ISO é de PS2 e não está corrompida; se for, renomeie o arquivo com o código manualmente.");
+                Texts.DiscInspector_InspectCore3);
         }
 
         var kind = GameSource.KindOf(isoPath);
@@ -59,10 +66,5 @@ public static class DiscInspector
         if (image?.Problem is { } unusable) throw new InvalidIsoException(unusable);
         return new DiscInfo(code.Value, size <= CdMaxBytes ? DiscMedia.CD : DiscMedia.DVD, size,
             reader.FileExistsByPath(path), isoPath, kind, image?.HasAudio == true);
-    }
-
-    private static Stream OpenStream(string path)
-    {
-        return GameSource.OpenIso(path);
     }
 }

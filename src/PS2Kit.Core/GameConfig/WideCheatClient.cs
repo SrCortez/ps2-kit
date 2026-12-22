@@ -30,7 +30,7 @@ public sealed class WideCheatClient(IHttpSource http, string cacheDir, Func<Date
     /// <param name="elf">The boot program of the game on the stick; asked only when a cheat was found and can be compared with it.</param>
     public async Task<WideCheatAnswer> FindAsync(GameCode code, Func<BootElf?> elf, CancellationToken ct)
     {
-        if (!Enabled) throw new InvalidOperationException("A busca de cheats de tela larga está desligada.");
+        if (!Enabled) throw new InvalidOperationException(Texts.WideCheatClient_FindAsync);
         ct.ThrowIfCancellationRequested();
         var path = Path.Combine(cacheDir, code.Value + ".cht");
         var copy = ReadCopy(path);
@@ -41,7 +41,10 @@ public sealed class WideCheatClient(IHttpSource http, string cacheDir, Func<Date
         WideCheatStatus failure;
         try
         {
-            var result = await http.GetAsync(_config.UriFor(code), (long)_config.MaxBytes, ct).ConfigureAwait(false);
+            var address = _config.UriFor(code);
+            var result = await http.GetAsync(address, (long)_config.MaxBytes, ct).ConfigureAwait(false);
+            // The cheat goes into the game's memory: one that came from another address is not from the base.
+            if (!result.CameFrom(address)) result = result with { Status = 502, Body = null };
             if (result.Status == 404)
             {
                 DeleteCopy(path);

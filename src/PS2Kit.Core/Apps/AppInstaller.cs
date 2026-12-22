@@ -4,12 +4,18 @@ using PS2Kit.Core.Client;
 namespace PS2Kit.Core.Apps;
 
 /// <summary>
+/// The folder an app left in the root of the stick: its name, its full path, and whether it may be deleted (false: it stays,
+/// because it is a link, holds a link, or has a program inside).
+/// </summary>
+public sealed record LeftoverFound(string Folder, string Path, bool CanDelete);
+
+/// <summary>
 /// Writes apps into the stick (<c>APPS\&lt;folder&gt;</c>, <c>LNG</c>), plus <c>title.cfg</c> and the legacy <c>conf_apps.cfg</c>.
 /// Files go as <c>.part</c> and are renamed at the end; what the user put in the folder is never touched.
 /// </summary>
 public static class AppInstaller
 {
-    private const string OutsideAppsText = "Este app não fica na pasta APPS do pendrive escolhido, então não mexi nele. Clique em Atualizar e tente de novo.";
+    private static string OutsideAppsText => Texts.AppInstaller_OutsideAppsText;
     private static readonly UTF8Encoding Utf8NoBom = new(false);
     private static readonly Lazy<HashSet<string>> CatalogFolders = new(() =>
         AppRecipeSet.LoadDefault().Apps.Where(a => a.Kind == AppKind.App).Select(a => a.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase));
@@ -22,15 +28,20 @@ public static class AppInstaller
         var dest = Path.Combine(root, isLanguage ? "LNG" : Path.Combine("APPS", recipe.Folder));
         if (StickGameEdits.Inside(root, dest) is null) throw new StickEditException(OutsideAppsText);
 
+        // The name in the recipe is where the file goes ("config/a.toml" goes to its folder): checked before anything is written.
+        if (recipe.Files.Any(n => AppNames.CheckRecipePath(n) is not null))
+            throw new InvalidOperationException(TextFormat.With(Texts.AppInstaller_InstallAsync, recipe.Title));
         if (recipe.Files.Any(n => !package.Files.ContainsKey(n)))
-            throw new AppDownloadException($"O pacote do {recipe.Title} está incompleto e não foi usado. Tente de novo mais tarde.");
+            throw new AppDownloadException(TextFormat.With(Texts.AppInstaller_InstallAsync2, recipe.Title));
 
         Directory.CreateDirectory(dest);
         foreach (var name in recipe.Files)
         {
             ct.ThrowIfCancellationRequested();
             var source = package.Files[name];
-            var target = Path.Combine(dest, name);
+            var target = StickGameEdits.Inside(dest, Path.Combine(dest, name.Replace('/', Path.DirectorySeparatorChar)))
+                ?? throw new StickEditException(OutsideAppsText);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             if (recipe.Ini is { } ini && ini.File.Equals(name, StringComparison.OrdinalIgnoreCase))
                 await WriteAtomicAsync(target, SetIniKey(await File.ReadAllBytesAsync(source, ct).ConfigureAwait(false), ini.Key, ini.Value), ct)
                     .ConfigureAwait(false);
@@ -52,7 +63,7 @@ public static class AppInstaller
         RequireStick(root);
         if (AppNames.Check(name) is { } problem) throw new StickEditException(problem);
         if (!AppArchive.IsElf(elfPath))
-            throw new AppDownloadException("Este arquivo não é um programa do PS2 (ELF). Escolha outro arquivo.");
+            throw new AppDownloadException(Texts.AppInstaller_InstallLocalAsync);
 
         var file = AppNames.FileName(Path.GetFileName(elfPath));   // ASCII only: the PS2 reads the name, the title keeps what was typed
         var cleanName = name.Replace("\r", "").Replace("\n", "").Trim();
@@ -87,6 +98,55 @@ public static class AppInstaller
         if (Directory.Exists(full)) Directory.Delete(full, recursive: true);
         var marker = $"/APPS/{folder}/";
         RewriteConf(conf, value => value.Contains(marker, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Folders of the root that belong to the OPL or to the PS2 Kit: never an app's leftover, whatever a recipe says.</summary>
+    private static readonly HashSet<string> RootFoldersOfTheOpl =
+        new([.. Check.DriveChecker.ExpectedFolders, "POPS", "LNG", OplKit.FolderName], StringComparer.OrdinalIgnoreCase);
+
+    private static string LeftoverKeptText => Texts.AppInstaller_LeftoverKeptText;
+
+    /// <summary>
+    /// The folder <paramref name="recipe"/> says its app leaves in the root of the stick, when it is there; null otherwise, and
+    /// always null for a name that is not one plain folder name or that is a folder of the OPL. <c>CanDelete</c> is false when it
+    /// is a link, holds a link, or has any <c>.elf</c> inside (then it is an install the user made by hand). Never writes.
+    /// </summary>
+    public static LeftoverFound? FindLeftover(string root, AppRecipe recipe)
+    {
+        if (recipe.Leftover?.Folder is not { } name || name.Contains('/') || AppNames.CheckRecipePath(name) is not null
+            || RootFoldersOfTheOpl.Contains(name)) return null;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return null;
+        var full = StickGameEdits.Inside(root, Path.Combine(root, name));
+        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (full is null || !string.Equals(Path.GetDirectoryName(full)?.TrimEnd(Path.DirectorySeparatorChar), rootFull, StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (!Directory.Exists(full)) return null;
+        return new LeftoverFound(name, full, IsPlainFolderWithoutPrograms(full));
+    }
+
+    /// <summary>
+    /// Deletes the leftover folder of <paramref name="recipe"/>, looked for again right now. Nothing there (or no leftover in the
+    /// recipe): nothing happens. Throws <see cref="StickEditException"/> when it is one that may not be deleted.
+    /// </summary>
+    public static void RemoveLeftover(string root, AppRecipe recipe)
+    {
+        RequireStick(root);
+        if (FindLeftover(root, recipe) is not { } found) return;
+        if (!found.CanDelete) throw new StickEditException(string.Format(System.Globalization.CultureInfo.InvariantCulture, LeftoverKeptText, found.Folder));
+        Directory.Delete(found.Path, recursive: true);
+    }
+
+    private static bool IsPlainFolderWithoutPrograms(string folder)
+    {
+        if (new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+        // Hidden and system entries count too; links are not followed: finding one is enough to keep the folder.
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false };
+        foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", options))
+        {
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+            if (entry is FileInfo && entry.Name.EndsWith(".elf", StringComparison.OrdinalIgnoreCase)) return false;
+        }
+        return true;
     }
 
     private static void RequireStick(string root)

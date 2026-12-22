@@ -42,8 +42,22 @@ public interface IGameAdder
 public interface IArtFiller
 {
     Task<ArtResult> FillMissingAsync(GameCode code, string driveRoot, IReadOnlySet<ArtType> missing, CancellationToken ct);
+
+    /// <summary>
+    /// The same, and when the art source has nothing for the code, the art of the game with the same <paramref name="title"/>
+    /// under another code (<see cref="ArtByTitle"/>; <see cref="ArtResult.BorrowedFrom"/> says which). Without that support
+    /// it is the call above.
+    /// </summary>
+    Task<ArtResult> FillMissingAsync(GameCode code, string? title, string driveRoot, IReadOnlySet<ArtType> missing, CancellationToken ct) =>
+        FillMissingAsync(code, driveRoot, missing, ct);
     Task<IReadOnlyList<ArtType>> ApplyAsync(GameCode code, string driveRoot, ManualArt art, CancellationToken ct);
 }
+
+/// <summary>
+/// What the stick says about a PS1 game written before a crash: the code of disc 1 (null when unknown), whether a VCD
+/// is in more than one piece, and whether its cover (<c>ART\XX.&lt;name&gt;.ELF_COV.png</c> or <c>.jpg</c>) is there.
+/// </summary>
+public sealed record Ps1Inspection(GameCode? Code, bool Fragmented, bool HasCover);
 
 /// <summary>Writes PS1 games to a drive in the POPStarter layout, with their art keyed by the launcher name.</summary>
 public interface IPs1Adder
@@ -56,6 +70,12 @@ public interface IPs1Adder
     Task WriteSharedAsync(string root, Ps1AssetSet a, bool exFat, CancellationToken ct);
 
     Task<Ps1Written> InstallAsync(Ps1Game g, string root, Ps1AssetSet a, IProgress<CopyProgress> p, CancellationToken ct);
+
+    /// <summary>
+    /// Reads a game that is already on the stick. Reads only; what cannot be read comes back as "unknown" (no code, not
+    /// fragmented, no cover). Never throws.
+    /// </summary>
+    Ps1Inspection Inspect(Ps1Game g, string root);
 
     /// <summary>Every art type by the automatic pick, written as <c>ART\{artKey}_{type}</c>. Only cancellation throws.</summary>
     Task<ArtResult> FillArtAsync(GameCode code, string artKey, string root, CancellationToken ct);

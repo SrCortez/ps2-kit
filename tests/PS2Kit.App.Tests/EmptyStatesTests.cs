@@ -82,13 +82,13 @@ public sealed class EmptyStatesTests
         Assert.Equal("", vm.RenameDisabledReason);
 
         vm.Selected = vm.Installed.Single(g => g.Title == "PES 6");
-        Assert.Equal(Strings.Reason_ConvertOnlyIso, vm.ConvertDisabledReason);
+        Assert.Equal("", vm.ConvertDisabledReason);   // a split game goes back to ISO
 
         vm.Selected = vm.Installed.Single(g => g.Title == "Crash");
         Assert.Equal(Strings.Reason_NotForPs1, vm.HashDisabledReason);
         Assert.Equal(Strings.Reason_NotForPs1, vm.ConvertDisabledReason);
-        Assert.Equal(Strings.Reason_NotForPs1, vm.ConfigureDisabledReason);
-        Assert.Equal(Strings.Reason_NotForPs1, vm.CheatsDisabledReason);
+        Assert.Equal("", vm.ConfigureDisabledReason);   // PS1 has its own window
+        Assert.Equal(Strings.Reason_CheatsPs1, vm.CheatsDisabledReason);
     }
 
     [Fact]
@@ -204,11 +204,11 @@ public sealed class EmptyStatesTests
     }
 
     [Theory]
-    [InlineData(false, false, true, "Opções de gravação: OPL novo · ISO inteira · nomes sem código")]
-    [InlineData(false, false, false, "Opções de gravação: OPL novo · ISO inteira · nomes com código")]
-    [InlineData(true, false, false, "Opções de gravação: OPL antigo · partes de 1 GB · nomes com código")]
-    [InlineData(true, false, true, "Opções de gravação: OPL antigo · partes de 1 GB · nomes sem código")]
-    [InlineData(false, true, true, "Opções de gravação: OPL novo · ZSO · nomes sem código")]
+    [InlineData(false, false, true, "Opções de gravação: jogo inteiro · só o nome")]
+    [InlineData(false, false, false, "Opções de gravação: jogo inteiro · nome com o código")]
+    [InlineData(true, false, false, "Opções de gravação: em partes de 1 GB")]
+    [InlineData(true, false, true, "Opções de gravação: em partes de 1 GB")]
+    [InlineData(false, true, true, "Opções de gravação: compactado (ZSO) · só o nome")]
     public void The_options_header_shows_what_will_be_written(bool oldOpl, bool zso, bool newNames, string expected)
     {
         var vm = NewGames();
@@ -401,6 +401,20 @@ public sealed class EmptyStatesTests
         Assert.Equal("Espere a operação em andamento terminar.", plain.ToolTip);
         DisabledReason.SetText(plain, "");
         Assert.Null(plain.ToolTip);
+
+        // A bound description (the button "Converter ISO ↔ ZSO…" / "Voltar para ISO…") comes back still bound.
+        var source = new System.Collections.ObjectModel.ObservableCollection<string> { "Descrição ligada" };
+        var bound = new Button { Content = "Ligado", IsEnabled = false, DataContext = source };
+        System.Windows.Data.BindingOperations.SetBinding(bound, FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("[0]"));
+        Ui.Host(bound);
+        await Ui.Settle();
+        DisabledReason.SetText(bound, "Escolha um jogo na lista.");
+        Assert.Equal("Escolha um jogo na lista.", bound.ToolTip);
+        DisabledReason.SetText(bound, "");
+        Assert.Equal("Descrição ligada", bound.ToolTip);
+        source[0] = "Outra descrição";
+        await Ui.Settle();
+        Assert.Equal("Outra descrição", bound.ToolTip);
     });
 
     [Fact]

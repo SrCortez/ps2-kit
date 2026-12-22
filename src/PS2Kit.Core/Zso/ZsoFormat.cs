@@ -42,11 +42,11 @@ public static class ZsoFormat
 /// <summary>The .zso file is damaged or is not a PS2 game image.</summary>
 public sealed class InvalidZsoException(string message) : Exception(message)
 {
-    public const string BaseMessage = "Este arquivo .zso está danificado ou não é de jogo de PS2. Use a ISO original.";
+    public static string BaseMessage => Texts.ZsoFormat_BaseMessage;
 
     public InvalidZsoException() : this(BaseMessage) { }
 }
 
 /// <summary>The compressed file would exceed the FAT32 limit.</summary>
 public sealed class ZsoTooLargeException()
-    : Exception("Este jogo comprimido ainda passa de 4 GB e o pendrive é FAT32. Grave como ISO com \"OPL antigo (partir jogos)\" ou use um pendrive exFAT.");
+    : Exception(Texts.ZsoFormat_ZsoTooLargeException);

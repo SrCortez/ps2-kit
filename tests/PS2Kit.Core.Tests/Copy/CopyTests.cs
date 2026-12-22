@@ -92,7 +92,7 @@ public sealed class CopyTests : IDisposable
         var msg = CopyPlanner.WhyCannotCopy(t, Disc(4_500_000_000), CopyMode.WholeIso, "X");
         Assert.NotNull(msg);
         Assert.Contains("4 GB", msg);
-        Assert.Contains("OPL antigo (partir jogos)", msg);
+        Assert.Contains("Em partes (OPL antigo)", msg);
         Assert.Null(CopyPlanner.WhyCannotCopy(t, Disc(4_500_000_000), CopyMode.Ul, "Final Fantasy X"));
     }
 
@@ -107,10 +107,27 @@ public sealed class CopyTests : IDisposable
         var msg = CopyPlanner.WhyCannotCopy(target, Disc(Mib), CopyMode.Ul, "Final Fantasy X");
 
         Assert.NotNull(msg);
-        Assert.Contains("Pode ser o jogo completo", msg);
+        Assert.Contains("Recuperar jogos", msg);
         // Another code is not blocked, and the whole-ISO mode does not care about ul parts.
         Assert.Null(CopyPlanner.WhyCannotCopy(target, Disc(Mib) with { Code = new GameCode("SLES_500.01") }, CopyMode.Ul, "X"));
         Assert.Null(CopyPlanner.WhyCannotCopy(target, Disc(Mib), CopyMode.WholeIso, "Final Fantasy X"));
+    }
+
+    [Fact]
+    public void Orphan_parts_with_a_repair_stopped_in_the_middle_point_to_undo_never_to_delete()
+    {
+        var drive = NewDrive();
+        var target = new DriveTarget(drive, TargetFileSystem.Fat32, 10 * Gib);
+        File.WriteAllBytes(Path.Combine(drive, new UlEntry("Nome Antigo", Ffx, 1, DiscMedia.DVD).PartFileName(0)), new byte[10]);
+        var folder = UlRepairUndo.NewFolder(drive, DateTime.Now);
+        Directory.CreateDirectory(folder);
+        UlRepairUndo.WriteRecord(folder, new UlRepairRecord(1, UlRepairRecord.Writing, DateTime.UtcNow, false, null, UlRepairUndo.Sha([1]), []));
+
+        var msg = CopyPlanner.WhyCannotCopy(target, Disc(Mib), CopyMode.Ul, "Final Fantasy X");
+
+        Assert.NotNull(msg);
+        Assert.Contains("Devolver o ul.cfg antigo", msg);
+        Assert.DoesNotContain("Apagar sobras", msg);
     }
 
     [Fact]

@@ -41,5 +41,5 @@ public sealed class OneReadingCatalog(IDiskCatalog inner, TimeSpan patience) : I
     }
 
     private static IOException TooLate() =>
-        new("O Windows demorou demais para listar os discos. Espere um pouco e tente de novo. Se repetir, reinicie o computador.");
+        new(Texts.OneReadingCatalog_TooLate);
 }

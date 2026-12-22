@@ -6,7 +6,7 @@ namespace PS2Kit.Core.Client;
 /// <summary>The one-line summary under the game list.</summary>
 public static class StickStats
 {
-    private static readonly CultureInfo Br = CultureInfo.GetCultureInfo("pt-BR");
+    private static CultureInfo Br => TextFormat.Culture;
 
     /// <summary>Null when there are no games.</summary>
     public static string? Line(IReadOnlyList<InstalledGame> games)
@@ -33,7 +33,7 @@ public static class StickStats
         if (n > 0) parts.Add($"{label} {n}");
     }
 
-    private static string Count(int n) => n == 1 ? "1 jogo" : $"{n} jogos";
+    private static string Count(int n) => n == 1 ? Texts.StickStats_OneGame : TextFormat.With(Texts.StickStats_Games, n);
 
     private static string Gb(long bytes) => (bytes / 1073741824.0).ToString("0.0", Br);
 }

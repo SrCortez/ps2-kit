@@ -65,13 +65,13 @@ public sealed class JobStore(string file)
         {
             var s = JsonSerializer.Deserialize<JobState>(File.ReadAllText(file, Encoding.UTF8), Json);
             if (s is null || s.Plan is null || string.IsNullOrEmpty(s.Id) || string.IsNullOrEmpty(s.StickRoot))
-                throw new JsonException("Trabalho incompleto.");
+                throw new JsonException(Texts.JobState_Incomplete);
             s = s with
             {
                 BackedUp = s.BackedUp ?? [],
                 Done = new HashSet<string>(s.Done ?? new HashSet<string>(), StringComparer.Ordinal),
             };
-            if (!IsSound(s)) throw new JsonException("Trabalho com dados inválidos.");
+            if (!IsSound(s)) throw new JsonException(Texts.JobState_Load);
             return s;
         }
         catch (Exception e) when (e is JsonException or NotSupportedException or ArgumentException or InvalidOperationException)

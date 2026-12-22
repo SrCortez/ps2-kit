@@ -20,32 +20,32 @@ namespace PS2Kit.Core.Client;
 /// </summary>
 public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, ClientPorts ports)
 {
-    internal const string NoJobText = "Não há trabalho pela metade.";
-    internal const string JobPendingText = "Há um trabalho pela metade. Clique em Continuar para terminá-lo ou em Descartar antes de começar outro.";
-    internal const string NoBackupDriveText = "Escolha a unidade onde o backup vai ficar e clique em Começar de novo.";
-    internal const string StickChangedText = "O pendrive mudou desde a leitura. Volte ao passo 1.";
-    internal const string OtherStickText = "Este não é o pendrive do trabalho. Coloque o pendrive {0} e escolha-o no topo.";
-    internal const string UnprovenStickText = "Não consegui confirmar que este é o pendrive do trabalho. Coloque o pendrive {0}, escolha-o no topo e clique em Continuar; se não der certo, clique em Descartar e comece de novo.";
-    internal const string BackupFailedText = "Não consegui gravar o backup em {0}: {1}. O pendrive não foi alterado. Confira a unidade de backup e clique em Continuar.";
-    internal const string MismatchText = "A cópia de {0} no backup não confere. Nada foi formatado. Clique em Continuar para copiar de novo.";
-    internal const string IncompleteText = "O backup em {0} não tem tudo o que devia. Nada foi formatado. Clique em Continuar para copiar o que falta.";
-    internal const string ReadyToFormatText = "O backup está guardado e conferido em {0}. Clique em Formatar quando quiser.";
-    internal const string NotFormattedText = "A formatação não aconteceu e o pendrive não foi alterado. O backup está guardado. Clique em Formatar quando quiser.";
-    internal const string FormatAgainText = "O backup está guardado e conferido em {0}. Escolha o pendrive no topo e clique em Formatar de novo.";
-    internal const string InterruptedText = "A formatação não terminou.";
-    internal const string BackupMissingText = "Não encontrei a pasta do backup ({0}). Conecte a unidade do backup e clique em Continuar.";
-    internal const string BackupBrokenText = "O backup em {0} está incompleto ou foi mexido, e o trabalho parou aqui. Não apague essa pasta: confira a unidade do backup e clique em Continuar.";
-    internal const string BackupReadFailedText = "Não consegui ler {0} do pendrive: {1}. O pendrive não foi alterado. Confira se ele está bem conectado e clique em Continuar. Se o erro se repetir, clique em Descartar, leia o pendrive de novo e desmarque {0}.";
-    internal const string BackupRefusedText = "Não consegui guardar {0} no backup. {1} O pendrive não foi alterado. Clique em Descartar, leia o pendrive de novo e desmarque {0}.";
-    internal const string OutsideBackupText = "{0} não fica dentro do pendrive e não pode ir para o backup. O pendrive não foi alterado. Clique em Descartar e leia o pendrive de novo.";
-    internal const string StickUnreadableText = "Não consegui ler o pendrive: {0}. Confira se ele está conectado e tente de novo.";
-    internal const string DrivesUnreadableText = "Não consegui ler o pendrive ou a unidade do backup: {0}. Confira se os dois estão conectados e tente de novo.";
-    internal const string StickNotPreparedText = "Não consegui preparar o pendrive: {0}. Confira o pendrive e clique em Continuar.";
-    internal const string BackupListBusyText = "Não consegui abrir a lista de backups do programa. O pendrive não foi alterado. Feche outras janelas do PS2 Kit, espere um instante e clique em Começar de novo.";
-    internal const string FormattedUnreadableText = "O pendrive foi formatado, mas não consegui lê-lo: {0}. O backup está guardado e conferido em {1}. Confira se o pendrive está conectado e clique em Continuar.";
+    internal static string NoJobText => Texts.ClientJobRunner_NoJobText;
+    internal static string JobPendingText => Texts.ClientJobRunner_JobPendingText;
+    internal static string NoBackupDriveText => Texts.ClientJobRunner_NoBackupDriveText;
+    internal static string StickChangedText => Texts.ClientJobRunner_StickChangedText;
+    internal static string OtherStickText => Texts.ClientJobRunner_OtherStickText;
+    internal static string UnprovenStickText => Texts.ClientJobRunner_UnprovenStickText;
+    internal static string BackupFailedText => Texts.ClientJobRunner_BackupFailedText;
+    internal static string MismatchText => Texts.ClientJobRunner_MismatchText;
+    internal static string IncompleteText => Texts.ClientJobRunner_IncompleteText;
+    internal static string ReadyToFormatText => Texts.ClientJobRunner_ReadyToFormatText;
+    internal static string NotFormattedText => Texts.ClientJobRunner_NotFormattedText;
+    internal static string FormatAgainText => Texts.ClientJobRunner_FormatAgainText;
+    internal static string InterruptedText => Texts.ClientJobRunner_InterruptedText;
+    internal static string BackupMissingText => Texts.ClientJobRunner_BackupMissingText;
+    internal static string BackupBrokenText => Texts.ClientJobRunner_BackupBrokenText;
+    internal static string BackupReadFailedText => Texts.ClientJobRunner_BackupReadFailedText;
+    internal static string BackupRefusedText => Texts.ClientJobRunner_BackupRefusedText;
+    internal static string OutsideBackupText => Texts.ClientJobRunner_OutsideBackupText;
+    internal static string StickUnreadableText => Texts.ClientJobRunner_StickUnreadableText;
+    internal static string DrivesUnreadableText => Texts.ClientJobRunner_DrivesUnreadableText;
+    internal static string StickNotPreparedText => Texts.ClientJobRunner_StickNotPreparedText;
+    internal static string BackupListBusyText => Texts.ClientJobRunner_BackupListBusyText;
+    internal static string FormattedUnreadableText => Texts.ClientJobRunner_FormattedUnreadableText;
 
-    private const string CopyingText = "Guardando no backup: {0}";
-    private const string VerifyingText = "Conferindo o backup";
+    private static string CopyingText => Texts.ClientJobRunner_CopyingText;
+    private static string VerifyingText => Texts.ClientJobRunner_VerifyingText;
     private const int ManifestVersion = 1;
 
     private readonly BackupWriter _writer = new();
@@ -74,6 +74,9 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     {
         if (store.Load() is not null) return Stop(JobPendingText);
         if (plan.Problems.Count > 0) return Stop(plan.Problems[0]);
+        // Checked again right before touching anything: a repair may have stopped since the stick was read.
+        try { if (UlRepairUndo.HasInterrupted(plan.Stick.Root)) return Stop(UlRepair.UpdateInterruptedText); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Stop(Said(e, StickUnreadableText)); }
 
         if (!plan.Formats)
         {
@@ -228,12 +231,12 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     public static string DiscardText(JobState s)
     {
         if (s.BackupFolder is not { } folder)
-            return "O trabalho pela metade será esquecido e nada mais será feito no pendrive.";
+            return Texts.ClientJobRunner_DiscardText;
         if (s.Stage < JobStage.BackupVerified)
-            return $"O trabalho pela metade será esquecido. A cópia incompleta do backup fica em {folder}; o programa não vai apagá-la, então apague a pasta à mão quando não precisar mais dela.";
+            return TextFormat.With(Texts.ClientJobRunner_DiscardText2, folder);
         if (s.Stage == JobStage.BackupVerified)
-            return $"O trabalho será esquecido e o pendrive fica como está. O backup fica guardado em {folder} e entra na limpeza de backups depois de 1 dia.";
-        return $"Os jogos do pendrive podem estar só no backup, em {folder}. O trabalho será esquecido e o backup fica guardado; a limpeza de backups nunca vai oferecê-lo. Depois que os jogos estiverem de volta no pendrive, apague essa pasta à mão.";
+            return TextFormat.With(Texts.ClientJobRunner_DiscardText3, folder);
+        return TextFormat.With(Texts.ClientJobRunner_DiscardText4, folder);
     }
 
     // ---- backup ----
@@ -257,9 +260,9 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
                 (pr, ct) => _writer.CopyGameAsync(root, folder, game, g.Key, pr, ct)));
         }
         foreach (var code in plan.Staying.Select(g => g.Game.Code).OfType<GameCode>().DistinctBy(c => c.Value))
-            list.Add(new Work("art:" + code.Value, "artes de " + code.Value, 0, (_, ct) => _writer.CopyArtAsync(root, folder, code, ct)));
+            list.Add(new Work("art:" + code.Value, TextFormat.With(Texts.ClientJobRunner_ArtsOf, code.Value), 0, (_, ct) => _writer.CopyArtAsync(root, folder, code, ct)));
         foreach (var f in plan.KeptFolders)
-            list.Add(new Work("opl:" + f.Name, "pasta " + f.Name, f.SizeBytes,
+            list.Add(new Work("opl:" + f.Name, TextFormat.With(Texts.ClientJobRunner_FolderNamed, f.Name), f.SizeBytes,
                 (pr, ct) => _writer.CopyTreeAsync(root, folder, f.Name, BackupItemKind.OplFolder, pr, ct)));
         // What belongs to a kept folder but lives outside it (B-02): without it the PS1 games come back without art and
         // the apps come back without their list.
@@ -274,7 +277,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
         return list;
     }
 
-    private const string Ps1ArtName = "artes dos jogos de PS1";
+    private static string Ps1ArtName => Texts.ClientJobRunner_Ps1ArtName;
 
     private static bool Keeps(ClientPlan plan, string folder) =>
         plan.KeptFolders.Any(f => string.Equals(f.Name, folder, StringComparison.OrdinalIgnoreCase));
@@ -429,33 +432,33 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
 
     // ---- after formatting ("Manter alguns") or right away ("Somente adicionar") ----
 
-    internal const string StickGoneText = "O pendrive foi desconectado. Os jogos estão no backup em {0}. Conecte o pendrive e clique em Continuar.";
-    internal const string StickGoneAddOnlyText = "O pendrive foi desconectado. Conecte o pendrive e clique em Continuar.";
-    internal const string NotInLibraryText = "Não achei {0} no acervo. Conecte a unidade do acervo e adicione o jogo pela tela Jogos.";
-    internal const string RestoreMismatchText = "A cópia de {0} no backup não confere com a original, então não voltou para o pendrive.";
-    internal const string RestoreBrokenRecordText = "O registro do backup não tem os dados certos de {0} ({1}), então não voltou para o pendrive.";
-    internal const string RestoreFailedText = "Não consegui devolver {0} para o pendrive: {1}.";
-    internal const string IsoAdviceText = "O backup continua em {0}: não apague essa pasta e grave o jogo a partir dela pela tela Jogos.";
-    internal const string UlAdviceText = "O jogo continua na pasta do backup {0}: não apague essa pasta. Para devolvê-lo, copie para o pendrive as partes dele (os arquivos que começam com ul. e têm o código {1}) e o registro dele no ul.cfg, ou faça o trabalho de novo com \"Manter alguns\".";
-    internal const string Ps1ArtAdviceText = "Elas continuam na pasta ART dentro do backup, em {0}: não apague essa pasta e copie de lá para a pasta ART do pendrive os arquivos que têm \".ELF_\" no nome.";
-    internal const string FileAdviceText = "O backup continua em {0}: não apague essa pasta e copie {1} de lá para o pendrive.";
-    internal const string OutsideStickText = "{0} não fica dentro do pendrive, então não foi mexido. Confira o pendrive e faça de novo com \"Somente adicionar\".";
-    internal const string UncheckedText = "Não consegui ler o pendrive no fim para conferir o resultado ({0}). O trabalho terminou; conecte o pendrive e confira os jogos pela tela Jogos.";
-    internal const string AddFailedText = "Não consegui gravar {0}: {1}. Confira o pendrive e adicione o jogo pela tela Jogos.";
-    internal const string SameCodeText = "{0} não foi gravado porque já existe no pendrive um jogo com o mesmo código ({1}), e só um dos dois pode ficar. Se quiser trocar, apague o outro e adicione este pela tela Jogos.";
-    internal const string DeleteFailedText = "Não consegui apagar {0}: {1}. Feche os programas que possam estar usando o pendrive e faça de novo com \"Somente adicionar\".";
-    internal const string RenameFailedText = "Não consegui trocar o nome de {0}: {1}. Feche os programas que possam estar usando o pendrive e faça de novo com \"Somente adicionar\".";
-    internal const string ArtFailedText = "Não consegui gravar as artes de {0}: {1}. Dê dois cliques no jogo na tela Jogos para tentar de novo.";
-    internal const string ArtTypesFailedText = "Não consegui gravar estas artes de {0}: {1}. Dê dois cliques no jogo na tela Jogos para tentar de novo.";
-    internal const string BackupArtFailedText = "Não consegui devolver as artes do backup para o pendrive: {0}. Elas continuam na pasta ART dentro do backup, em {1}: não apague essa pasta e copie os arquivos dela para a pasta ART do pendrive.";
+    internal static string StickGoneText => Texts.ClientJobRunner_StickGoneText;
+    internal static string StickGoneAddOnlyText => Texts.ClientJobRunner_StickGoneAddOnlyText;
+    internal static string NotInLibraryText => Texts.ClientJobRunner_NotInLibraryText;
+    internal static string RestoreMismatchText => Texts.ClientJobRunner_RestoreMismatchText;
+    internal static string RestoreBrokenRecordText => Texts.ClientJobRunner_RestoreBrokenRecordText;
+    internal static string RestoreFailedText => Texts.ClientJobRunner_RestoreFailedText;
+    internal static string IsoAdviceText => Texts.ClientJobRunner_IsoAdviceText;
+    internal static string UlAdviceText => Texts.ClientJobRunner_UlAdviceText;
+    internal static string Ps1ArtAdviceText => Texts.ClientJobRunner_Ps1ArtAdviceText;
+    internal static string FileAdviceText => Texts.ClientJobRunner_FileAdviceText;
+    internal static string OutsideStickText => Texts.ClientJobRunner_OutsideStickText;
+    internal static string UncheckedText => Texts.ClientJobRunner_UncheckedText;
+    internal static string AddFailedText => Texts.ClientJobRunner_AddFailedText;
+    internal static string SameCodeText => Texts.ClientJobRunner_SameCodeText;
+    internal static string DeleteFailedText => Texts.ClientJobRunner_DeleteFailedText;
+    internal static string RenameFailedText => Texts.ClientJobRunner_RenameFailedText;
+    internal static string ArtFailedText => Texts.ClientJobRunner_ArtFailedText;
+    internal static string ArtTypesFailedText => Texts.ClientJobRunner_ArtTypesFailedText;
+    internal static string BackupArtFailedText => Texts.ClientJobRunner_BackupArtFailedText;
 
     private const string RestoringText = "Devolvendo: {0}";
     private const string AddingText = "Gravando: {0}";
-    private const string ArtText = "Gravando as artes: {0}";
+    private static string ArtText => Texts.ClientJobRunner_ArtText;
     private const string DeletingText = "Apagando: {0}";
-    private const string RenamingText = "Trocando o nome: {0}";
-    private const string CheckingText = "Conferindo o pendrive";
-    private const string CheckingBackupText = "Conferindo a cópia de {0} no backup";
+    private static string RenamingText => Texts.ClientJobRunner_RenamingText;
+    private static string CheckingText => Texts.ClientJobRunner_CheckingText;
+    private static string CheckingBackupText => Texts.ClientJobRunner_CheckingBackupText;
     private const string BackupArtKey = "art:backup";
 
     /// <summary>One run of the stages after formatting: the job as it goes and what failed so far.</summary>
@@ -488,8 +491,17 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
         /// <summary>OPL titles of the PS1 games written without a cover in this run (no code, or the cover not written).</summary>
         public List<string> Ps1ArtMissing { get; } = [];
 
+        /// <summary>Games whose art came from another code of the same game in this run, with where from.</summary>
+        public List<(string Title, string From)> ArtBorrowed { get; } = [];
+
+        /// <summary>Games whose art was made for the mod in our list in this run, with where from.</summary>
+        public List<(string Title, string From)> ArtMadeFor { get; } = [];
+
         /// <summary>Code read by the installer in this run, by PS1 game key (the library may not know it).</summary>
         public Dictionary<string, GameCode> Ps1Codes { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>What the stick said, on a resume, about the PS1 games written before the crash, by game key.</summary>
+        public Dictionary<string, Ps1Inspection> Ps1Found { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -602,7 +614,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             try
             {
                 if (!items.TryGetValue(g.Key, out var item) || item.Kind != BackupItemKind.Game)
-                    throw new BrokenRecordException("o jogo não está na lista do backup");
+                    throw new BrokenRecordException(Texts.ClientJobRunner_RestoreAsync);
                 await RestoreGameAsync(run, g, item, fs, CopyRelay(run, JobStage.Restoring, text), ct);
                 MarkDone(run, g.Key);
             }
@@ -627,7 +639,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             try
             {
                 // Empty folders too: the backup mirrors the tree.
-                var target = UnderRoot(run.Root, rel) ?? throw new BrokenRecordException("o caminho não fica dentro do pendrive");
+                var target = UnderRoot(run.Root, rel) ?? throw new BrokenRecordException(Texts.ClientJobRunner_RestoreAsync2);
                 var dir = Path.Combine(folder, rel);
                 if (Directory.Exists(dir))
                 {
@@ -637,7 +649,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
                 }
                 foreach (var f in item.Files)
                 {
-                    var dest = UnderRoot(run.Root, f.RelativePath) ?? throw new BrokenRecordException("o caminho não fica dentro do pendrive");
+                    var dest = UnderRoot(run.Root, f.RelativePath) ?? throw new BrokenRecordException(Texts.ClientJobRunner_RestoreAsync2);
                     await RestoreFileAsync(Path.Combine(folder, f.RelativePath), dest, f, fs, CopyRelay(run, JobStage.Restoring, text), ct);
                 }
                 MarkDone(run, item.Key);
@@ -660,7 +672,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             {
                 foreach (var f in item.Files)
                 {
-                    var dest = UnderRoot(run.Root, f.RelativePath) ?? throw new BrokenRecordException("o caminho não fica dentro do pendrive");
+                    var dest = UnderRoot(run.Root, f.RelativePath) ?? throw new BrokenRecordException(Texts.ClientJobRunner_RestoreAsync2);
                     await RestoreFileAsync(Path.Combine(folder, f.RelativePath), dest, f, fs, CopyRelay(run, JobStage.Restoring, text), ct);
                 }
                 MarkDone(run, item.Key);
@@ -684,7 +696,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             {
                 if (Gone(run)) return GoneStop(run);
                 // The art exists only in the backup now: the backup must never be offered by the cleanup.
-                run.FailRestore(BackupArtKey, new ItemFailure("artes", string.Format(BackupArtFailedText, Why(e), folder)));
+                run.FailRestore(BackupArtKey, new ItemFailure(Texts.ClientJobRunner_ArtsItem, string.Format(BackupArtFailedText, Why(e), folder)));
             }
         }
         return null;
@@ -695,7 +707,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     {
         var folder = run.State.BackupFolder!;
         var root = run.Root;
-        var code = item.Code ?? g.Game.Code ?? throw new BrokenRecordException("falta o código do jogo");
+        var code = item.Code ?? g.Game.Code ?? throw new BrokenRecordException(Texts.ClientJobRunner_RestoreGameAsync);
 
         if (item.Storage == GameStorage.Ul)
         {
@@ -710,7 +722,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             return;
         }
 
-        if (item.Files.Count != 1) throw new BrokenRecordException("o jogo devia ter um arquivo só");
+        if (item.Files.Count != 1) throw new BrokenRecordException(Texts.ClientJobRunner_RestoreGameAsync2);
         var file = item.Files[0];
         var src = Path.Combine(folder, file.RelativePath);
         var media = item.Media ?? (g.Game.Storage == GameStorage.IsoCd ? DiscMedia.CD : DiscMedia.DVD);
@@ -725,7 +737,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             ClearHalfDoneUl(root, target);
             var checking = string.Format(CheckingBackupText, g.Title);
             var bad = await _writer.VerifyAsync(root, folder, [item], stickSide: false, CopyRelay(run, JobStage.Restoring, checking), ct);
-            if (bad.Count > 0) throw new InvalidDataException("a ISO do backup não confere");
+            if (bad.Count > 0) throw new InvalidDataException(Texts.ClientJobRunner_RestoreGameAsync3);
             await new GameCopier().CopyAsync(new DiscInfo(code, media, file.SizeBytes, true, src), g.Title, TargetOf(root, run.State.Plan.Naming),
                 CopyMode.Ul, progress, ct);
             // The split has no checksum of its own: the parts, read back in order, must be the backed-up ISO.
@@ -737,12 +749,12 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
                 || !string.Equals(await Sha256Async(writtenParts, ct), file.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 UlCfgFile.Remove(root, code);   // just written by this copy (it refuses a code already in ul.cfg)
-                throw new InvalidDataException("as partes gravadas não conferem com a ISO do backup");
+                throw new InvalidDataException(Texts.ClientJobRunner_RestoreGameAsync4);
             }
             return;
         }
 
-        if (!StickGameEdits.IsPlainName(g.FinalName)) throw new BrokenRecordException("o nome final do jogo é inválido");
+        if (!StickGameEdits.IsPlainName(g.FinalName)) throw new BrokenRecordException(Texts.ClientJobRunner_RestoreGameAsync5);
         var dest = Path.Combine(root, g.Game.Storage == GameStorage.IsoCd ? "CD" : "DVD", g.FinalName);
         await RestoreFileAsync(src, dest, file, fs, progress, ct);
     }
@@ -784,9 +796,9 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     /// <summary>The backed-up ul entry as it was on the stick (its name may be Latin-1, as other tools write it).</summary>
     private static UlEntry SourceEntryOf(BackupItem item, GameCode code)
     {
-        var name = item.UlName ?? throw new BrokenRecordException("falta o nome do jogo em partes");
+        var name = item.UlName ?? throw new BrokenRecordException(Texts.ClientJobRunner_SourceEntryOf);
         if (name.Length > UlEntry.NameMax || name.Any(c => c > 0xFF) || item.Files.Count is < 1 or > 255)
-            throw new BrokenRecordException("o nome do jogo em partes é inválido");
+            throw new BrokenRecordException(Texts.ClientJobRunner_SourceEntryOf2);
         var raw = new byte[UlEntry.RecordSize];
         Encoding.Latin1.GetBytes(name, 0, name.Length, raw, 0);
         Encoding.ASCII.GetBytes("ul.", 0, 3, raw, 32);
@@ -796,11 +808,11 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
         raw[53] = 0x08;
         UlEntry entry;
         try { entry = UlEntry.FromBytes(raw); }
-        catch (ArgumentException) { throw new BrokenRecordException("o jogo em partes é inválido"); }
+        catch (ArgumentException) { throw new BrokenRecordException(Texts.ClientJobRunner_SourceEntryOf3); }
         for (int i = 0; i < entry.Parts; i++)
         {
             if (!string.Equals(entry.PartFileName(i), Path.GetFileName(item.Files[i].RelativePath), StringComparison.OrdinalIgnoreCase))
-                throw new BrokenRecordException("os arquivos das partes não batem com a lista");
+                throw new BrokenRecordException(Texts.ClientJobRunner_SourceEntryOf4);
         }
         return entry;
     }
@@ -903,7 +915,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             var path = UnderRoot(run.Root, x.RelativePath);
             if (path is null)
             {
-                var shown = string.IsNullOrWhiteSpace(x.RelativePath) ? "Um item sem nome" : x.RelativePath;
+                var shown = string.IsNullOrWhiteSpace(x.RelativePath) ? Texts.ClientJobRunner_DeleteAndRename : x.RelativePath;
                 run.Failures.Add(new ItemFailure(shown, string.Format(OutsideStickText, shown)));
                 continue;
             }
@@ -1061,20 +1073,20 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
 
     // ---- PS1 games ----
 
-    internal const string Ps1AssetsFailedSuffix = " Os jogos de PS2 já foram gravados.";
-    internal const string Ps1AssetsRetrySuffix = " Depois, faça de novo com \"Somente adicionar\".";
-    internal const string Ps1AssetsLocalText = "Não consegui guardar os arquivos de PS1 neste computador: {0}. Confira se há espaço no disco do computador.";
-    internal const string Ps1NotInLibraryText = "Não achei {0} no acervo. Conecte a unidade do acervo e faça de novo com \"Somente adicionar\".";
-    internal const string Ps1WriteFailedText = "Não consegui gravar {0}: {1}. Confira o pendrive e faça de novo com \"Somente adicionar\".";
-    internal const string Ps1BadGameText = "Não consegui gravar {0}. {1}";
-    internal const string Ps1UnsupportedText = "Esta versão do PS2 Kit não grava jogos de PS1. Atualize o programa e faça de novo com \"Somente adicionar\".";
-    internal const string Ps1ArtFailedText = "Não consegui gravar as artes de {0}: {1}. O jogo abre normalmente sem elas.";
-    internal const string Ps1ArtTypesFailedText = "Não consegui gravar estas artes de {0}: {1}. O jogo abre normalmente sem elas.";
+    internal static string Ps1AssetsFailedSuffix => Texts.ClientJobRunner_Ps1AssetsFailedSuffix;
+    internal static string Ps1AssetsRetrySuffix => Texts.ClientJobRunner_Ps1AssetsRetrySuffix;
+    internal static string Ps1AssetsLocalText => Texts.ClientJobRunner_Ps1AssetsLocalText;
+    internal static string Ps1NotInLibraryText => Texts.ClientJobRunner_Ps1NotInLibraryText;
+    internal static string Ps1WriteFailedText => Texts.ClientJobRunner_Ps1WriteFailedText;
+    internal static string Ps1BadGameText => Texts.ClientJobRunner_Ps1BadGameText;
+    internal static string Ps1UnsupportedText => Texts.ClientJobRunner_Ps1UnsupportedText;
+    internal static string Ps1ArtFailedText => Texts.ClientJobRunner_Ps1ArtFailedText;
+    internal static string Ps1ArtTypesFailedText => Texts.ClientJobRunner_Ps1ArtTypesFailedText;
     /// <summary>The ending of a PS1 game's name in <see cref="JobReport.Fragmented"/> (the screen gives it its own advice).</summary>
     public const string Ps1FragmentedSuffix = " (PS1)";
 
-    private const string Ps1Text = "Convertendo {0} para o PS2…";
-    private const string Ps1AllText = "os jogos de PS1";
+    private static string Ps1Text => Texts.ClientJobRunner_Ps1Text;
+    private static string Ps1AllText => Texts.ClientJobRunner_Ps1AllText;
 
     /// <summary>
     /// The PS1 games, after the PS2 ones: the PS1 files are downloaded (only when there is a game to write), the
@@ -1084,9 +1096,20 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     private async Task<JobOutcome?> AddPs1Async(Run run, CancellationToken ct)
     {
         var todo = run.State.Plan.EnteringPs1.Where(g => !run.Has(Ps1Key(g))).ToList();
-        if (todo.Count == 0) return null;   // no PS1 game (or all written before a crash): no stage, no download
-        Enter(run, JobStage.AddingPs1, string.Format(Ps1Text, Ps1AllText));
-        if (Gone(run)) return GoneStop(run);
+        // Games written before a crash: what was only in memory then (the code read from a .zip, the warning of a VCD
+        // in pieces, the missing cover) is read again from the stick. The job file keeps its format.
+        var before = ports.Ps1 is null ? [] : run.State.Plan.EnteringPs1.Where(g => run.Has(Ps1Key(g))).ToList();
+        if (todo.Count == 0 && before.Count == 0) return null;   // no PS1 game: no stage, no download
+        if (todo.Count > 0) Enter(run, JobStage.AddingPs1, string.Format(Ps1Text, Ps1AllText));
+        if (Gone(run)) return GoneStop(run);   // never read another stick (or none) as if it were this one
+        foreach (var g in before)
+        {
+            var found = ports.Ps1!.Inspect(g, run.Root);
+            run.Ps1Found[g.Key] = found;
+            if (found.Code is { } code) run.Ps1Codes[g.Key] = code;
+            if (found.Fragmented) run.Ps1Fragmented.Add(g.OplTitle + Ps1FragmentedSuffix);
+        }
+        if (todo.Count == 0) return null;   // all written before the crash: no download
 
         var present = new List<Ps1Game>();
         foreach (var g in todo)
@@ -1192,6 +1215,8 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
 
         var names = plan.Staying.Where(g => g.Game.Code is not null)
             .GroupBy(g => g.Game.Code!.Value.Value).ToDictionary(x => x.Key, x => x.First().Title);
+        foreach (var g in plan.Entering)   // a new game's name too: it finds the art of a translation whose code the source lacks
+            if (g.Code is { } c) names.TryAdd(c.Value, plan.EnteringTitles.TryGetValue(g.Path, out var title) ? title : g.Name);
         var back = plan.Staying.Where(g => g.Game.Code is not null && !run.Unrestored.Contains(g.Key))
             .Select(g => g.Game.Code!.Value.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var value in plan.ArtToFill)
@@ -1209,8 +1234,10 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
                 if (missing.Count > 0)
                 {
                     // A type the source does not have is no failure; one that could not be fetched or written is.
-                    var result = await ports.Art.FillMissingAsync(code, run.Root, missing, ct);
+                    var result = await ports.Art.FillMissingAsync(code, names.ContainsKey(code.Value) ? name : null, run.Root, missing, ct);
                     if (result.Failed.Count > 0) run.Failures.Add(new ItemFailure(name, ArtTypesFailure(name, result.Failed)));
+                    if (result.BorrowedFrom is { } from) run.ArtBorrowed.Add((name, from));
+                    if (result.MadeFor is { } made) run.ArtMadeFor.Add((name, made));
                 }
                 MarkDone(run, doneKey);
             }
@@ -1225,7 +1252,13 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
         foreach (var g in plan.EnteringPs1)
         {
             var doneKey = "ps1arte:" + g.Key;
-            if (run.Has(doneKey) || !run.Has(Ps1Key(g)) || ports.Ps1 is not { } ps1) continue;
+            if (run.Has(doneKey))
+            {
+                // Done before a crash: the cover that did not come then is still missing now.
+                if (run.Ps1Found.TryGetValue(g.Key, out var onStick) && !onStick.HasCover) run.Ps1ArtMissing.Add(g.OplTitle);
+                continue;
+            }
+            if (!run.Has(Ps1Key(g)) || ports.Ps1 is not { } ps1) continue;
             GameCode? found = run.Ps1Codes.TryGetValue(g.Key, out var read) ? read : g.Code;
             if (found is not { } code)
             {
@@ -1258,17 +1291,17 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
 
     private static string ArtNames(IEnumerable<ArtType> types) => string.Join(", ", types.Distinct().Order().Select(ArtName));
 
-    /// <summary>The pt-BR name of an art type, as the art picker shows it.</summary>
+    /// <summary>The name of an art type, as the art picker shows it.</summary>
     internal static string ArtName(ArtType t) => t switch
     {
-        ArtType.COV => "frente",
-        ArtType.COV2 => "verso",
-        ArtType.LAB => "lombada",
-        ArtType.ICO => "ícone",
-        ArtType.LGO => "logo",
-        ArtType.SCR => "tela 1",
-        ArtType.SCR2 => "tela 2",
-        ArtType.BG => "fundo",
+        ArtType.COV => Texts.ClientJobRunner_ArtFront,
+        ArtType.COV2 => Texts.ClientJobRunner_ArtBack,
+        ArtType.LAB => Texts.ClientJobRunner_ArtSpine,
+        ArtType.ICO => Texts.ClientJobRunner_ArtIcon,
+        ArtType.LGO => Texts.ClientJobRunner_ArtLogo,
+        ArtType.SCR => Texts.ClientJobRunner_ArtScreen1,
+        ArtType.SCR2 => Texts.ClientJobRunner_ArtScreen2,
+        ArtType.BG => Texts.ClientJobRunner_ArtBackground,
         _ => t.ToString(),
     };
 
@@ -1299,8 +1332,8 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
     {
         JobReport report;
         if (Gone(run))
-            report = Unchecked(run, run.Swapped ? "o pendrive foi trocado por outro"
-                : run.Unproven ? "não deu para confirmar que é o mesmo pendrive" : "o pendrive foi desconectado");
+            report = Unchecked(run, run.Swapped ? Texts.ClientJobRunner_Check
+                : run.Unproven ? Texts.ClientJobRunner_Check2 : Texts.ClientJobRunner_Check3);
         else
         {
             try
@@ -1326,12 +1359,14 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
             ArtMissing = [.. report.ArtMissing, .. run.Ps1ArtMissing.Distinct()],
             Ps1Added = added,
             Ps1NeedsMemoryCardCopy = plan.Ps1ExFat && added.Count > 0,
+            ArtBorrowed = [.. run.ArtBorrowed],
+            ArtMadeFor = [.. run.ArtMadeFor],
         };
     }
 
     /// <summary>The work is done but the stick could not be read again: the result says so instead of failing.</summary>
     private static JobReport Unchecked(Run run, string why) =>
-        new([], [], [.. run.Failures, new ItemFailure("pendrive", string.Format(UncheckedText, why))], [], run.State.BackupFolder);
+        new([], [], [.. run.Failures, new ItemFailure(Texts.ClientJobRunner_StickItem, string.Format(UncheckedText, why))], [], run.State.BackupFolder);
 
     private JobReport CheckStick(Run run)
     {
@@ -1366,7 +1401,7 @@ public sealed class ClientJobRunner(JobStore store, BackupRegistry registry, Cli
         var artMissing = scan.Games
             .Where(g => g.Code is not null && !g.ArtTypesPresent.Contains(nameof(ArtType.COV), StringComparer.OrdinalIgnoreCase))
             .Select(g => g.Title).Distinct().ToList();
-        if (!Directory.Exists(root)) throw new IOException("o pendrive foi desconectado");   // the scan above saw a vanishing stick
+        if (!Directory.Exists(root)) throw new IOException(Texts.ClientJobRunner_CheckStick);   // the scan above saw a vanishing stick
         return new JobReport(scan.Games, fragmented, run.Failures.ToList(), artMissing, run.State.BackupFolder);
     }
 

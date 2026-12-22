@@ -16,6 +16,9 @@ public sealed record StickReading(StickFacts Stick, IReadOnlyList<InstalledGame>
 
     /// <summary>File names of the PS1 discs on the stick (<c>POPS\*.VCD</c>); empty when there is no POPS folder.</summary>
     public IReadOnlyList<string> Ps1Vcds { get; init; } = [];
+
+    /// <summary>A repair of ul.cfg stopped in the middle (<see cref="UlRepairUndo.HasInterrupted"/>): nothing may be updated before it is undone.</summary>
+    public bool UlRepairInterrupted { get; init; }
 }
 
 public sealed record ArtUsage(long Bytes, int Files);
@@ -54,7 +57,7 @@ public static class StickReader
                 extents[key] = extents.TryGetValue(key, out var old) ? Math.Max(old, n) : n;
             }
         }
-        return new StickReading(facts, scan.Games, extents, exam, ReadArtUsage(root)) { Ps1Vcds = ReadPs1Vcds(root) };
+        return new StickReading(facts, scan.Games, extents, exam, ReadArtUsage(root)) { Ps1Vcds = ReadPs1Vcds(root), UlRepairInterrupted = UlRepairUndo.HasInterrupted(root) };
     }
 
     private static int Count(Func<string, int> countExtents, string path)

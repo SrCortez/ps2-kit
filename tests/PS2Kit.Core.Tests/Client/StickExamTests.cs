@@ -73,7 +73,7 @@ public sealed class StickExamTests : IDisposable
         var strays = StickExam.Examine(Stick, [], [Path.Combine(Stick, name)], Db).Strays;
         var part = Assert.Single(strays, s => s.RelativePath == name);
         Assert.True(part.MaybeGame);
-        Assert.Contains("jogo completo", part.Why);
+        Assert.Contains("Recuperar jogos", part.Why);
         Assert.False(Assert.Single(strays, s => s.RelativePath == "lixo.txt").MaybeGame);
     }
 
@@ -241,6 +241,18 @@ public sealed class StickExamTests : IDisposable
     }
 
     [Fact]
+    public void Stray_folder_of_the_kit_says_what_it_is()
+    {
+        Put(Path.Combine("PS2KIT", "ul", "20261217-102030", "conserto.json"), new byte[10]);
+
+        var kit = Assert.Single(Exam().Strays);
+
+        Assert.Equal("PS2KIT", kit.RelativePath);
+        Assert.True(kit.IsFolder);
+        Assert.Equal("Cópias de segurança feitas pelo PS2 Kit.", kit.Why);
+    }
+
+    [Fact]
     public void Opl_folders_with_files_are_listed_with_size()
     {
         Put(Path.Combine("VMC", "a.bin"), new byte[1000]);
@@ -270,6 +282,47 @@ public sealed class StickExamTests : IDisposable
         Assert.Contains(new OplFolder("OPL", 20, 1), exam.OplFolders);
         Assert.Contains(new OplFolder("POPSTARTER", 100, 2), exam.OplFolders);
         Assert.Empty(exam.Strays);   // POPSTARTER is no longer "a folder that is not the OPL's"
+    }
+
+    private void PutKit(string folder = "KIT-OPL")
+    {
+        Put(Path.Combine(folder, "BOOT", "BOOT.ELF"), new byte[100]);
+        Put(Path.Combine(folder, "BOOT", "BOOT2.ELF"), new byte[50]);
+        Put(Path.Combine(folder, "OPL", "conf_apps.cfg"), new byte[30]);
+        Put(Path.Combine(folder, "LEIA-ME-ATUALIZAR.txt"), new byte[20]);
+    }
+
+    [Fact]
+    public void The_opl_kit_built_by_the_program_is_not_a_stray_and_can_be_kept_when_formatting()
+    {
+        PutKit();
+
+        var exam = Exam();
+
+        Assert.Equal(new OplFolder("KIT-OPL", 200, 4), Assert.Single(exam.OplFolders));
+        Assert.Empty(exam.Strays);
+    }
+
+    [Theory]
+    [InlineData("LEIA-ME-ATUALIZAR.txt")]                 // no readme: not the kit
+    [InlineData("BOOT/BOOT.ELF")]                         // no OPL to copy: not the kit
+    public void A_folder_named_kit_opl_without_the_kit_inside_is_still_a_stray(string missing)
+    {
+        PutKit();
+        File.Delete(Path.Combine(Stick, "KIT-OPL", missing.Replace('/', Path.DirectorySeparatorChar)));
+
+        var stray = Assert.Single(Exam().Strays);
+        Assert.Equal("KIT-OPL", stray.RelativePath);
+    }
+
+    [Fact]
+    public void A_folder_named_kit_opl_with_other_things_of_the_person_is_still_a_stray()
+    {
+        PutKit();
+        Put(Path.Combine("KIT-OPL", "minhas fotos", "foto.jpg"), new byte[10]);
+
+        Assert.Equal("KIT-OPL", Assert.Single(Exam().Strays).RelativePath);
+        Assert.Empty(Exam().OplFolders);
     }
 
     [Fact]
@@ -467,5 +520,13 @@ public sealed class StickExamTests : IDisposable
         var fix = Assert.Single(Exam(Db).Names);
 
         Assert.Equal("SLUS_203.12.Final Fantasy X.iso", fix.ProposedName);
+    }
+
+    [Fact]
+    public void Kit_folder_comes_marked_to_stay()
+    {
+        Put(Path.Combine("PS2KIT", "ul", "20261217-102030", "conserto.json"), new byte[10]);
+
+        Assert.True(Assert.Single(Exam().Strays).KeepByDefault);
     }
 }

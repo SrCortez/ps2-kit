@@ -32,7 +32,7 @@ public sealed class ZsoReadStream : Stream
         _leaveOpen = leaveOpen;
         try
         {
-            if (!file.CanRead || !file.CanSeek) throw new ArgumentException("O arquivo precisa permitir leitura e busca.", nameof(file));
+            if (!file.CanRead || !file.CanSeek) throw new ArgumentException(Texts.ZsoReadStream_ZsoReadStream, nameof(file));
 
             long fileLen = file.Length;
             Span<byte> h = stackalloc byte[ZsoFormat.HeaderSize];
@@ -41,9 +41,9 @@ public sealed class ZsoReadStream : Stream
                 throw new InvalidZsoException();
 
             if (BinaryPrimitives.ReadUInt32LittleEndian(h[4..]) != ZsoFormat.HeaderSize)
-                throw new InvalidZsoException("Este arquivo .zso tem um cabeçalho que o OPL não lê. Use a ISO original ou comprima de novo com o PS2 Kit.");
+                throw new InvalidZsoException(Texts.ZsoReadStream_ZsoReadStream2);
             if (BinaryPrimitives.ReadUInt32LittleEndian(h[16..]) != ZsoFormat.BlockSize)
-                throw new InvalidZsoException("Este arquivo .zso foi comprimido com blocos que o OPL não lê (só blocos de 2048 bytes funcionam). Use a ISO original ou comprima de novo com o PS2 Kit.");
+                throw new InvalidZsoException(Texts.ZsoReadStream_ZsoReadStream3);
 
             ulong total = BinaryPrimitives.ReadUInt64LittleEndian(h[8..]);
             _align = h[21];
@@ -92,7 +92,7 @@ public sealed class ZsoReadStream : Stream
             SeekOrigin.End => _total + offset,
             _ => throw new ArgumentOutOfRangeException(nameof(origin)),
         };
-        if (target < 0) throw new IOException("Posição antes do início do arquivo.");
+        if (target < 0) throw new IOException(Texts.ZsoReadStream_Seek);
         _position = target;
         return target;
     }

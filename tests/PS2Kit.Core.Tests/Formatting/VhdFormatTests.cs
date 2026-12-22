@@ -15,6 +15,7 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
 {
     private const long MiB = 1_048_576;
     private const long GiB = 1024 * MiB;
+    private const long TiB = 1024 * GiB;
     private const string TestFile = "copia.bin";
 
     [VhdFact] public void Ps2_exfat_8_gib() => OnVhd(8 * GiB, v => FormatAndCheck(v, ProfileId.Ps2ExFat, ownFat32: false));
@@ -185,16 +186,202 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
         CheckDisk(root);
     });
 
+    // ---- VHDX and the default cluster of Windows (stage 11, task 1)
+
+    [VhdFact]
+    public void Vhdx_of_3_tib_is_created_attached_and_is_mine() => OnVhd(3 * TiB, v =>
+    {
+        var disk = v.RequireMine();
+        Assert.Equal(3 * TiB, disk.SizeBytes);
+        Assert.Equal(512, disk.LogicalSectorSize);
+        Assert.Equal(15, disk.BusType);
+        Assert.InRange(v.FileBytes, 1, GiB - 1);
+        output.WriteLine($"Arquivo do VHDX: {v.FileBytes} bytes no disco do PC");
+    }, vhdx: true);
+
+    /// <summary>
+    /// Measures what Windows picks for exFAT when no cluster is asked (the "Default" the OPL manual asks for). Each disk
+    /// gets a GPT with one partition from 1 MiB to 1 MiB before the end, as the goal "HD interno do PS2" makes. The values
+    /// written in the code (32 KB up to 32 GiB of partition, 128 KB above) are the expectation, never measured before.
+    /// </summary>
+    [VhdFact]
+    public void Default_exfat_cluster_of_windows()
+    {
+        var measured = new List<string>();
+        foreach (var (size, vhdx) in ((long, bool)[])[(8 * GiB, false), (32 * GiB + 2 * MiB, false), (32 * GiB + 3 * MiB, false), (64 * GiB, false), (3 * TiB, true)])
+        {
+            OnVhd(size, v =>
+            {
+                var extent = new VolumeExtent(v.Number, MiB, (size - 2 * MiB) / MiB * MiB);
+                var path = PrepareGpt(v, extent, "exFAT", 0, "MEDIDA");
+                var fs = DiskDevice.ReadFileSystem(path, out var error) ?? throw new IOException("The exFAT of the measure is not mounted.", error);
+                Assert.Equal("exFAT", fs.FileSystem);
+                var line = $"MEDIDA: disco {size} bytes, partição {extent.Length} bytes, cluster padrão do exFAT {fs.ClusterBytes} bytes";
+                output.WriteLine(line);
+                measured.Add(line);
+                Assert.Equal(extent.Length <= 32 * GiB ? 32768 : 131072, fs.ClusterBytes);
+            }, vhdx);
+        }
+        output.WriteLine(string.Join(Environment.NewLine, measured));
+    }
+
+    // ---- Goal "HD interno do PS2" (stage 11, task 8). Never run by the session that wrote them: they need an administrator.
+
+    [VhdFact]
+    public void Ps2_hdd_64_gib_is_mbr_with_the_default_cluster() => OnVhd(64 * GiB, v =>
+    {
+        var plan = Plan(v.RequireMine(), ProfileId.Ps2HddExFat);
+        Assert.False(plan.UseGpt);
+        Assert.Equal(131072, plan.ClusterBytes);
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false);
+    });
+
+    [VhdFact]
+    public void Ps2_hdd_3_tib_is_gpt_with_one_partition() => OnVhd(3 * TiB, v =>
+    {
+        var plan = Plan(v.RequireMine(), ProfileId.Ps2HddExFat);
+        Assert.True(plan.UseGpt);
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false);
+        // One partition only: no MSR, no EFI, nothing Windows would add on its own.
+        Assert.Equal(1, new WindowsDiskOps(allowVirtual: true).ReadBack(v.Number).Layout.PartitionCount);
+    }, vhdx: true);
+
+    [VhdFact]
+    public void Ps2_hdd_3_tib_over_a_previous_gpt_with_ntfs() => OnVhd(3 * TiB, v =>
+    {
+        var disk = v.RequireMine();
+        PrepareGpt(v, new VolumeExtent(v.Number, MiB, Plan(disk, ProfileId.Ps2HddExFat).PartitionBytes), "NTFS", 4096, "VELHO");
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false);
+    }, vhdx: true);
+
+    [VhdFact]
+    public void Ps2_hdd_3_tib_twice_in_a_row() => OnVhd(3 * TiB, v =>
+    {
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false, checkDisk: false);
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false);
+    }, vhdx: true);
+
+    /// <summary>Every goal stops on a disk in the classic PS2 format, and the yes of the person counts only for that block 0.</summary>
+    [VhdTheory]
+    [InlineData(ProfileId.Ps2HddExFat)]
+    [InlineData(ProfileId.Ps2ExFat)]
+    [InlineData(ProfileId.Ps2Fat32)]
+    public void Apa_disk_stops_every_goal_and_nothing_changes(ProfileId goal) => OnVhd(8 * GiB, v =>
+    {
+        WriteApaHeader(v);
+        var disk = v.WaitFor(d => d.VolumesComplete);
+        var (first, last) = (ReadRaw(v, 0), ReadRaw(v, v.Size - MiB));
+
+        var e = StopsOnApa(v, disk, goal, eraseApaMark: null);
+        Assert.Equal(ApaHeader.Mark(first), e.ApaMark);
+        // A mark of another block 0 (another disk with the same identity) does not erase this one.
+        var other = StopsOnApa(v, disk, goal, eraseApaMark: new string('0', 64));
+        Assert.Equal(e.ApaMark, other.ApaMark);
+
+        Assert.Equal(first, ReadRaw(v, 0));
+        Assert.Equal(last, ReadRaw(v, v.Size - MiB));
+        Assert.Equal(disk.LayoutId, v.RequireMine().LayoutId);
+    });
+
+    private DiskFailure StopsOnApa(TestVhd v, DiskInfo disk, ProfileId goal, string? eraseApaMark)
+    {
+        var e = Assert.Throws<DiskFormatException>(() =>
+            new DiskFormatter(new WmiDiskCatalog(), new GuardedOps(v), ProtectedPaths.Current(), v.Log, allowVirtual: true)
+                .Run(disk.Identity, goal, null, CancellationToken.None, eraseApaMark)).Failure;
+        output.WriteLine(e.ToString());
+        Assert.Equal(FailureKind.ApaFound, e.Kind);
+        Assert.True(e.Untouched);
+        Assert.Contains("Nada foi apagado", e.Safe);
+        return e;
+    }
+
+    [VhdFact]
+    public void Ps2_hdd_formats_an_apa_disk_when_allowed() => OnVhd(8 * GiB, v =>
+    {
+        WriteApaHeader(v);
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false, eraseApaMark: ApaHeader.Mark(ReadRaw(v, 0)));
+        Assert.False(ApaHeader.IsIn(ReadRaw(v, 0)));
+    });
+
+    /// <summary>The PS2 reads the GPT itself: the header in block 1, the entries from block 2, as the UEFI rules put them.</summary>
+    [VhdFact]
+    public void Gpt_headers_are_where_the_ps2_driver_looks() => OnVhd(3 * TiB, v =>
+    {
+        FormatAndCheck(v, ProfileId.Ps2HddExFat, ownFat32: false, checkDisk: false);
+        var start = ReadRaw(v, 0);
+        Assert.Equal(0xEE, start[450]);                                   // protective MBR
+        Assert.Equal([0x55, 0xAA], start[510..512]);
+        var header = start.AsSpan(512, 512);
+        Assert.Equal("EFI PART"u8.ToArray(), header[..8].ToArray());
+        Assert.Equal(2, BinaryPrimitives.ReadInt64LittleEndian(header[72..]));  // entries from block 2
+        Assert.Equal(128, BinaryPrimitives.ReadInt32LittleEndian(header[80..]));
+        Assert.Equal(128, BinaryPrimitives.ReadInt32LittleEndian(header[84..]));
+        Assert.Equal(34, BinaryPrimitives.ReadInt64LittleEndian(header[40..]));  // first usable block
+        var entries = start.AsSpan(1024);
+        Assert.Equal(DiskNative.BasicData, new Guid(entries[..16]));
+        Assert.Equal(MiB / 512, BinaryPrimitives.ReadInt64LittleEndian(entries[32..]));
+        Assert.True(entries[128..256].ToArray().All(b => b == 0));            // no second partition
+        Assert.Equal("EFI PART"u8.ToArray(), ReadRaw(v, v.Size - MiB).AsSpan((int)MiB - 512, 8).ToArray()); // backup header
+    }, vhdx: true);
+
+    /// <summary>The mark of the classic PS2 format in block 0 of the VHD of this test, as ps2sdk writes it.</summary>
+    private static void WriteApaHeader(TestVhd vhd)
+    {
+        var sector = new byte[512];
+        "APA\0"u8.CopyTo(sector.AsSpan(4));
+        "__mbr"u8.CopyTo(sector.AsSpan(8));
+        using (var handle = DiskDevice.OpenDisk(vhd.Number, DiskDevice.Access.ReadWrite))
+        {
+            var disk = vhd.RequireMine();
+            Assert.Null(DiskNative.WhyDifferent(disk, DiskDevice.ReadFacts(handle), disk.LayoutId, allowVirtual: true));
+            DiskDevice.WriteAt(handle, 0, sector);
+            DiskDevice.Flush(handle);
+            DiskDevice.UpdateProperties(handle);
+        }
+        Assert.True(ApaHeader.IsIn(ReadRaw(vhd, 0)));
+    }
+
+    /// <summary>One MiB of the VHD of this test, read straight from the disk.</summary>
+    private static byte[] ReadRaw(TestVhd vhd, long offset)
+    {
+        vhd.RequireMine();
+        using var handle = DiskDevice.OpenDisk(vhd.Number, DiskDevice.Access.Read);
+        return DiskDevice.ReadAt(handle, offset, (int)MiB);
+    }
+
     // ---- helpers
 
-    private void OnVhd(long size, Action<TestVhd> test)
+    /// <summary>A disk virtual above this is "big" (the 3 TiB ones): its file on the PC is watched.</summary>
+    private const long BigVhd = TiB;
+    /// <summary>Free space the drive of the temporary folder must have before a big VHD is created (decimal, the stricter reading).</summary>
+    internal const long MinFreeForBigVhd = 5_000_000_000;
+    /// <summary>The file of a big VHD may not grow past this: a dynamic VHDX only takes what was written.</summary>
+    internal const long MaxBigVhdFile = 2 * GiB;
+
+    private void OnVhd(long size, Action<TestVhd> test, bool vhdx = false)
     {
-        var vhd = new TestVhd(size);
+        var big = size >= BigVhd;
+        if (big)
+        {
+            // Refused before anything is created: a 3 TiB test must never fill the drive of the PC.
+            var drive = new DriveInfo(Path.GetPathRoot(Path.GetTempPath())!);
+            output.WriteLine($"Livre em {drive.Name}: {drive.AvailableFreeSpace} bytes");
+            if (drive.AvailableFreeSpace < MinFreeForBigVhd)
+                throw new Xunit.Sdk.XunitException(
+                    $"{drive.Name} tem {drive.AvailableFreeSpace} bytes livres; o teste de {size} bytes precisa de pelo menos {MinFreeForBigVhd}. Libere espaço e rode de novo.");
+        }
+        var vhd = new TestVhd(size, vhdx);
         try
         {
             vhd.Attach();
-            output.WriteLine($"VHD de {size} bytes no disco {vhd.Number}");
+            output.WriteLine($"{(vhdx ? "VHDX" : "VHD")} de {size} bytes no disco {vhd.Number}");
             test(vhd);
+            if (big)
+            {
+                var file = vhd.FileBytes;
+                output.WriteLine($"TAMANHO REAL: arquivo do {(vhdx ? "VHDX" : "VHD")} de {size} bytes ocupa {file} bytes no PC, no fim do teste");
+                Assert.InRange(file, 1, MaxBigVhdFile);
+            }
         }
         finally
         {
@@ -217,35 +404,35 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
 
     private static FormatPlan Plan(DiskInfo d, ProfileId id) => FormatPlan.Create(d, FormatProfile.All.Single(p => p.Id == id));
 
-    private static DiskReadBack Format(TestVhd vhd, DiskInfo disk, ProfileId profile)
+    private static DiskReadBack Format(TestVhd vhd, DiskInfo disk, ProfileId profile, string? eraseApaMark = null)
     {
         var ops = new GuardedOps(vhd);
         var result = new DiskFormatter(new WmiDiskCatalog(), ops, ProtectedPaths.Current(), vhd.Log, allowVirtual: true)
-            .Run(disk.Identity, profile, null, CancellationToken.None);
+            .Run(disk.Identity, profile, null, CancellationToken.None, eraseApaMark);
         // Our own FAT32 never calls the Windows Format; the final exFAT on 512-byte sectors must have been forced.
         bool? expected = Plan(disk, profile).UseOwnFat32 ? null : disk.LogicalSectorSize == 512;
         Assert.Equal(expected, ops.FormatForced);
         return result;
     }
 
-    private string FormatAndCheck(TestVhd vhd, ProfileId id, bool ownFat32, bool checkDisk = true)
+    private string FormatAndCheck(TestVhd vhd, ProfileId id, bool ownFat32, bool checkDisk = true, string? eraseApaMark = null)
     {
         var disk = vhd.WaitFor(d => d.VolumesComplete);
         var plan = Plan(disk, id);
         Assert.Equal(ownFat32, plan.UseOwnFat32);
 
         var clock = Stopwatch.StartNew();
-        var result = Format(vhd, disk, id);
+        var result = Format(vhd, disk, id, eraseApaMark);
         var root = result.Layout.Root;
         output.WriteLine($"{id}: {root} em {clock.Elapsed.TotalSeconds:0.0} s");
 
         var now = new WindowsDiskOps(allowVirtual: true).ReadBack(vhd.Number);
         output.WriteLine(now.ToString());
-        Assert.Equal(new(true, 1, plan.Profile.MbrType, false, MiB, plan.Profile.FileSystem, plan.ClusterBytes, plan.Profile.Label, root), now.Layout);
+        Assert.Equal(Expected(plan, root), now.Layout);
         Assert.Equal(now.Layout, result.Layout);
 
         // The id the counterfeit test will demand: a new one, and the same that the catalog, another source, shows.
-        Assert.Matches(@"^MBR:[0-9A-F]{8}\z", result.LayoutId);
+        Assert.Matches(plan.UseGpt ? @"^GPT:\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}\z" : @"^MBR:[0-9A-F]{8}\z", result.LayoutId);
         Assert.NotEqual(disk.LayoutId, result.LayoutId);
         Assert.Equal(now.LayoutId, result.LayoutId);
         Assert.Equal(result.LayoutId, vhd.WaitFor(d => d.VolumesComplete && d.LayoutId != disk.LayoutId).LayoutId);
@@ -258,6 +445,11 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
         if (checkDisk) CheckDisk(root);
         return root;
     }
+
+    /// <summary>What Windows must read back: MBR type and not active, or GPT with one "basic data" partition and no MBR type.</summary>
+    private static ActualLayout Expected(FormatPlan plan, string root) => plan.UseGpt
+        ? new(false, 1, 0, false, MiB, plan.Profile.FileSystem, plan.ClusterBytes, plan.Profile.Label, root, DiskNative.BasicData)
+        : new(true, 1, plan.Profile.MbrType, false, MiB, plan.Profile.FileSystem, plan.ClusterBytes, plan.Profile.Label, root);
 
     /// <summary>
     /// Without /F: it only reads. On a volume in use it may complain of what Windows or the antivirus is writing at that
@@ -302,6 +494,16 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
     {
         var disk = vhd.RequireMine();
         var extent = new VolumeExtent(vhd.Number, MiB, Plan(disk, ProfileId.Ps2ExFat).PartitionBytes);
+        PrepareGpt(vhd, extent, "NTFS", 4096, "VELHO");
+    }
+
+    /// <summary>
+    /// Leaves the VHD with a GPT and one basic data partition at <paramref name="extent"/>, formatted by Windows with this file
+    /// system. <paramref name="cluster"/> 0 asks for none (the default of Windows). Returns the path of the volume.
+    /// </summary>
+    private static string PrepareGpt(TestVhd vhd, VolumeExtent extent, string fileSystem, int cluster, string label)
+    {
+        var disk = vhd.RequireMine();
         var id = Guid.NewGuid();
 
         var create = new byte[24]; // CREATE_DISK, GPT side
@@ -344,7 +546,7 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
         }
 
         // As in the real formatting: Windows may replace the volume right after a new table.
-        DiskNative.UseVolume(
+        var formatted = DiskNative.UseVolume(
             () =>
             {
                 vhd.RequireMine();
@@ -360,7 +562,7 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
             {
                 for (var i = 0; i < 120 && DiskDevice.ReadFileSystem(path, out _)?.FileSystem != "FAT32"; i++) Thread.Sleep(250);
                 if (DiskDevice.ReadFileSystem(path, out var error)?.FileSystem != "FAT32") throw new IOException("Windows did not mount the FAT32 of the preparation.", error);
-                WindowsDiskOps.FormatWithWindows(path, "NTFS", 4096, "VELHO", force: false, () =>
+                WindowsDiskOps.FormatWithWindows(path, fileSystem, cluster, label, force: false, () =>
                 {
                     vhd.RequireMine();
                     using var volume = DiskDevice.OpenVolume(path, DiskDevice.Access.Query);
@@ -368,7 +570,8 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
                 });
                 return path;
             });
-        vhd.WaitFor(d => d.LayoutId == "GPT:" + id.ToString("B").ToUpperInvariant() && d.VolumesComplete && d.Volumes.Any(v => v.FileSystem == "NTFS"));
+        vhd.WaitFor(d => d.LayoutId == "GPT:" + id.ToString("B").ToUpperInvariant() && d.VolumesComplete && d.Volumes.Any(v => v.FileSystem == fileSystem));
+        return formatted;
     }
 
     /// <summary>The only volume that is exactly this extent; null while there is none, or while Windows cannot say.</summary>
@@ -403,10 +606,16 @@ public sealed class VhdFormatTests(ITestOutputHelper output)
             return _real.LockVolumes(d);
         }
 
-        public void WriteSingleMbrPartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+        public byte[] ReadFirstSector(DiskInfo d)
         {
             Guard(d.Number);
-            _real.WriteSingleMbrPartition(d, p, progress);
+            return _real.ReadFirstSector(d);
+        }
+
+        public void WriteSinglePartition(DiskInfo d, FormatPlan p, IProgress<double>? progress)
+        {
+            Guard(d.Number);
+            _real.WriteSinglePartition(d, p, progress);
         }
 
         public string FormatVolume(DiskInfo d, FormatPlan p, IProgress<double>? progress, CancellationToken ct)

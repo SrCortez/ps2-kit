@@ -20,9 +20,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<Action, Task> _offScreen;
 
     /// <param name="offScreen">Runs the reading of the library folder off the screen thread; <see cref="Task.Run(Action)"/> when null (tests run it in place).</param>
+    /// <param name="network">The card of the network library; null while that function is hidden (see <see cref="PendingFeatures.NetworkLibrary"/>).</param>
+    /// <param name="canSwitchLanguage">Shows the button that switches the language; off while English is hidden (see <see cref="PendingFeatures.English"/>).</param>
     public SettingsViewModel(IClientBackend backend, IDialogService dialogs, IShellService? shell = null, ITaskbarProgress? taskbar = null,
-        Func<Action, Task>? offScreen = null)
+        Func<Action, Task>? offScreen = null, NetworkChoice? network = null, Func<string, string, bool>? nests = null, bool canSwitchLanguage = false,
+        bool superNintendo = false)
     {
+        DownloadedCredits = Credits.Downloaded(superNintendo).Select(CreditRow.From).ToList();
+        CanSwitchLanguage = canSwitchLanguage;
         _backend = backend;
         _dialogs = dialogs;
         _shell = shell ?? new ShellService();
@@ -33,7 +38,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         Ps1Folder = settings.Ps1Folder;
         _checkAppUpdates = settings.CheckAppUpdates;
         _newestApps = settings.NewestApps;
+        _librarySubfolders = !settings.LibraryTopFolderOnly;
         _checkProgramUpdates = settings.CheckProgramUpdates;
+        LoadNetwork(network, nests);
     }
 
     private bool _newestApps;
@@ -51,6 +58,26 @@ public sealed partial class SettingsViewModel : ObservableObject
             _newestApps = value;
             _backend.SaveSettings(_backend.LoadSettings() with { NewestApps = value });
             OnPropertyChanged();
+        }
+    }
+
+    private bool _librarySubfolders;
+
+    /// <summary>
+    /// "Olhar também as subpastas" of the games folder (ticked by default): unticked, only the ISOs right in the folder are listed,
+    /// organized and converted. Changing it saves at once and the list of games is read again. Waits while the folder is organized.
+    /// </summary>
+    public bool LibrarySubfolders
+    {
+        get => _librarySubfolders;
+        set
+        {
+            if (_librarySubfolders == value || IsOrganizing || IsCheckingCopies) { OnPropertyChanged(); return; }
+            _librarySubfolders = value;
+            _backend.SaveSettings(_backend.LoadSettings() with { LibraryTopFolderOnly = !value });
+            OnPropertyChanged();
+            RefreshZso();
+            LibraryChanged?.Invoke();
         }
     }
 
@@ -89,7 +116,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The library folder, or null when none was chosen yet.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OrganizeLibraryCommand), nameof(UndoLibraryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OrganizeLibraryCommand), nameof(UndoLibraryCommand), nameof(CheckCopiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConvertZsoCommand), nameof(UndoZsoCommand), nameof(DeleteZsoLeftoversCommand))]
     public partial string? LibraryFolder { get; private set; }
 
@@ -101,7 +128,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>True while the library names are being read, renamed or put back (the screens that use the library wait).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OrganizeLibraryCommand), nameof(UndoLibraryCommand), nameof(ChooseLibraryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OrganizeLibraryCommand), nameof(UndoLibraryCommand), nameof(ChooseLibraryCommand), nameof(CheckCopiesCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConvertZsoCommand), nameof(UndoZsoCommand), nameof(DeleteZsoLeftoversCommand))]
     public partial bool IsOrganizing { get; private set; }
 
@@ -123,7 +150,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public Func<bool>? ClientBusy { get; set; }
 
     /// <summary>The PS1 folder, or null when none was chosen (it is optional).</summary>
-    [ObservableProperty] public partial string? Ps1Folder { get; private set; }
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CheckCopiesCommand))]
+    public partial string? Ps1Folder { get; private set; }
 
     /// <summary>Raised after the PS1 folder was chosen or cleared and saved.</summary>
     public event Action? Ps1Changed;
@@ -133,17 +162,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var folder = _dialogs.PickFolder(Strings.Settings_ChooseLibraryTitle);
         if (string.IsNullOrWhiteSpace(folder)) return;
+        if (NestsWithNetwork(folder))
+        {
+            OrganizeMessage = NestedText;
+            return;
+        }
         _backend.SaveSettings(_backend.LoadSettings() with { LibraryFolder = folder });
         LibraryFolder = folder;
         LibraryChanged?.Invoke();
     }
 
-    private bool CanChooseLibrary() => !IsOrganizing;
+    private bool CanChooseLibrary() => !IsOrganizing && !IsCheckingCopies;
 
     private void RefreshUndoCount() =>
         UndoCount = string.IsNullOrWhiteSpace(LibraryFolder) ? 0 : _backend.LibraryUndoCount(LibraryFolder);
 
-    private bool CanOrganize() => !IsOrganizing && !string.IsNullOrWhiteSpace(LibraryFolder);
+    private bool CanOrganize() => !IsOrganizing && !IsCheckingCopies && !string.IsNullOrWhiteSpace(LibraryFolder);
 
     private bool CanUndo() => CanOrganize() && UndoCount > 0;
 
@@ -187,9 +221,10 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     0 => Strings.Organize_RenamedNone,
                     1 => Strings.Organize_RenamedOne,
-                    var n => string.Format(Format.PtBr, Strings.Organize_RenamedMany, n),
+                    var n => string.Format(Format.Culture, Strings.Organize_RenamedMany, n),
                 },
             };
+            if (report.Moved.Count > 0 && HasNetworkFolder) lines.Add(Strings.Net_OrganizeNote);
             if (report.Failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Names_SomeFailed, lines[0], report.Failures));
             else _dialogs.ShowReport(Strings.Organize_Title, lines);
             changed = report.Moved.Count > 0;
@@ -224,7 +259,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         var ask = UndoCount == 1
             ? Strings.Organize_UndoAskOne
-            : string.Format(Format.PtBr, Strings.Organize_UndoAskMany, UndoCount);
+            : string.Format(Format.Culture, Strings.Organize_UndoAskMany, UndoCount);
         if (ClientBusy?.Invoke() == true)
         {
             OrganizeMessage = Strings.Organize_ClientBusy;
@@ -243,7 +278,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     0 => Strings.Organize_UndoneNone,
                     1 => Strings.Organize_UndoneOne,
-                    var n => string.Format(Format.PtBr, Strings.Organize_UndoneMany, n),
+                    var n => string.Format(Format.Culture, Strings.Organize_UndoneMany, n),
                 },
             };
             if (report.Failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Names_SomeFailed, lines[0], report.Failures));
@@ -276,7 +311,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         0 => Strings.Zso_CountNone,
         1 => Strings.Zso_CountOne,
-        var n => string.Format(Format.PtBr, Strings.Zso_CountMany, n),
+        var n => string.Format(Format.Culture, Strings.Zso_CountMany, n),
     };
 
     /// <summary>How many ISOs "Desfazer a última conversão" would send to the Recycle Bin.</summary>
@@ -426,15 +461,16 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     0 => Strings.Zso_ConvertedNone,
                     1 => Strings.Zso_ConvertedOne,
-                    var n => string.Format(Format.PtBr, Strings.Zso_ConvertedMany, n),
+                    var n => string.Format(Format.Culture, Strings.Zso_ConvertedMany, n),
                 },
             };
             if (report.Cancelled) lines.Add(Strings.Zso_Cancelled);
+            if (report.Converted.Count > 0 && HasNetworkFolder) lines.Add(Strings.Net_ZsoNote);
             if (report.Failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Zso_SomeFailed, string.Join(" ", lines), report.Failures));
             else _dialogs.ShowReport(Strings.Zso_Title, lines);
             changed = report.Converted.Count > 0;
 
-            if (changed && _dialogs.Confirm(Strings.Zso_AskRecycle))
+            if (changed && _dialogs.Confirm(HasNetworkFolder ? $"{Strings.Zso_AskRecycle}\n\n{Strings.Net_ZsoRecycleNote}" : Strings.Zso_AskRecycle))
             {
                 var failures = _backend.RecycleLibraryZsos(folder, report.Converted);
                 if (failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Zso_RecycleFailed, Strings.Zso_RecycleKept, failures));
@@ -481,7 +517,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!ReferenceEquals(op, _zsoOperation)) return;   // a late report of a finished round
         var (done, total) = ZsoBar(p);
         op.Report(done, total);
-        ZsoProgressTitle = string.Format(Format.PtBr, Strings.Zso_ProgressTitle, p.Index, p.Total, p.Name);
+        ZsoProgressTitle = string.Format(Format.Culture, Strings.Zso_ProgressTitle, p.Index, p.Total, p.Name);
         ZsoProgressDetail = p.Copy.Stage;
         ZsoProgressRemaining = op.RemainingText;
         ZsoProgressValue = total > 0 ? Math.Clamp(100.0 * done / total, 0, 100) : 0;
@@ -534,7 +570,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         var ask = ZsoUndoCount == 1
             ? Strings.Zso_UndoAskOne
-            : string.Format(Format.PtBr, Strings.Zso_UndoAskMany, ZsoUndoCount);
+            : string.Format(Format.Culture, Strings.Zso_UndoAskMany, ZsoUndoCount);
         if (!_dialogs.Confirm(ask)) return;
 
         IsOrganizing = true;
@@ -546,7 +582,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 0 => Strings.Zso_UndoneNone,
                 1 => Strings.Zso_UndoneOne,
-                var n => string.Format(Format.PtBr, Strings.Zso_UndoneMany, n),
+                var n => string.Format(Format.Culture, Strings.Zso_UndoneMany, n),
             };
             if (report.Failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Zso_UndoSomeFailed, line, report.Failures));
             else _dialogs.ShowReport(Strings.Zso_UndoTitle, [line]);
@@ -590,7 +626,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var folder = _dialogs.PickFolder(Strings.Settings_ChoosePs1Title);
         if (string.IsNullOrWhiteSpace(folder)) return;
-        SavePs1(folder);
+        Ps1Message = NestsWithNetwork(folder) ? NestedText : null;
+        if (Ps1Message is null) SavePs1(folder);
     }
 
     [RelayCommand]
@@ -611,10 +648,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string ProgramName => Strings.App_Title;
 
     /// <summary>"Versão 0.9.0".</summary>
-    public string VersionText => string.Format(Format.PtBr, Strings.About_Version, AppInfo.Version);
+    public string VersionText => string.Format(Format.Culture, Strings.About_Version, AppInfo.Version);
 
     /// <summary>The sources the program downloads when needed, for the "Sobre" section.</summary>
-    public IReadOnlyList<CreditRow> DownloadedCredits { get; } = Credits.Downloaded().Select(CreditRow.From).ToList();
+    public IReadOnlyList<CreditRow> DownloadedCredits { get; }
 
     /// <summary>The libraries that travel inside the program, for the "Sobre" section.</summary>
     public IReadOnlyList<CreditRow> BundledCredits { get; } = Credits.Bundled().Select(CreditRow.From).ToList();
@@ -629,13 +666,47 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenLogFolder() => _shell.OpenFolder(AppPaths.LogDir);
 
     /// <summary>"Código-fonte e avisos de erro: github.com/…", written out so it can be read and typed elsewhere too.</summary>
-    public string ProjectPageText { get; } = string.Format(Format.PtBr, Strings.About_ProjectPage, ProductInfo.Shown(ProductInfo.SourceUrl));
+    public string ProjectPageText { get; } = string.Format(Format.Culture, Strings.About_ProjectPage, ProductInfo.Shown(ProductInfo.SourceUrl));
 
     [RelayCommand]
     private void OpenProjectPage() => _shell.OpenPage(ProductInfo.SourceUrl);
 
     [RelayCommand]
     private void OpenIssuesPage() => _shell.OpenPage(ProductInfo.IssuesUrl);
+
+    /// <summary>The button "Switch to English" (or "Mudar para português") in the About section.</summary>
+    public bool CanSwitchLanguage { get; }
+
+    /// <summary>What the switch answered: close and open again, or why it could not be saved.</summary>
+    [ObservableProperty]
+    public partial string? LanguageNote { get; private set; }
+
+    /// <summary>True after a switch was saved: the next click goes back to the language of now.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SwitchLanguageText))]
+    private partial bool Switched { get; set; }
+
+    /// <summary>The button: switch to the other language, or, after that, stay in this one.</summary>
+    public string SwitchLanguageText => Switched ? Strings.About_SwitchBack : Strings.About_SwitchLanguage;
+
+    /// <summary>
+    /// Saves the other language, or, on the next click, the language of now again; it takes effect the next time the
+    /// program opens, so nothing on screen changes now.
+    /// </summary>
+    [RelayCommand]
+    private void SwitchLanguage()
+    {
+        try
+        {
+            _backend.SaveSettings(_backend.LoadSettings() with { Language = Switched ? Language.Current : Language.Other });
+            LanguageNote = Switched ? Strings.About_SwitchUndone : Strings.About_SwitchDone;
+            Switched = !Switched;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LanguageNote = Strings.About_SwitchFailed;
+        }
+    }
 }
 
 /// <summary>One credit line as the screen shows it: what it is, then "who · where · license".</summary>

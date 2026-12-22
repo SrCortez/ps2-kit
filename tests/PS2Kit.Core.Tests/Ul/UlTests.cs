@@ -429,4 +429,59 @@ public sealed class UlTests : IDisposable
         var ex = Assert.Throws<InvalidOperationException>(() => UlCfgFile.Rename(drive, Ffx, "X"));
         Assert.Contains("Atualizar", ex.Message);
     }
+    [Fact]
+    public void ReadRecords_keeps_bytes_positions_and_counts_the_tail()
+    {
+        var drive = NewDrive();
+        var good = new UlEntry("Final Fantasy X", Ffx, 3, DiscMedia.DVD).ToBytes();
+        var accented = new UlEntry("Pokemon", new GameCode("SLES_500.01"), 1, DiscMedia.CD).ToBytes();
+        accented[3] = 0xE9;            // another program wrote a Latin-1 name
+        accented[60] = 0x77;           // and something in the reserved bytes
+        var broken = new byte[64];
+        Encoding.ASCII.GetBytes("Quebrado", 0, 8, broken, 0);
+        Encoding.ASCII.GetBytes("ul.LIXO", 0, 7, broken, 32);
+        File.WriteAllBytes(Path.Combine(drive, "ul.cfg"), [.. good, .. accented, .. broken, 1, 2, 3]);
+
+        var r = UlCfgFile.ReadRecords(drive, out var tail);
+
+        Assert.Equal(3, tail);
+        Assert.Equal([0, 1, 2], r.Select(x => x.Index));
+        Assert.Equal(good, r[0].Bytes);
+        Assert.Equal(accented, r[1].Bytes);
+        Assert.Equal("Pok" + (char)0xE9 + "mon", r[1].Name);
+        Assert.Equal("SLES_500.01", r[1].Code!.Value.Value);
+        Assert.Equal(1, r[1].Parts);
+        Assert.Equal(0x12, r[1].Media);
+        Assert.Null(r[2].Code);
+        Assert.Equal("LIXO", r[2].CodeText);
+        Assert.Empty(UlCfgFile.ReadRecords(Path.Combine(drive, "nada"), out var none));
+        Assert.Equal(0, none);
+    }
+
+    [Fact]
+    public void RemoveRecord_takes_only_that_name_and_keeps_the_parts()
+    {
+        var drive = NewDrive();
+        var a = new UlEntry("Alpha", Ffx, 1, DiscMedia.DVD);
+        var b = new UlEntry("Beta", Ffx, 1, DiscMedia.DVD);
+        var other = new UlEntry("Outro", new GameCode("SLES_500.01"), 1, DiscMedia.CD);
+        File.WriteAllBytes(Path.Combine(drive, "ul.cfg"), [.. a.ToBytes(), .. other.ToBytes(), .. b.ToBytes()]);
+        File.WriteAllBytes(Path.Combine(drive, a.PartFileName(0)), [1]);
+
+        UlCfgFile.RemoveRecord(drive, a);
+
+        Assert.Equal([.. other.ToBytes(), .. b.ToBytes()], File.ReadAllBytes(Path.Combine(drive, "ul.cfg")));
+        Assert.True(File.Exists(Path.Combine(drive, a.PartFileName(0))));
+        Assert.False(File.Exists(Path.Combine(drive, "ul.cfg.tmp")));
+    }
+
+    [Fact]
+    public void WriteAll_replaces_the_file_and_reads_it_back()
+    {
+        var drive = NewDrive();
+        File.WriteAllBytes(Path.Combine(drive, "ul.cfg"), [9, 9]);
+        UlCfgFile.WriteAll(drive, [1, 2, 3]);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(drive, "ul.cfg")));
+        Assert.False(File.Exists(Path.Combine(drive, "ul.cfg.tmp")));
+    }
 }

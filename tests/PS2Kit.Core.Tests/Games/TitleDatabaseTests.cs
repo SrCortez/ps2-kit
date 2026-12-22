@@ -120,4 +120,14 @@ public sealed class TitleDatabaseTests : IDisposable
         Assert.Equal(1, updated.GetCalls);
         Assert.Equal("New Title", db.Find(new GameCode("SLUS_203.12")));
     }
+
+    [Fact]
+    public async Task Cache_dated_in_the_future_is_downloaded_again()
+    {
+        await TitleDatabase.LoadAsync(new FakeHttpSource(Csv), _dir, default);
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "titles", "PS2_LIST.csv"), DateTime.UtcNow.AddDays(400));
+        var again = new FakeHttpSource(Csv);
+        await TitleDatabase.LoadAsync(again, _dir, default);
+        Assert.Equal(1, again.GetCalls);
+    }
 }

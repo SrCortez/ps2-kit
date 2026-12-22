@@ -26,6 +26,18 @@ public sealed record JobReport(
     /// PS2 memory card (with wLaunchELF), so the PS1 launcher can read exFAT.
     /// </summary>
     public bool Ps1NeedsMemoryCardCopy { get; init; }
+
+    /// <summary>
+    /// Games of this run that got the art of the same game under another code (a translation that changed the code; see
+    /// <see cref="PS2Kit.Core.Art.ArtByTitle"/>), with where it came from in pt-BR.
+    /// </summary>
+    public IReadOnlyList<(string Title, string From)> ArtBorrowed { get; init; } = [];
+
+    /// <summary>
+    /// Games of this run that got art made for the mod in our list (see <see cref="PS2Kit.Core.Art.ArtByTitle"/>), with where it came
+    /// from in pt-BR.
+    /// </summary>
+    public IReadOnlyList<(string Title, string From)> ArtMadeFor { get; init; } = [];
 }
 
 /// <summary>How a run of the job ended. Every message is pt-BR and says what to do next.</summary>

@@ -24,9 +24,9 @@ public static class Ps1Title
     /// <summary>Null when the name is fine; otherwise what to tell the user.</summary>
     public static string? Check(string title)
     {
-        if (string.IsNullOrWhiteSpace(title)) return "Digite um nome.";
+        if (string.IsNullOrWhiteSpace(title)) return Texts.Ps1Title_Check;
         return Encoding.UTF8.GetByteCount(Clean(title)) > MaxBytes
-            ? "O nome passa do limite do OPL. Use um nome mais curto."
+            ? Texts.Ps1Title_Check2
             : null;
     }
 
@@ -35,7 +35,7 @@ public static class Ps1Title
     {
         if (Check(title) is { } problem) throw new ArgumentException(problem);
         var file = Path.Combine(appsFolder, "title.cfg");
-        if (!File.Exists(file)) throw new FileNotFoundException("Não achei o arquivo title.cfg do jogo.", file);
+        if (!File.Exists(file)) throw new FileNotFoundException(Texts.Ps1Title_Write, file);
 
         var text = File.ReadAllText(file);
         var eol = text.Contains("\r\n") ? "\r\n" : "\n";

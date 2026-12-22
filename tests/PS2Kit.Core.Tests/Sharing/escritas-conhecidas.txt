@@ -1,0 +1,229 @@
+# Escritas conhecidas do código (arquivo, chamada, quantas vezes). Ver WriteCallsTests e docs/biblioteca-de-rede.md.
+src/PS2Kit.App/Errors/ErrorLog.cs	Directory.CreateDirectory	1
+src/PS2Kit.App/Errors/ErrorLog.cs	File.AppendAllText	1
+src/PS2Kit.App/Errors/ErrorLog.cs	File.Move	1
+src/PS2Kit.App/Services/ArtService.cs	Directory.CreateDirectory	1
+src/PS2Kit.App/Services/ArtService.cs	File.Delete	1
+src/PS2Kit.App/Services/ArtService.cs	File.Move	1
+src/PS2Kit.App/Services/IShellService.cs	Directory.CreateDirectory	1
+src/PS2Kit.App/Services/RecycleBin.cs	SHFileOperation	2
+src/PS2Kit.App/Services/SnesBackend.cs	Directory.CreateDirectory	1
+src/PS2Kit.App/Services/WpfArtConverter.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Apps/AppArchive.cs	Directory.CreateDirectory	3
+src/PS2Kit.Core/Apps/AppArchive.cs	Directory.Delete	1
+src/PS2Kit.Core/Apps/AppArchive.cs	File.Create	1
+src/PS2Kit.Core/Apps/AppArchive.cs	File.Delete	1
+src/PS2Kit.Core/Apps/AppArchive.cs	File.Move	1
+src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.Delete	2
+src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.Move	2
+src/PS2Kit.Core/Apps/AppDownloader.cs	File.Delete	3
+src/PS2Kit.Core/Apps/AppDownloader.cs	File.WriteAllBytes	2
+src/PS2Kit.Core/Apps/AppDownloader.cs	File.WriteAllText	1
+src/PS2Kit.Core/Apps/AppInstaller.cs	Directory.CreateDirectory	3
+src/PS2Kit.Core/Apps/AppInstaller.cs	Directory.Delete	2
+src/PS2Kit.Core/Apps/AppInstaller.cs	File.Create	1
+src/PS2Kit.Core/Apps/AppInstaller.cs	File.Delete	1
+src/PS2Kit.Core/Apps/AppInstaller.cs	File.Move	3
+src/PS2Kit.Core/Apps/AppInstaller.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Apps/AppInstaller.cs	File.WriteAllBytesAsync	1
+src/PS2Kit.Core/Apps/OplKit.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Apps/OplKit.cs	Directory.Delete	1
+src/PS2Kit.Core/Apps/OplKit.cs	Directory.Move	3
+src/PS2Kit.Core/Apps/OplKit.cs	File.Create	1
+src/PS2Kit.Core/Apps/OplKit.cs	File.Move	2
+src/PS2Kit.Core/Apps/OplKit.cs	File.WriteAllBytesAsync	1
+src/PS2Kit.Core/Apps/ReleaseClient.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Apps/ReleaseClient.cs	File.Move	1
+src/PS2Kit.Core/Apps/ReleaseClient.cs	File.WriteAllText	1
+src/PS2Kit.Core/Art/ArtCatalog.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Art/ArtCatalog.cs	File.Move	1
+src/PS2Kit.Core/Art/ArtCatalog.cs	File.WriteAllText	1
+src/PS2Kit.Core/Art/ArtInstaller.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Art/ArtInstaller.cs	File.Copy	1
+src/PS2Kit.Core/Art/ArtInstaller.cs	File.Delete	4
+src/PS2Kit.Core/Art/ArtInstaller.cs	File.Move	1
+src/PS2Kit.Core/Art/ArtInstaller.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Art/ArtRepair.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Art/ArtRepair.cs	File.Copy	1
+src/PS2Kit.Core/Art/ArtRepair.cs	File.Delete	3
+src/PS2Kit.Core/Art/ArtRepair.cs	File.Move	1
+src/PS2Kit.Core/Art/ImageHeader.cs	new FileStream	1
+src/PS2Kit.Core/Art/ModArtList.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Art/ModArtList.cs	File.Move	1
+src/PS2Kit.Core/Art/ModArtList.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Cache/AppPaths.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Cache/AppPaths.cs	new FileStream	1
+src/PS2Kit.Core/Capacity/FolderTestStore.cs	.Delete()	2
+src/PS2Kit.Core/Capacity/FolderTestStore.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Capacity/FolderTestStore.cs	new FileStream	1
+src/PS2Kit.Core/Capacity/UncachedReadStream.cs	File.OpenHandle	1
+src/PS2Kit.Core/Client/BackupRegistry.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Client/BackupRegistry.cs	Directory.Delete	1
+src/PS2Kit.Core/Client/BackupRegistry.cs	File.Move	2
+src/PS2Kit.Core/Client/BackupRegistry.cs	new FileStream	1
+src/PS2Kit.Core/Client/BackupWriter.cs	Directory.CreateDirectory	6
+src/PS2Kit.Core/Client/BackupWriter.cs	File.Delete	2
+src/PS2Kit.Core/Client/BackupWriter.cs	File.Move	2
+src/PS2Kit.Core/Client/BackupWriter.cs	new FileStream	2
+src/PS2Kit.Core/Client/ClientJobRunner.cs	.Delete()	2
+src/PS2Kit.Core/Client/ClientJobRunner.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Client/ClientJobRunner.cs	Directory.Delete	2
+src/PS2Kit.Core/Client/ClientJobRunner.cs	File.Delete	3
+src/PS2Kit.Core/Client/ClientJobRunner.cs	new FileStream	1
+src/PS2Kit.Core/Client/GameListCsv.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Client/GameListCsv.cs	File.Delete	1
+src/PS2Kit.Core/Client/GameListCsv.cs	File.Move	1
+src/PS2Kit.Core/Client/GameListCsv.cs	File.WriteAllText	1
+src/PS2Kit.Core/Client/JobState.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Client/JobState.cs	File.Delete	1
+src/PS2Kit.Core/Client/JobState.cs	File.Move	2
+src/PS2Kit.Core/Client/JobState.cs	new FileStream	1
+src/PS2Kit.Core/Copy/FragmentationChecker.cs	File.OpenHandle	1
+src/PS2Kit.Core/Copy/GameCopier.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Copy/GameCopier.cs	File.Delete	1
+src/PS2Kit.Core/Copy/GameCopier.cs	File.Move	1
+src/PS2Kit.Core/Copy/GameCopier.cs	new FileStream	3
+src/PS2Kit.Core/Copy/StickConverter.cs	File.Delete	2
+src/PS2Kit.Core/Copy/StickConverter.cs	File.Move	1
+src/PS2Kit.Core/Copy/StickConverter.cs	new FileStream	1
+src/PS2Kit.Core/Formatting/DiskDevice.cs	WriteFile	2
+src/PS2Kit.Core/Formatting/DiskFormatter.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Formatting/DiskFormatter.cs	File.Delete	2
+src/PS2Kit.Core/Formatting/DiskFormatter.cs	new FileStream	1
+src/PS2Kit.Core/Formatting/DiskLog.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Formatting/DiskLog.cs	File.AppendAllText	1
+src/PS2Kit.Core/GameConfig/GameConfigStore.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/GameConfig/VmcImage.cs	new FileStream	1
+src/PS2Kit.Core/GameConfig/VmcStore.cs	new FileStream	1
+src/PS2Kit.Core/GameConfig/WideCheatClient.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/GameConfig/WideCheatClient.cs	File.Delete	1
+src/PS2Kit.Core/GameConfig/WideCheatClient.cs	File.Move	1
+src/PS2Kit.Core/GameConfig/WideCheatClient.cs	File.SetLastWriteTimeUtc	1
+src/PS2Kit.Core/GameConfig/WideCheatClient.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Games/BinCueSource.cs	new FileStream	2
+src/PS2Kit.Core/Games/GameHasher.cs	new FileStream	2
+src/PS2Kit.Core/Games/GameSource.cs	new FileStream	2
+src/PS2Kit.Core/Games/OpticalDrives.cs	File.OpenHandle	1
+src/PS2Kit.Core/Games/OpticalDrives.cs	new FileStream	1
+src/PS2Kit.Core/Games/TitleDatabase.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Games/TitleDatabase.cs	File.Move	1
+src/PS2Kit.Core/Games/TitleDatabase.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Iso/Iso9660Reader.cs	new FileStream	1
+src/PS2Kit.Core/Library/LibraryCopyCheck.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Library/LibraryCopyCheck.cs	File.Move	1
+src/PS2Kit.Core/Library/LibraryCopyCheck.cs	File.WriteAllText	1
+src/PS2Kit.Core/Library/LibraryIndex.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Library/LibraryIndex.cs	File.Move	2
+src/PS2Kit.Core/Library/LibraryIndex.cs	File.WriteAllText	2
+src/PS2Kit.Core/Library/LibraryRenamer.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Library/LibraryRenamer.cs	File.Delete	1
+src/PS2Kit.Core/Library/LibraryRenamer.cs	File.Move	6
+src/PS2Kit.Core/Library/LibraryRenamer.cs	File.WriteAllText	2
+src/PS2Kit.Core/Library/LibraryZsoConverter.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Library/LibraryZsoConverter.cs	File.Delete	2
+src/PS2Kit.Core/Library/LibraryZsoConverter.cs	File.Move	2
+src/PS2Kit.Core/Library/LibraryZsoConverter.cs	File.WriteAllText	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.Pcsx2.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.Pcsx2.cs	File.Move	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.Pcsx2.cs	new FileStream	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.Write.cs	File.Move	15
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.Write.cs	new FileStream	2
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.cs	File.Delete	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.cs	File.Move	1
+src/PS2Kit.Core/MemoryCards/MemoryCardStore.cs	new FileStream	2
+src/PS2Kit.Core/Ps1/Ps1Assets.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ps1/Ps1Assets.cs	File.Delete	2
+src/PS2Kit.Core/Ps1/Ps1Assets.cs	File.Move	1
+src/PS2Kit.Core/Ps1/Ps1Assets.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Ps1/Ps1CheatsStore.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ps1/Ps1CheatsStore.cs	File.Delete	3
+src/PS2Kit.Core/Ps1/Ps1CheatsStore.cs	File.Move	1
+src/PS2Kit.Core/Ps1/Ps1CheatsStore.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Ps1/Ps1Code.cs	new FileStream	1
+src/PS2Kit.Core/Ps1/Ps1FixStore.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ps1/Ps1FixStore.cs	Directory.Delete	1
+src/PS2Kit.Core/Ps1/Ps1FixStore.cs	File.Delete	6
+src/PS2Kit.Core/Ps1/Ps1FixStore.cs	File.Move	2
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	.Create()	1
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	Directory.CreateDirectory	5
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	File.Delete	5
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	File.Move	4
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	File.WriteAllBytesAsync	1
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	File.WriteAllTextAsync	1
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	new FileStream	2
+src/PS2Kit.Core/Ps1/Ps1Installer.cs	new(..., FileMode	1
+src/PS2Kit.Core/Ps1/Ps1Library.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ps1/Ps1Library.cs	File.Move	1
+src/PS2Kit.Core/Ps1/Ps1Library.cs	File.WriteAllText	1
+src/PS2Kit.Core/Ps1/Ps1Library.cs	new FileStream	1
+src/PS2Kit.Core/Ps1/Ps1Title.cs	File.Delete	1
+src/PS2Kit.Core/Ps1/Ps1Title.cs	File.Move	1
+src/PS2Kit.Core/Ps1/Ps1Title.cs	File.WriteAllText	1
+src/PS2Kit.Core/Redump/RedumpList.cs	new FileStream	1
+src/PS2Kit.Core/Redump/RedumpStore.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Redump/RedumpStore.cs	File.Delete	2
+src/PS2Kit.Core/Redump/RedumpStore.cs	File.Move	2
+src/PS2Kit.Core/Redump/RedumpStore.cs	File.WriteAllBytesAsync	1
+src/PS2Kit.Core/Redump/RedumpStore.cs	new FileStream	1
+src/PS2Kit.Core/Settings/SettingsStore.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Settings/SettingsStore.cs	File.Move	1
+src/PS2Kit.Core/Settings/SettingsStore.cs	File.WriteAllText	1
+src/PS2Kit.Core/Sharing/GameLink.cs	CreateHardLinkW	2
+src/PS2Kit.Core/Sharing/GameLink.cs	SetFileInformationByHandle	2
+src/PS2Kit.Core/Sharing/TargetFiles.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Sharing/TargetFiles.cs	Directory.Delete	1
+src/PS2Kit.Core/Sharing/TargetFiles.cs	Directory.Move	2
+src/PS2Kit.Core/Sharing/TargetFiles.cs	File.Delete	3
+src/PS2Kit.Core/Sharing/TargetFiles.cs	File.Move	4
+src/PS2Kit.Core/Snes/Snes9xConfig.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Snes/Snes9xConfig.cs	File.Delete	1
+src/PS2Kit.Core/Snes/Snes9xConfig.cs	File.Move	1
+src/PS2Kit.Core/Snes/Snes9xConfig.cs	new FileStream	1
+src/PS2Kit.Core/Snes/SnesInstaller.cs	Directory.CreateDirectory	3
+src/PS2Kit.Core/Snes/SnesInstaller.cs	Directory.Delete	2
+src/PS2Kit.Core/Snes/SnesInstaller.cs	File.Delete	9
+src/PS2Kit.Core/Snes/SnesInstaller.cs	File.Move	1
+src/PS2Kit.Core/Snes/SnesInstaller.cs	new FileStream	1
+src/PS2Kit.Core/Snes/SnesRomCache.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Snes/SnesRomCache.cs	File.Move	1
+src/PS2Kit.Core/Snes/SnesRomCache.cs	File.WriteAllText	1
+src/PS2Kit.Core/Snes/SnesSaves.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Snes/SnesSaves.cs	File.Delete	2
+src/PS2Kit.Core/Snes/SnesSaves.cs	File.Move	2
+src/PS2Kit.Core/Snes/SnesSaves.cs	new FileStream	2
+src/PS2Kit.Core/Snes/Translations.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Snes/Translations.cs	File.Delete	2
+src/PS2Kit.Core/Snes/Translations.cs	File.Move	1
+src/PS2Kit.Core/Snes/Translations.cs	File.WriteAllBytes	1
+src/PS2Kit.Core/Themes/StickThemes.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Themes/StickThemes.cs	Directory.Delete	1
+src/PS2Kit.Core/Themes/StickThemes.cs	Directory.Move	4
+src/PS2Kit.Core/Themes/ThemePackage.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Themes/ThemePackage.cs	new FileStream	3
+src/PS2Kit.Core/Ul/UlCfgFile.cs	File.Delete	2
+src/PS2Kit.Core/Ul/UlCfgFile.cs	File.Move	2
+src/PS2Kit.Core/Ul/UlCfgFile.cs	new FileStream	1
+src/PS2Kit.Core/Ul/UlPartsCopier.cs	File.Delete	1
+src/PS2Kit.Core/Ul/UlPartsCopier.cs	File.Move	1
+src/PS2Kit.Core/Ul/UlPartsStream.cs	new FileStream	1
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	Directory.Delete	1
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	File.Delete	2
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	File.Move	2
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	File.WriteAll	2
+src/PS2Kit.Core/Ul/UlRepair.Apply.cs	new FileStream	1
+src/PS2Kit.Core/Ul/UlRepairUndo.cs	File.Delete	2
+src/PS2Kit.Core/Ul/UlRepairUndo.cs	File.Move	2
+src/PS2Kit.Core/Ul/UlRepairUndo.cs	File.WriteAll	1
+src/PS2Kit.Core/Ul/UlRepairUndo.cs	new FileStream	2
+src/PS2Kit.Core/Ul/UlSplitter.cs	File.Delete	2
+src/PS2Kit.Core/Ul/UlSplitter.cs	File.Move	2
+src/PS2Kit.Core/Ul/UlSplitter.cs	new FileStream	3
+src/PS2Kit.Core/Ul/UlToIso.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Ul/UlToIso.cs	Directory.Delete	1
+src/PS2Kit.Core/Ul/UlToIso.cs	File.Delete	1
+src/PS2Kit.Core/Ul/UlToIso.cs	File.Move	1
+src/PS2Kit.Core/Updates/ProgramUpdates.cs	Directory.CreateDirectory	1
+src/PS2Kit.Core/Updates/ProgramUpdates.cs	File.Move	1
+src/PS2Kit.Core/Updates/ProgramUpdates.cs	File.WriteAllText	1

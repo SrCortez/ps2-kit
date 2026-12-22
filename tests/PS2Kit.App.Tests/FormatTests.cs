@@ -17,3 +17,12 @@ public sealed class FormatTests
     public void Size_switches_to_megabytes_below_one_gigabyte(long bytes, string expected) =>
         Assert.Equal(expected, Format.Size(bytes));
 }
+
+public sealed class PluralTests
+{
+    [Theory]
+    [InlineData(1, "Encontrei 1 coisa para arrumar:")]
+    [InlineData(2, "Encontrei 2 coisas para arrumar:")]
+    public void One_thing_to_fix_is_singular(int count, string expected) =>
+        Assert.Equal(expected, PS2Kit.App.ViewModels.ClientViewModel.FixFound(count));
+}

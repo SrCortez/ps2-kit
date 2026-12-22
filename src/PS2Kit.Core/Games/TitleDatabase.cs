@@ -1,11 +1,12 @@
 using System.Text;
+using PS2Kit.Core.Art;
 using PS2Kit.Core.Cache;
 using PS2Kit.Core.Net;
 
 namespace PS2Kit.Core.Games;
 
 /// <summary>Game titles by disc code, from the community PS2_LIST.csv (downloaded, never embedded).</summary>
-public sealed class TitleDatabase : ITitleLookup
+public sealed class TitleDatabase : ITitleSearch
 {
     public const string DefaultUrl =
         "https://raw.githubusercontent.com/Luden02/psx-ps2-opl-art-database/main/PS2_LIST.csv";
@@ -27,7 +28,41 @@ public sealed class TitleDatabase : ITitleLookup
 
     public int Count => _titles.Count;
 
+    private Func<CancellationToken, Task<ModArtList>>? _loadMods;
+    private ModArtList? _mods;
+
+    /// <summary>The same titles, with the list of mods, loaded the first time it is asked for and kept (a failed download too: one try per run).</summary>
+    public TitleDatabase WithMods(Func<CancellationToken, Task<ModArtList>> load) => new(_titles) { _loadMods = load };
+
+    /// <inheritdoc/>
+    public async Task<ModArtList> ModsAsync(CancellationToken ct) =>
+        _mods ??= _loadMods is null ? ModArtList.Empty : await _loadMods(ct).ConfigureAwait(false);
+
     public string? Find(GameCode code) => _titles.TryGetValue(code, out var t) ? t : null;
+
+    private Dictionary<string, List<GameCode>>? _byTitle;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<GameCode> CodesWithTitle(string title)
+    {
+        var key = TitleKey.Normalize(title);
+        if (key.Length == 0) return [];
+        var index = _byTitle ??= BuildTitleIndex(_titles);
+        return index.TryGetValue(key, out var codes) ? codes : [];
+    }
+
+    private static Dictionary<string, List<GameCode>> BuildTitleIndex(Dictionary<GameCode, string> titles)
+    {
+        var index = new Dictionary<string, List<GameCode>>(StringComparer.Ordinal);
+        foreach (var (code, title) in titles)
+        {
+            var key = TitleKey.Normalize(title);
+            if (key.Length == 0) continue;
+            if (!index.TryGetValue(key, out var list)) index[key] = list = [];
+            list.Add(code);
+        }
+        return index;
+    }
 
     public static Task<TitleDatabase> LoadAsync(IHttpSource http, CancellationToken ct) =>
         LoadAsync(http, AppPaths.CacheDir, ct);
@@ -38,15 +73,18 @@ public sealed class TitleDatabase : ITitleLookup
         var file = Path.Combine(cacheDir, "titles", "PS2_LIST.csv");
         var cached = File.Exists(file) ? ReadCache(file) : null;
 
-        if (cached is not null && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < MaxCacheAge)
-            return Parse(cached);
+        // A date in the future (the clock was ahead when the file was written) must not keep an old list for good.
+        var age = cached is null ? TimeSpan.MaxValue : DateTime.UtcNow - File.GetLastWriteTimeUtc(file);
+        if (age >= TimeSpan.Zero && age < MaxCacheAge)
+            return Parse(cached!);
 
         if (cached is not null && OfflineWithStale.ContainsKey(cacheDir)) return Parse(cached);
 
         try
         {
-            var result = await http.GetAsync(new Uri(DefaultUrl), MaxListBytes, ct).ConfigureAwait(false);
-            if (result.Status == 200 && result.Body is { Length: > 0 } body)
+            var address = new Uri(DefaultUrl);
+            var result = await http.GetAsync(address, MaxListBytes, ct).ConfigureAwait(false);
+            if (result.Status == 200 && result.CameFrom(address) && result.Body is { Length: > 0 } body)
             {
                 // Only trust (and cache) a body that really is a title list, not a captive-portal page.
                 var parsed = Parse(body);

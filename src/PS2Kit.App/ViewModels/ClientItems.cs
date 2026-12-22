@@ -55,7 +55,7 @@ public sealed partial class ArtRow : ObservableObject
     public ArtGap Gap { get; }
     public string Key => Gap.Key;
     public string Title => Gap.Game.Title;
-    public string MissingText => string.Format(Format.PtBr, Strings.Client_ArtMissing, ArtLabels.Join(Gap.Missing));
+    public string MissingText => string.Format(Format.Culture, Strings.Client_ArtMissing, ArtLabels.Join(Gap.Missing));
 
     /// <summary>What the technician picked by hand (nothing is written before the job runs).</summary>
     [ObservableProperty]
@@ -63,7 +63,7 @@ public sealed partial class ArtRow : ObservableObject
     public partial ArtSelection? Selection { get; set; }
 
     public bool HasSelection => Selection is not null;
-    public string? PickedText => Selection is null ? null : string.Format(Format.PtBr, Strings.Client_ArtPicked, ArtLabels.Join(Selection.Slots));
+    public string? PickedText => Selection is null ? null : string.Format(Format.Culture, Strings.Client_ArtPicked, ArtLabels.Join(Selection.Slots));
 }
 
 public sealed record DuplicateCopy(string Key, string Text);
@@ -77,7 +77,7 @@ public sealed class DuplicateRow : ObservableObject
     {
         Group = group;
         Copies = group.Copies.Select(c => new DuplicateCopy(StickExam.KeyOf(c),
-            string.Format(Format.PtBr, Strings.Client_CopyLine,
+            string.Format(Format.Culture, Strings.Client_CopyLine,
                 c.Storage == GameStorage.Ul ? c.Title : Path.GetFileName(c.Path), Format.Size(c.SizeBytes)))).ToList();
     }
 
@@ -116,7 +116,7 @@ public sealed partial class StrayRow : ObservableObject
     public StrayRow(StrayEntry entry)
     {
         Entry = entry;
-        Keep = entry.MaybeGame;
+        Keep = entry.KeepByDefault || entry.MaybeGame;
     }
 
     public StrayEntry Entry { get; }
@@ -187,17 +187,46 @@ public sealed partial class LibraryRow : ObservableObject
     {
         null or 0 => "",
         1 => Strings.Client_DiscsOne,
-        var n => string.Format(Format.PtBr, Strings.Client_DiscsMany, n),
+        var n => string.Format(Format.Culture, Strings.Client_DiscsMany, n),
     };
 
     /// <summary>Why a PS1 file cannot go (says what to do); the row cannot be marked. Null when it can.</summary>
     public string? Problem => Ps1?.Problem;
 
-    /// <summary>A PS1 game whose code was not found goes without cover (a .zip is read only during the job).</summary>
-    public string? Note => Ps1 is { Problem: null, Code: null } g && g.Discs.Count > 0 && g.Discs[0].Kind != Ps1SourceKind.Zip
-        ? Strings.Client_Ps1NoCode : null;
+    /// <summary>
+    /// Remarks on a PS1 game, one per line: a .cue whose .bin names were corrected, and a game whose code was not found,
+    /// which goes without cover (a .zip is read only during the job).
+    /// </summary>
+    public string? Note
+    {
+        get
+        {
+            if (Ps1 is not { Problem: null } g) return null;
+            var noCode = g.Code is null && g.Discs.Count > 0 && g.Discs[0].Kind != Ps1SourceKind.Zip ? Strings.Client_Ps1NoCode : null;
+            return (g.Note, noCode) switch
+            {
+                (null, null) => null,
+                ({ } a, { } b) => a + "\n" + b,
+                _ => g.Note ?? noCode,
+            };
+        }
+    }
 
     [ObservableProperty] public partial bool IsChosen { get; set; }
+
+    /// <summary>What "Conferir as cópias" found for this PS2 game; null when it was not checked (or is a CD, which is not compared).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CopyText), nameof(CopyIsDifferent))]
+    public partial PS2Kit.Core.Redump.RedumpVerdict? CopyVerdict { get; set; }
+
+    public string? CopyText => CopyVerdict switch
+    {
+        PS2Kit.Core.Redump.RedumpVerdict.Known => Strings.Client_CopyKnown,
+        PS2Kit.Core.Redump.RedumpVerdict.Different => Strings.Client_CopyDifferent,
+        _ => null,
+    };
+
+    public bool CopyIsDifferent => CopyVerdict == PS2Kit.Core.Redump.RedumpVerdict.Different;
 
     /// <summary>The game already stays on the stick: the row cannot be marked (and is unmarked when this turns on).</summary>
     [ObservableProperty]
@@ -241,4 +270,7 @@ public sealed record StepItem(int Number, string Title, bool IsCurrent, string? 
 
     /// <summary>For screen readers: says which step is the current one.</summary>
     public string? Status => IsCurrent ? Strings.Client_StepCurrent : null;
+
+    /// <summary>What the screen reader says for the item (without it, the record's own text with every field).</summary>
+    public override string ToString() => Status is null ? Label : $"{Label}, {Status}";
 }

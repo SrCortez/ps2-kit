@@ -14,20 +14,35 @@ public sealed partial class GameCopier
 {
     private const int BufferSize = 4 * 1024 * 1024;
     private const long ReportEveryMs = 100;
-    public const string FragmentedWarning = "O jogo ficou fragmentado; o OPL antigo pode não abrir. Libere espaço e copie de novo.";
+    public static string FragmentedWarning => Texts.GameCopier_FragmentedWarning;
 
     /// <summary>The same for a .zso, which the old OPL never opens: there the one at risk is the OPL that reads it.</summary>
-    public const string ZsoFragmentedWarning = "O jogo ficou fragmentado; o OPL pode travar ou não abrir. Libere espaço e copie de novo.";
+    public static string ZsoFragmentedWarning => Texts.GameCopier_ZsoFragmentedWarning;
 
     internal static string FragmentedWarningFor(string path) =>
         path.EndsWith(".zso", StringComparison.OrdinalIgnoreCase) ? ZsoFragmentedWarning : FragmentedWarning;
+
+    /// <summary>The door of each target (folders, the <c>.part</c> file and its rename); plain acts for a pendrive.</summary>
+    public Func<string, Sharing.ITargetFiles> FilesFor { get; init; } = _ => Sharing.PermanentFiles.Instance;
+
+    /// <summary>Test seam: opens the disc image of the source (<see cref="GameSource.OpenIso(string, CancellationToken)"/>).</summary>
+    internal Func<string, Stream> OpenSource { get; init; } = path => GameSource.OpenIso(path);
 
     public Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
         IProgress<CopyProgress>? progress, CancellationToken ct) =>
         CopyAsync(disc, title, target, mode, progress, ct, null);
 
     /// <param name="zsoMaxFileBytes">Test seam: replaces the file size limit of the ZSO modes (4 GiB - 1 on FAT32).</param>
-    internal async Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
+    /// <remarks>
+    /// The whole copy runs on the thread pool, whatever thread calls it: opening a package and its reads are synchronous
+    /// (a solid .7z may decompress for minutes before the first byte), and the window must stay responsive. The token and
+    /// the progress object are the caller's, unchanged; <see cref="Progress{T}"/> still reports on the screen thread.
+    /// </remarks>
+    internal Task<CopyResult> CopyAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
+        IProgress<CopyProgress>? progress, CancellationToken ct, long? zsoMaxFileBytes) =>
+        Task.Run(() => CopyCoreAsync(disc, title, target, mode, progress, ct, zsoMaxFileBytes), CancellationToken.None);
+
+    private async Task<CopyResult> CopyCoreAsync(DiscInfo disc, string title, DriveTarget target, CopyMode mode,
         IProgress<CopyProgress>? progress, CancellationToken ct, long? zsoMaxFileBytes)
     {
         var why = CopyPlanner.WhyCannotCopy(target, disc, mode, title);
@@ -35,7 +50,7 @@ public sealed partial class GameCopier
 
         if (mode == CopyMode.Ul)
         {
-            var entry = await new UlSplitter().SplitAsync(disc, title, target.Root, progress!, ct);
+            var entry = await new UlSplitter { OpenSource = OpenSource }.SplitAsync(disc, title, target.Root, progress!, ct);
             string? ulWarning = null;
             if (target.FileSystem == TargetFileSystem.Fat32)
             {
@@ -46,10 +61,11 @@ public sealed partial class GameCopier
             return new CopyResult(Path.Combine(target.Root, "ul.cfg"), ulWarning);
         }
 
+        var files = FilesFor(target.Root);
         var folder = Path.Combine(target.Root, disc.Media == DiscMedia.CD ? "CD" : "DVD");
-        Directory.CreateDirectory(folder);
+        files.CreateFolder(folder);
         var finalPath = target.GamePath(disc, title, mode);
-        var tmpPath = finalPath + ".part";
+        var tmpPath = files.NewFile(finalPath + ".part");
 
         try
         {
@@ -59,27 +75,28 @@ public sealed partial class GameCopier
                 if (GameSource.KindOf(disc.IsoPath) == SourceKind.Zso)
                 {
                     // Already compressed: the file is copied as it is.
+                    using (OpenChecked(disc)) { }   // the image inside must still be the one read (the header says its size)
                     long size = new FileInfo(disc.IsoPath).Length;
                     if (size > maxFile) throw new ZsoTooLargeException();
-                    await CopyBytesAsync(disc.IsoPath, tmpPath, size, progress, "Copiando o jogo", ct);
+                    await CopyBytesAsync(disc.IsoPath, tmpPath, size, progress, Texts.GameCopier_CopyCoreAsync, ct);
                 }
                 else
                 {
-                    await using var iso = GameSource.OpenIso(disc.IsoPath);
+                    await using var iso = OpenChecked(disc);
                     await WriteZsoAsync(iso, tmpPath, maxFile, progress, ct);
                 }
             }
             else
             {
-                await using var src = GameSource.OpenIso(disc.IsoPath);
-                await CopyBytesAsync(src, tmpPath, disc.SizeBytes, progress, "Copiando o jogo", ct);
+                await using var src = OpenChecked(disc);
+                await CopyBytesAsync(src, tmpPath, disc.SizeBytes, progress, Texts.GameCopier_CopyCoreAsync, ct);
             }
             ct.ThrowIfCancellationRequested();
-            File.Move(tmpPath, finalPath);
+            files.Move(tmpPath, finalPath);
         }
         catch
         {
-            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+            try { files.DeletePart(tmpPath); } catch { /* best effort */ }
             throw;
         }
 
@@ -92,13 +109,25 @@ public sealed partial class GameCopier
     }
 
     /// <summary>
+    /// Opens the source and checks that its disc image still has the size read when it was put on the list; another size
+    /// means the file was swapped (<see cref="SourceChangedException"/>).
+    /// </summary>
+    private Stream OpenChecked(DiscInfo disc)
+    {
+        var src = OpenSource(disc.IsoPath);
+        if (src.Length == disc.SizeBytes) return src;
+        src.Dispose();
+        throw new SourceChangedException();
+    }
+
+    /// <summary>
     /// Compresses <paramref name="iso"/> into <paramref name="destination"/> (created or overwritten), flushed to the
     /// device. Progress is in ISO bytes read, stage "Comprimindo o jogo". Leaves the partial file for the caller to delete.
     /// </summary>
     internal static async Task<ZsoWriteResult> WriteZsoAsync(Stream iso, string destination, long maxFileBytes,
         IProgress<CopyProgress>? progress, CancellationToken ct)
     {
-        var report = new ThrottledProgress(iso.Length, "Comprimindo o jogo", progress);
+        var report = new ThrottledProgress(iso.Length, Texts.GameCopier_WriteZsoAsync, progress);
         await using var dst = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None,
             BufferSize, FileOptions.Asynchronous);
         var result = await ZsoWriter.WriteAsync(iso, dst, maxFileBytes, report, ct);
@@ -139,7 +168,6 @@ public sealed partial class GameCopier
     internal static async Task<string> CopyBytesAsync(Stream src, string destination, long expectedSize,
         IProgress<CopyProgress>? progress, string stage, CancellationToken ct)
     {
-        var buffer = new byte[BufferSize];
         var clock = Stopwatch.StartNew();
         long lastReportMs = -ReportEveryMs;
         long done = 0;
@@ -148,22 +176,18 @@ public sealed partial class GameCopier
             BufferSize, FileOptions.Asynchronous))
         {
             dst.SetLength(expectedSize);   // reserve the space up front: lets the file system pick a contiguous run
-            int got;
-            while ((got = await src.ReadAsync(buffer.AsMemory(), ct)) > 0)
+            await PipelinedCopy.CopyAsync(src, dst, BufferSize, (buf, n) => hash.AppendData(buf, 0, n), n =>
             {
-                ct.ThrowIfCancellationRequested();
-                hash.AppendData(buffer, 0, got);
-                await dst.WriteAsync(buffer.AsMemory(0, got), ct);
-                done += got;
+                done += n;
                 var ms = clock.ElapsedMilliseconds;
                 if (ms - lastReportMs >= ReportEveryMs || done == expectedSize)
                 {
                     lastReportMs = ms;
                     progress?.Report(new CopyProgress(done, expectedSize, Rate(done, clock), stage));
                 }
-            }
+            }, ct);
             if (done != expectedSize)
-                throw new EndOfStreamException("O arquivo mudou durante a cópia. Feche programas que possam estar usando o pendrive e tente de novo.");
+                throw new EndOfStreamException(Texts.GameCopier_CopyBytesAsync);
             dst.Flush(true);
         }
         return Convert.ToHexStringLower(hash.GetHashAndReset());
@@ -179,17 +203,17 @@ public sealed partial class GameCopier
         string? expectedSha256, IProgress<CopyProgress>? progress, CancellationToken ct)
     {
         if (File.Exists(finalPath))
-            throw new IOException("Já existe um arquivo com este nome no destino. Escolha outro nome ou apague a cópia antiga.");
+            throw new IOException(Texts.GameCopier_CopyIsoFileAsync);
         var folder = Path.GetDirectoryName(finalPath);
         if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
         var tmpPath = finalPath + ".part";
         try
         {
             long size = new FileInfo(source).Length;
-            var sha = await CopyBytesAsync(source, tmpPath, size, progress, "Copiando o jogo", ct);
+            var sha = await CopyBytesAsync(source, tmpPath, size, progress, Texts.GameCopier_CopyIsoFileAsync2, ct);
             if (expectedSha256 is not null && !string.Equals(sha, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException(
-                    $"A cópia deste jogo no backup não confere com a original. O jogo não foi gravado; o backup continua na pasta {Path.GetDirectoryName(source)}.");
+                    TextFormat.With(Texts.GameCopier_CopyIsoFileAsync3, Path.GetDirectoryName(source)));
             ct.ThrowIfCancellationRequested();
             File.Move(tmpPath, finalPath);
         }
@@ -233,8 +257,10 @@ public sealed partial class GameCopier
     /// root, <c>CODE_TYPE.png/jpg.part</c> and <c>XX.name.ELF_TYPE.png/jpg.part</c> in ART, <c>*.VCD.part</c> in POPS, <c>*.bin.part</c> in VMC, <c>*.cfg.part</c> in CFG and <c>*.cht.part</c> in CHT.
     /// Not recursive.
     /// </summary>
-    public static int CleanupPartials(string driveRoot)
+    /// <param name="files">The door of the target; plain deletes when null (a pendrive).</param>
+    public static int CleanupPartials(string driveRoot, Sharing.ITargetFiles? files = null)
     {
+        files ??= Sharing.PermanentFiles.Instance;
         int n = 0;
         var places = new (string Dir, Regex Name)[]
         {
@@ -256,7 +282,7 @@ public sealed partial class GameCopier
                 foreach (var f in Directory.EnumerateFiles(dir, "*.part"))
                 {
                     if (!name.IsMatch(Path.GetFileName(f))) continue;
-                    try { File.Delete(f); n++; } catch { /* in use: leave it */ }
+                    try { files.DeletePart(f); n++; } catch { /* in use: leave it */ }
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* unreadable folder: skip it */ }

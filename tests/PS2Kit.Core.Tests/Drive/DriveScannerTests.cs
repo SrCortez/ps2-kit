@@ -192,7 +192,8 @@ public sealed class DriveScannerTests : IDisposable
         UlCfgFile.Add(_root, registered);
         var kept = Path.Combine(_root, registered.PartFileName(0));
         File.WriteAllBytes(kept, new byte[10]);
-        var orphan = Path.Combine(_root, new UlEntry("X", new GameCode("SLUS_203.12"), 1, DiscMedia.DVD).PartFileName(0));
+        // Only the second part: a leftover that cannot be a whole game (a whole one would stay, see UlOrphanDeleteTests).
+        var orphan = Path.Combine(_root, new UlEntry("X", new GameCode("SLUS_203.12"), 2, DiscMedia.DVD).PartFileName(1));
         File.WriteAllBytes(orphan, new byte[10]);
         var other = Path.Combine(_root, "leia-me.txt");
         File.WriteAllText(other, "x");

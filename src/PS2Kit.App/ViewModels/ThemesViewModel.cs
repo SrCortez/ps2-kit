@@ -96,7 +96,7 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
     public string StickEmptyText => OnStick.Count > 0 || IsBusy ? "" : HasDrive ? Strings.Themes_StickEmpty : Strings.Themes_StickEmptyNoDrive;
 
     /// <summary>More themes than the OPL lists; null otherwise.</summary>
-    public string? LimitText => OnStick.Count > StickThemes.OplLimit ? string.Format(Format.PtBr, Strings.Themes_Limit, OnStick.Count) : null;
+    public string? LimitText => OnStick.Count > StickThemes.OplLimit ? string.Format(Format.Culture, Strings.Themes_Limit, OnStick.Count) : null;
 
     // ---- the progress block
 
@@ -292,10 +292,27 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
     // Two readings may overlap (the drive box rereads while the tab opens): busy until the last one ends.
     private int _readings;
 
+    /// <summary>A reading was asked while another tab had the stick (choosing a drive makes Jogos read it first).</summary>
+    internal bool ReadWaits { get; private set; }
+
+    /// <summary>Makes the reading that waited; <see cref="MainViewModel"/> calls it when the tab is free again.</summary>
+    internal Task ReadWaitingAsync()
+    {
+        ReadWaits = false;
+        return ReadStickAsync();
+    }
+
     private async Task ReadStickAsync()
     {
+        if (Target is not { } t) return;
+        if (IsLocked)
+        {
+            ReadWaits = true;
+            return;
+        }
         // A writing ends with its own reading.
-        if (IsLocked || IsWriting || Target is not { } t) return;
+        if (IsWriting) return;
+        ReadWaits = false;
         _readings++;
         IsBusy = true;
         StartBar(Strings.Client_Reading);
@@ -429,7 +446,7 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
     private async Task<string> PutAsync(DriveTarget t, ThemePackage package, OperationProgress op, double from, CancellationToken ct)
     {
         var themes = package.Themes;
-        if (themes.Count > 1 && !dialogs.Confirm(string.Format(Format.PtBr, Strings.Themes_AllQuestion, themes.Count, Names(themes.Select(x => x.Name).ToList()))))
+        if (themes.Count > 1 && !dialogs.Confirm(string.Format(Format.Culture, Strings.Themes_AllQuestion, themes.Count, Names(themes.Select(x => x.Name).ToList()))))
             return Strings.Themes_Nothing;
 
         var there = await backend.ReadAsync(t.Root);
@@ -439,7 +456,7 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
             ct.ThrowIfCancellationRequested();
             var theme = themes[i];
             var replace = StickThemes.Find(there, theme.FolderName) is not null;
-            if (replace && !dialogs.Confirm(string.Format(Format.PtBr, Strings.Themes_ReplaceQuestion, theme.Name))) continue;
+            if (replace && !dialogs.Confirm(string.Format(Format.Culture, Strings.Themes_ReplaceQuestion, theme.Name))) continue;
             var start = from + (1 - from) * i / themes.Count;
             var share = (1 - from) / themes.Count;
             try
@@ -449,7 +466,7 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
             }
             catch (StickEditException e) when (put.Count > 0)
             {
-                throw new StickEditException(string.Format(Format.PtBr, Strings.Themes_PutBefore, ErrorReporter.DoText(e), Names(put.Select(x => x.Name).ToList())));
+                throw new StickEditException(string.Format(Format.Culture, Strings.Themes_PutBefore, ErrorReporter.DoText(e), Names(put.Select(x => x.Name).ToList())));
             }
             put.Add(theme);
         }
@@ -460,13 +477,13 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
     {
         var parts = new List<string>
         {
-            put.Count == 1 ? string.Format(Format.PtBr, Strings.Themes_Done, put[0].Name)
-                : string.Format(Format.PtBr, Strings.Themes_DoneMany, put.Count, Names(put.Select(x => x.Name).ToList())),
+            put.Count == 1 ? string.Format(Format.Culture, Strings.Themes_Done, put[0].Name)
+                : string.Format(Format.Culture, Strings.Themes_DoneMany, put.Count, Names(put.Select(x => x.Name).ToList())),
         };
         var skipped = put.SelectMany(x => x.Skipped).ToList();
         if (skipped.Count > 0)
-            parts.Add(skipped.Count == 1 ? string.Format(Format.PtBr, Strings.Themes_SkippedOne, skipped[0])
-                : string.Format(Format.PtBr, Strings.Themes_SkippedMany, skipped.Count, Names(skipped)));
+            parts.Add(skipped.Count == 1 ? string.Format(Format.Culture, Strings.Themes_SkippedOne, skipped[0])
+                : string.Format(Format.Culture, Strings.Themes_SkippedMany, skipped.Count, Names(skipped)));
         if (put.Any(x => x.HasJpeg)) parts.Add(Strings.Themes_Jpeg);
         return string.Join(" ", parts);
     }
@@ -474,15 +491,15 @@ public sealed partial class ThemesViewModel(IThemesBackend backend, IDialogServi
     private static string Names(IReadOnlyList<string> names)
     {
         var shown = string.Join(", ", names.Take(NamesInQuestion));
-        return names.Count <= NamesInQuestion ? shown : string.Format(Format.PtBr, Strings.Themes_AndMore, shown, names.Count - NamesInQuestion);
+        return names.Count <= NamesInQuestion ? shown : string.Format(Format.Culture, Strings.Themes_AndMore, shown, names.Count - NamesInQuestion);
     }
 
     [RelayCommand(CanExecute = nameof(CanUseDrive))]
     private async Task RemoveAsync(StickThemeRow? row)
     {
         if (Target is not { } t || row is null) return;
-        if (!dialogs.ConfirmDanger(string.Format(Format.PtBr, Strings.Themes_RemoveQuestion, row.Name), Strings.Apps_RemoveButton)) return;
+        if (!dialogs.ConfirmDanger(string.Format(Format.Culture, Strings.Themes_RemoveQuestion, row.Name), Strings.Apps_RemoveButton)) return;
         await WriteAsync(t, Strings.Themes_Removing, false, async (_, _) =>
-            string.Format(Format.PtBr, Strings.Themes_Removed, row.Name, await backend.RemoveAsync(t.Root, row.Theme)));
+            string.Format(Format.Culture, Strings.Themes_Removed, row.Name, await backend.RemoveAsync(t.Root, row.Theme)));
     }
 }

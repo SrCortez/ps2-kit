@@ -12,9 +12,9 @@ public sealed class AddGamesAdder(AddGamesService service) : IGameAdder
 {
     private static readonly ArtType[] AllArt = Enum.GetValues<ArtType>();
 
-    public Task<IReadOnlyList<PendingGame>> PrepareAsync(IReadOnlyList<string> isoPaths, DriveTarget target,
+    public async Task<IReadOnlyList<PendingGame>> PrepareAsync(IReadOnlyList<string> isoPaths, DriveTarget target,
         IReadOnlyDictionary<string, string>? titles, CancellationToken ct) =>
-        service.PrepareAsync(isoPaths, target, oldOpl: false, ct, titles);
+        await service.PrepareAsync(isoPaths, target, oldOpl: false, ct, titles).ConfigureAwait(false);
 
     public Task<GameAddResult> AddAsync(PendingGame game, DriveTarget target, IProgress<CopyProgress> progress, CancellationToken ct) =>
         service.AddAsync(game, target, ArtPickMode.Random, AllArt.ToHashSet(), progress, ct);

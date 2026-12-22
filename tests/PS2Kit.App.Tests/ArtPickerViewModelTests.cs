@@ -265,6 +265,129 @@ public sealed class ArtPickerViewModelTests
         Assert.False(Assert.Single(art.Installs).ContainsKey(ArtType.LGO));
     }
 
+    // ---- image of the computer: the preview shows what goes to the stick
+
+    [Fact]
+    public async Task Local_image_shows_the_adjusted_preview()
+    {
+        var art = new FakeArtService { LocalConversion = new ArtConversion(140, 200, ArtFit.Cropped) };
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\foto.jpg");
+
+        cov.PickLocal.Execute(null);
+        await cov.PreviewLoad;
+
+        Assert.Equal(FakeArtService.AdjustedPreview(ArtType.COV), cov.PreviewPath);
+        Assert.Equal(@"C:\fotos\foto.jpg", cov.LocalPath);
+        Assert.Null(cov.PreviewError);
+        Assert.False(cov.IsLoadingPreview);
+        Assert.Equal([(ArtType.COV, @"C:\fotos\foto.jpg")], art.Prepares);
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Equal([(ArtType.COV, @"C:\fotos\foto.jpg")], art.LocalInstalls);   // the stick gets it made from the original
+    }
+
+    [Theory]
+    [InlineData(ArtFit.Untouched, "do computador")]
+    [InlineData(ArtFit.Resized, "do computador, ajustada para 140 × 200")]
+    [InlineData(ArtFit.Cropped, "do computador, ajustada para 140 × 200 (cortei as beiradas)")]
+    [InlineData(ArtFit.Padded, "do computador, ajustada para 140 × 200 (com faixas nas bordas)")]
+    public async Task Caption_says_size_and_what_was_done(ArtFit fit, string caption)
+    {
+        var art = new FakeArtService { LocalConversion = new ArtConversion(140, 200, fit) };
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\foto.jpg");
+
+        cov.PickLocal.Execute(null);
+        await cov.PreviewLoad;
+
+        Assert.Equal(caption, cov.Caption);
+    }
+
+    [Fact]
+    public async Task Refused_image_shows_the_reason_and_is_not_selected()
+    {
+        var art = new FakeArtService { PrepareError = new ArtConvertException(Strings.Art_LocalNotImage) };
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\texto.jpg");
+
+        cov.PickLocal.Execute(null);
+        await cov.PreviewLoad;
+
+        Assert.Equal(Strings.Art_LocalNotImage, cov.PreviewError);
+        Assert.False(cov.ShowsLocal);
+        Assert.Null(cov.LocalPath);
+        Assert.Null(cov.PreviewPath);
+        Assert.False(cov.IsLoadingPreview);
+    }
+
+    [Fact]
+    public async Task Image_that_cannot_be_read_says_to_check_the_folder()
+    {
+        var art = new FakeArtService { PrepareError = new FileNotFoundException("sumiu") };
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\sumiu.jpg");
+
+        cov.PickLocal.Execute(null);
+        await cov.PreviewLoad;
+
+        Assert.Equal(Strings.Art_LocalUnreadable, cov.PreviewError);
+        Assert.Null(cov.LocalPath);
+    }
+
+    [Fact]
+    public async Task Refused_image_keeps_the_art_of_the_stick()
+    {
+        var art = new FakeArtService { PrepareError = new ArtConvertException(Strings.Art_LocalDamaged) };
+        art.OnDrive[ArtType.COV] = @"X:\ART\SLUS_203.12_COV.png";
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\estragada.png");
+
+        cov.PickLocal.Execute(null);
+        await cov.PreviewLoad;
+
+        var selection = vm.CurrentSelection();
+        Assert.False(selection.LocalImages.ContainsKey(ArtType.COV));
+        Assert.False(selection.Chosen.ContainsKey(ArtType.COV));
+        Assert.DoesNotContain(ArtType.COV, selection.Deleted ?? new HashSet<ArtType>());
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Empty(art.LocalInstalls);
+        Assert.Empty(art.Deletes);
+    }
+
+    [Fact]
+    public async Task Late_preview_is_ignored_after_moving_on()
+    {
+        var art = new FakeArtService { LocalConversion = new ArtConversion(140, 200, ArtFit.Resized) }.WithVariations(ArtType.COV, "COV", 2);
+        art.PrepareGate = new TaskCompletionSource();
+        var vm = await Installed(art);
+        var cov = vm.Slot(ArtType.COV);
+        _dialogs.Images.Enqueue(@"C:\fotos\foto.jpg");
+
+        cov.PickLocal.Execute(null);
+        Assert.True(cov.IsLoadingPreview);
+        Assert.Null(cov.PreviewPath);
+        var late = cov.PreviewLoad;
+        cov.Next.Execute(null);
+        await cov.PreviewLoad;
+        var shown = cov.PreviewPath;
+
+        art.PrepareGate.SetResult();
+        await late;
+        Assert.Equal(shown, cov.PreviewPath);
+        Assert.Equal(@"C:\cache\COV_00.png", shown);
+
+        // Back on the image of the computer: the preview already made is shown, not made again.
+        cov.Previous.Execute(null);
+        await cov.PreviewLoad;
+        Assert.Equal(FakeArtService.AdjustedPreview(ArtType.COV), cov.PreviewPath);
+        Assert.Single(art.Prepares);
+    }
+
     [Fact]
     public async Task Failed_download_keeps_window_open_with_message()
     {

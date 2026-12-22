@@ -15,11 +15,11 @@ public sealed record FormatProgress(FormatStage Stage, double Percent, string Te
 /// </summary>
 public sealed class DiskFormatter
 {
-    private const string PcSafe = "O seu PC não foi afetado.";
-    private const string Intact = "Nada foi apagado: o pendrive continua como estava. " + PcSafe;
-    private const string Gone = "O que havia no pendrive deve ser considerado apagado, e ele precisa ser formatado de novo. " + PcSafe;
-    private const string FormatAgain =
-        "Desconecte o pendrive, conecte de novo, atualize a lista e formate outra vez. Se repetir, tente outra porta USB ou outro pendrive.";
+    private static string PcSafe => Texts.DiskFormatter_PcSafe;
+    private static string Intact => Texts.DiskFormatter_Intact + PcSafe;
+    // After the first write the disk may be a stick, a card or a hard disk: these say "disco".
+    private static string Gone => Texts.DiskFormatter_Gone + PcSafe;
+    private static string FormatAgain => Texts.DiskFormatter_FormatAgain;
 
     private static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(500);
     private const int MaxWaits = 40;
@@ -55,9 +55,14 @@ public sealed class DiskFormatter
     /// </summary>
     /// <exception cref="DiskFormatException">Anything went wrong; <see cref="DiskFailure.Safe"/> says what was touched.</exception>
     /// <exception cref="OperationCanceledException">Cancelled in time: nothing was erased.</exception>
-    public DiskReadBack Run(DiskIdentity expected, ProfileId profile, IProgress<FormatProgress>? progress, CancellationToken ct)
+    /// <param name="eraseApaMark">
+    /// The person saw the refusal for a disk in the classic PS2 format and checked the box to erase it too: the
+    /// <see cref="DiskFailure.ApaMark"/> of that refusal. A disk in that format stops the formatting before any write in
+    /// every goal unless its block 0 has this very mark. On a disk without the format it changes nothing.
+    /// </param>
+    public DiskReadBack Run(DiskIdentity expected, ProfileId profile, IProgress<FormatProgress>? progress, CancellationToken ct, string? eraseApaMark = null)
     {
-        var run = new RunState(this, expected, profile, progress);
+        var run = new RunState(this, expected, profile, progress) { EraseApaMark = eraseApaMark };
         using var awake = _keepAwake();
         try
         {
@@ -72,7 +77,8 @@ public sealed class DiskFormatter
         {
             var known = e as DiskFormatException;
             var failure = known?.Failure ?? Explain(run, e);
-            run.Log($"falhou: {failure.What} {failure.Safe} [{failure.Details}]");
+            // Kind, stage and details first: they read the same in any language; then the text the person saw.
+            run.Log($"falhou [{failure.Kind}, {run.Stage}, {failure.Details}]: {failure.What} {failure.Safe}");
             if (known is not null) throw;
             throw new DiskFormatException(failure, e);
         }
@@ -81,33 +87,37 @@ public sealed class DiskFormatter
     private DiskReadBack Run(RunState run, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        run.Report(0, "Conferindo o pendrive");
-        var disk = Find(run.Expected, _catalog.List()) ?? throw Swapped(Intact, "O disco não está mais na lista, ou mudou.");
+        run.Report(0, Texts.DiskFormatter_Checking);
+        var disk = Find(run.Expected, _catalog.List()) ?? throw Swapped(Intact, Texts.DiskFormatter_Run);
         run.Disk = disk;
         run.Log("Conferindo o pendrive");
-        if (DiskPolicy.WhyNot(disk, _paths, _allowVirtual) is { } refusal)
-            throw Fail(refusal, Intact, "Resolva o que está descrito acima, atualize a lista e tente de novo.", "DiskPolicy");
-        var plan = Plan(disk, run.Profile);
+        var profile = Profile(run.Profile);
+        // With the size limit of the goal; the buses are the same for every goal.
+        if (DiskPolicy.WhyNot(disk, _paths, profile, _allowVirtual) is { } refusal)
+            throw Fail(refusal, Intact, Texts.DiskFormatter_Run2, "DiskPolicy");
+        var plan = Plan(disk, profile);
 
         var formatFrom = plan.UseOwnFat32 ? 80 : 10;
 
-        run.Enter(FormatStage.Locking, 3, "Reservando o pendrive");
+        run.Enter(FormatStage.Locking, 3, Texts.DiskFormatter_Run3, Logged(FormatStage.Locking, plan.UseOwnFat32));
         using (_ops.LockVolumes(disk))
         {
             // The locked volumes cannot be read now, so only facts that do not depend on them are compared.
             if (Find(run.Expected, _catalog.List()) is not { } again
                 || again.BusType != disk.BusType || again.IsSystem is not false || again.IsBoot is not false || again.IsReadOnly is not false)
-                throw Swapped(Intact, "O disco mudou entre a primeira e a segunda conferência.");
+                throw Swapped(Intact, Texts.DiskFormatter_Run4);
+            ct.ThrowIfCancellationRequested();
+            RequireNoApa(run, disk, profile);
             ct.ThrowIfCancellationRequested();
 
             // Our own FAT32 is written in this step, before the table; Windows formats in the next one.
-            var writing = plan.UseOwnFat32 ? "Apagando e gravando o FAT32" : "Gravando a nova tabela de partições";
-            run.Enter(FormatStage.Partitioning, 6, writing);
+            var writing = plan.UseOwnFat32 ? Texts.DiskFormatter_Run5 : Texts.DiskFormatter_Run6;
+            run.Enter(FormatStage.Partitioning, 6, writing, Logged(FormatStage.Partitioning, plan.UseOwnFat32));
             run.Log("vai apagar");
             run.Touched = true;
             try
             {
-                _ops.WriteSingleMbrPartition(disk, plan, new StepPercent(run, 6, formatFrom, writing));
+                _ops.WriteSinglePartition(disk, plan, new StepPercent(run, 6, formatFrom, writing));
             }
             catch (DiskUntouchedException)
             {
@@ -118,8 +128,8 @@ public sealed class DiskFormatter
 
         // From here on the old contents are gone: stopping halfway would only leave a useless drive, so no cancelling.
         RequireSameDisk(run.Expected);
-        var formatting = plan.UseOwnFat32 ? "Esperando o Windows abrir o pendrive" : "Formatando";
-        run.Enter(FormatStage.Formatting, formatFrom, formatting);
+        var formatting = plan.UseOwnFat32 ? Texts.DiskFormatter_Run7 : Texts.DiskFormatter_Formatting;
+        run.Enter(FormatStage.Formatting, formatFrom, formatting, Logged(FormatStage.Formatting, plan.UseOwnFat32));
         string root;
         try
         {
@@ -131,23 +141,67 @@ public sealed class DiskFormatter
         }
 
         RequireSameDisk(run.Expected);
-        run.Enter(FormatStage.Folders, 88, "Criando as pastas");
+        run.Enter(FormatStage.Folders, 88, Texts.DiskFormatter_Run8, Logged(FormatStage.Folders, plan.UseOwnFat32));
         foreach (var folder in plan.Profile.Folders) Directory.CreateDirectory(Path.Combine(root, folder));
 
-        run.Enter(FormatStage.Verifying, 92, "Conferindo o resultado");
+        run.Enter(FormatStage.Verifying, 92, Texts.DiskFormatter_Run9, Logged(FormatStage.Verifying, plan.UseOwnFat32));
         var read = _ops.ReadBack(disk.Number);
         Verify(read.Layout, plan, root);
         TryTestFile(root);
 
-        run.Enter(FormatStage.Done, 100, "Pronto");
+        run.Enter(FormatStage.Done, 100, Texts.DiskFormatter_Done, Logged(FormatStage.Done, plan.UseOwnFat32));
         run.Log($"pronto em {root}");
         return read;
     }
 
-    private static FormatPlan Plan(DiskInfo disk, ProfileId id)
+    /// <summary>
+    /// Every goal, with the volumes locked and before the first write. A disk in the classic PS2 format looks empty to
+    /// Windows: stop unless the person allowed to erase this very block 0 (<see cref="ApaHeader.Mark"/>). Not being able
+    /// to read is also a stop.
+    /// </summary>
+    private void RequireNoApa(RunState run, DiskInfo disk, FormatProfile profile)
     {
-        var profile = FormatProfile.All.SingleOrDefault(p => p.Id == id)
-            ?? throw Fail("O objetivo escolhido não existe nesta versão do PS2 Kit.", Intact, "Escolha um objetivo da lista.", $"ProfileId {(int)id}");
+        // The goal for the internal hard disk speaks of "HD"; the others do not know what is in the adapter: "disco".
+        var hdd = profile.AllowsGpt;
+        var thing = hdd ? Texts.DiskFormatter_ThingHdd : Texts.DiskFormatter_ThingDisk;
+        var intact = hdd ? HddIntact : DiskIntact;
+        string? mark;
+        try
+        {
+            var start = _ops.ReadFirstSector(disk);
+            if (start.Length < ApaHeader.MarkedBytes) throw new IOException(TextFormat.With(Texts.DiskFormatter_RequireNoApa, start.Length));
+            mark = ApaHeader.IsIn(start) ? ApaHeader.Mark(start) : null;
+        }
+        catch (Exception e)
+        {
+            throw Fail(TextFormat.With(Texts.DiskFormatter_RequireNoApa2, thing), intact,
+                TextFormat.With(Texts.DiskFormatter_RequireNoApa3, thing), Technical(e));
+        }
+        if (mark is null) return;
+        if (run.EraseApaMark == mark)
+        {
+            run.Log("formato clássico do PS2 encontrado; a pessoa marcou para apagar este bloco 0");
+            return;
+        }
+        run.Log("formato clássico do PS2 encontrado; parou sem gravar");
+        throw new DiskFormatException(new DiskFailure(
+            TextFormat.With(Texts.DiskFormatter_RequireNoApa4, thing), intact,
+            Texts.DiskFormatter_RequireNoApa5,
+            run.EraseApaMark is null
+                ? Texts.DiskFormatter_RequireNoApa6
+                : Texts.DiskFormatter_RequireNoApa7)
+            { Untouched = true, Kind = FailureKind.ApaFound, ApaMark = mark });
+    }
+
+    private static string HddIntact => Texts.DiskFormatter_HddIntact + PcSafe;
+    private static string DiskIntact => Texts.DiskFormatter_DiskIntact + PcSafe;
+
+    private static FormatProfile Profile(ProfileId id) =>
+        FormatProfile.All.SingleOrDefault(p => p.Id == id)
+        ?? throw Fail(Texts.DiskFormatter_Profile, Intact, Texts.DiskFormatter_Profile2, $"ProfileId {(int)id}");
+
+    private static FormatPlan Plan(DiskInfo disk, FormatProfile profile)
+    {
         try
         {
             var plan = FormatPlan.Create(disk, profile);
@@ -158,7 +212,7 @@ public sealed class DiskFormatter
         catch (NotSupportedException e)
         {
             // These two only throw text written for the user.
-            throw Fail(e.Message, Intact, "Escolha outro pendrive ou outro objetivo.", Technical(e));
+            throw Fail(e.Message, Intact, Texts.DiskFormatter_Plan, Technical(e));
         }
     }
 
@@ -190,30 +244,37 @@ public sealed class DiskFormatter
                 error = e;
             }
             if (found.Count == 1 && found[0].Identity with { LayoutId = null } == wanted) return;
-            if (found.Count > 0) throw Swapped(Gone, "Outro disco apareceu no lugar depois da nova tabela.");
+            if (found.Count > 0) throw Swapped(Gone, Texts.DiskFormatter_RequireSameDisk);
             if (waits == MaxWaits)
-                throw Swapped(Gone, "O disco não voltou para a lista depois da nova tabela." + (error is null ? "" : " " + Technical(error)));
+                throw Swapped(Gone, Texts.DiskFormatter_RequireSameDisk2 + (error is null ? "" : " " + Technical(error)));
             _pause(Wait);
         }
     }
 
     private static void Verify(ActualLayout a, FormatPlan p, string root)
     {
-        Check("tabela de partições", "MBR", a.IsMbr ? "MBR" : "outra");
-        Check("quantidade de partições", 1, a.PartitionCount);
-        Check("tipo da partição", p.Profile.MbrType, a.MbrType);
-        Check("partição ativa", false, a.IsActive);
-        Check("início da partição", p.OffsetBytes, a.OffsetBytes);
-        Check("sistema de arquivos", p.Profile.FileSystem, a.FileSystem);
-        Check("tamanho do cluster", p.ClusterBytes, a.ClusterBytes);
-        Check("nome do pendrive", p.Profile.Label, a.Label);
-        Check("letra da unidade", root.ToUpperInvariant(), a.Root.ToUpperInvariant());
+        // What Windows reads back is either MBR or GPT; an MBR plan keeps the words it always had.
+        Check(Texts.DiskFormatter_Verify, p.UseGpt ? "GPT" : "MBR", a.IsMbr ? "MBR" : p.UseGpt ? "GPT" : Texts.DiskFormatter_OtherTable);
+        Check(Texts.DiskFormatter_Verify2, 1, a.PartitionCount);
+        if (p.UseGpt)
+            Check(Texts.DiskFormatter_Verify3, DiskNative.BasicData.ToString("B"), a.PartitionType?.ToString("B") ?? Texts.DiskFormatter_NoPartitionType);
+        else
+        {
+            Check(Texts.DiskFormatter_Verify3, p.Profile.MbrType, a.MbrType);
+            Check(Texts.DiskFormatter_Verify3, Texts.DiskFormatter_NoPartitionType, a.PartitionType?.ToString("B") ?? Texts.DiskFormatter_NoPartitionType);
+        }
+        Check(Texts.DiskFormatter_Verify4, false, a.IsActive);
+        Check(Texts.DiskFormatter_Verify5, p.OffsetBytes, a.OffsetBytes);
+        Check(Texts.DiskFormatter_Verify6, p.Profile.FileSystem, a.FileSystem);
+        Check(Texts.DiskFormatter_Verify7, p.ClusterBytes, a.ClusterBytes);
+        Check(Texts.DiskFormatter_Verify8, p.Profile.Label, a.Label);
+        Check(Texts.DiskFormatter_Verify9, root.ToUpperInvariant(), a.Root.ToUpperInvariant());
 
         static void Check<T>(string field, T expected, T found)
         {
             if (!EqualityComparer<T>.Default.Equals(expected, found))
-                throw Fail($"O pendrive foi formatado, mas a conferência não bateu em: {field}.", Gone, FormatAgain,
-                    $"{field}: esperado {expected}, encontrado {found}");
+                throw Fail(TextFormat.With(Texts.DiskFormatter_Check, field), Gone, FormatAgain,
+                    TextFormat.With(Texts.DiskFormatter_CheckDetails, field, expected, found));
         }
     }
 
@@ -231,8 +292,8 @@ public sealed class DiskFormatter
             var back = new byte[data.Length];
             using (var file = new UncachedReadStream(path)) file.ReadExactly(back);
             if (!back.AsSpan().SequenceEqual(data))
-                throw Fail("O pendrive foi formatado, mas o arquivo de teste voltou diferente do que foi gravado.", Gone,
-                    "Use outro pendrive: este pode estar com defeito.", "O arquivo de teste de 1 MiB não é igual ao gravado.");
+                throw Fail(Texts.DiskFormatter_TryTestFile, Gone,
+                    Texts.DiskFormatter_TryTestFile2, Texts.DiskFormatter_TryTestFile3);
         }
         catch
         {
@@ -249,55 +310,66 @@ public sealed class DiskFormatter
         var programs = e is VolumeInUseException { Programs: { Count: > 0 } names } ? string.Join(", ", names) : null;
         if (run.Touched && e is DiskChangedException)
             return new(
-                "Não consegui confirmar o que gravei no pendrive. Ele pode ter sido trocado ou desconectado durante a formatação, e eu parei.", Gone,
-                FormatAgain + " Se outro pendrive ou cartão foi colocado no lugar, confira também os arquivos dele."
-                + " Se ninguém mexeu nele, o pendrive pode ser falsificado ou com defeito: use outro e não confie nele para guardar arquivos.", details);
+                Texts.DiskFormatter_Explain, Gone,
+                FormatAgain + Texts.DiskFormatter_Explain2, details);
         if (run.Touched && e is VolumeInUseException)
             return new(
-                "O Windows não deixou terminar a formatação. Outro programa pode estar usando o pendrive." + (programs is null ? "" : $" Pode ser: {programs}."),
+                Texts.DiskFormatter_Explain3 + (programs is null ? "" : TextFormat.With(Texts.DiskFormatter_MayBe, programs)),
                 Gone,
                 (programs is null
-                    ? "Feche os programas que mostram temperatura, saúde ou espaço dos discos e as janelas do Explorador de Arquivos abertas no pendrive"
-                    : $"Feche {programs}, inclusive o ícone perto do relógio,")
-                + " e formate outra vez. Se repetir, reinicie o PC, formate antes de abrir outros programas e veja se o antivírus avisou de algum bloqueio.",
+                    ? Texts.DiskFormatter_Explain4
+                    : TextFormat.With(Texts.DiskFormatter_Explain5, programs))
+                + Texts.DiskFormatter_Explain6,
                 details);
         if (run.Touched)
             return new(
                 run.Stage switch
                 {
-                    FormatStage.Partitioning => "A gravação da nova tabela de partições falhou. O pendrive pode ter sido desconectado.",
-                    FormatStage.Formatting => "A formatação parou no meio. O pendrive pode ter sido desconectado.",
-                    FormatStage.Folders => "O pendrive foi formatado, mas não consegui criar as pastas nele.",
-                    _ => "O pendrive foi formatado, mas não consegui conferir o resultado.",
+                    FormatStage.Partitioning => Texts.DiskFormatter_Explain7,
+                    FormatStage.Formatting => Texts.DiskFormatter_Explain8,
+                    FormatStage.Folders => Texts.DiskFormatter_Explain9,
+                    _ => Texts.DiskFormatter_Explain10,
                 },
                 Gone, FormatAgain, details);
 
         if (e is DiskUntouchedException)
             return new(
-                "Parei antes de gravar: não consegui confirmar que este é o pendrive escolhido.", Intact,
-                "Desconecte o pendrive, conecte de novo, atualize a lista e escolha ele outra vez.", details) { Untouched = true };
+                Texts.DiskFormatter_Explain11, Intact,
+                Texts.DiskFormatter_Explain12, details) { Untouched = true };
 
         if (e is VolumeInUseException)
             return new(
-                "O pendrive está em uso por outro programa." + (programs is null ? "" : $" Pode ser: {programs}."), Intact,
-                "Feche os arquivos e programas que usam o pendrive e as janelas do Explorador de Arquivos abertas nele, e tente de novo.", details) { Untouched = true };
+                Texts.DiskFormatter_Explain13 + (programs is null ? "" : TextFormat.With(Texts.DiskFormatter_MayBe, programs)), Intact,
+                Texts.DiskFormatter_Explain14, details) { Untouched = true };
 
         if (run.Stage == FormatStage.Locking)
             return new(
-                "Não consegui ler ou abrir o pendrive para reservar ele.", Intact,
-                "Desconecte o pendrive, conecte de novo, atualize a lista e tente outra vez. Se repetir, tente outra porta USB.", details) { Untouched = true };
+                Texts.DiskFormatter_Explain15, Intact,
+                Texts.DiskFormatter_Explain16, details) { Untouched = true };
 
         return new(
-            "Não consegui conferir o pendrive antes de formatar.", Intact,
-            "Desconecte o pendrive, conecte de novo, atualize a lista e tente outra vez.", details) { Untouched = true };
+            Texts.DiskFormatter_Explain17, Intact,
+            Texts.DiskFormatter_Explain18, details) { Untouched = true };
     }
 
     private static DiskFormatException Swapped(string safe, string details) =>
-        Fail("O pendrive conectado agora não é o mesmo que foi escolhido, ou foi desconectado.", safe,
-            safe == Intact ? "Atualize a lista, confira o pendrive e escolha ele de novo." : FormatAgain, details);
+        Fail(Texts.DiskFormatter_Swapped, safe,
+            safe == Intact ? Texts.DiskFormatter_Swapped2 : FormatAgain, details);
 
     private static DiskFormatException Fail(string what, string safe, string @do, string details) =>
-        new(new DiskFailure(what, safe, @do, details) { Untouched = safe == Intact });
+        new(new DiskFailure(what, safe, @do, details) { Untouched = safe == Intact || safe == HddIntact || safe == DiskIntact });
+
+    /// <summary>The line of each stage in discos.log: fixed and in Portuguese, whatever the language of the screen.</summary>
+    private static string Logged(FormatStage stage, bool ownFat32) => stage switch
+    {
+        FormatStage.Locking => "Reservando o pendrive",
+        FormatStage.Partitioning => ownFat32 ? "Apagando e gravando o FAT32" : "Gravando a nova tabela de partições",
+        FormatStage.Formatting => ownFat32 ? "Esperando o Windows abrir o pendrive" : "Formatando",
+        FormatStage.Folders => "Criando as pastas",
+        FormatStage.Verifying => "Conferindo o resultado",
+        FormatStage.Done => "Pronto",
+        _ => stage.ToString(),
+    };
 
     private static string Technical(Exception e)
     {
@@ -311,14 +383,17 @@ public sealed class DiskFormatter
         public ProfileId Profile { get; } = profile;
         public DiskInfo? Disk { get; set; }
         public FormatStage Stage { get; private set; }
+        public string? EraseApaMark { get; init; }
 
         /// <summary>True from right before the first write on. Decides what the user is told about the old contents.</summary>
         public bool Touched { get; set; }
 
-        public void Enter(FormatStage stage, double percent, string text)
+        /// <param name="text">What the screen shows, in its language.</param>
+        /// <param name="logged">What discos.log keeps: always the same Portuguese line (see <see cref="Logged"/>).</param>
+        public void Enter(FormatStage stage, double percent, string text, string logged)
         {
             Stage = stage;
-            Log(text);
+            Log(logged);
             Report(percent, text);
         }
 

@@ -19,7 +19,10 @@ public sealed record AppsSnapshot(IReadOnlyList<StickApp> OnStick, IReadOnlyList
 /// <paramref name="newest"/> is the user's choice, read at each action: false (the default) installs the build tested with this PS2 Kit,
 /// whose address and checksum are fixed in the recipe, and asks GitHub nothing; true installs whatever the project published last.
 /// </summary>
-public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeOffset> now, AppRecipeSet? recipes = null, Func<bool>? newest = null)
+/// <paramref name="superNintendo"/>: the Super Nintendo section is on (stage 14, hidden until the test on a PS2). Off, the emulator
+/// recipe is not in the catalog, cannot be installed nor fetched, and the stick's Super Nintendo games are listed as plain apps, as before.
+public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeOffset> now, AppRecipeSet? recipes = null, Func<bool>? newest = null,
+    bool superNintendo = false)
 {
     /// <summary>
     /// The downloads fill the progress up to this fraction; at or above it the stick is being written. Only the downloads can be
@@ -28,21 +31,20 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     public const double DownloadShare = 0.95;
 
     private const string LanguageId = "opl-lang";
-    private const string WriteFailText = "Não consegui gravar no pendrive. Confira se ele não está protegido contra gravação ou cheio e tente de novo.";
-    private const string RemoveFailText = "Não consegui apagar o app do pendrive. Feche as janelas abertas nele, confira se não está protegido contra gravação e tente de novo.";
-    private const string CacheFailText = "Não consegui guardar o arquivo baixado neste computador. Confira se há espaço no disco e tente de novo.";
-    private const string LanguageSuffix = " No OPL, escolha o idioma em Configurações > Idioma.";
+    private static string WriteFailText => Texts.AppCenter_WriteFailText;
+    private static string RemoveFailText => Texts.AppCenter_RemoveFailText;
+    private static string CacheFailText => Texts.AppCenter_CacheFailText;
+    private static string LanguageSuffix => Texts.AppCenter_LanguageSuffix;
 
     /// <summary>Said after an install in "versão testada" of an app whose recipe has no tested build: the newest one went in.</summary>
-    public const string NoTestedText = "O PS2 Kit ainda não tem uma versão testada deste app: instalei a mais nova que o projeto publicou.";
+    public static string NoTestedText => Texts.AppCenter_NoTestedText;
 
     /// <summary>"Procurar versões novas" while the tested builds are the ones installed: which apps have something newer, and how to get it.</summary>
     public static string NewerThanTestedText(IReadOnlyList<string> titles) =>
-        $"Saiu versão mais nova de: {string.Join(", ", titles)}. O PS2 Kit continua instalando a versão testada; para instalar a mais nova, "
-        + $"marque \"{AppDownloader.NewestOptionName}\" em Configurações > Apps.";
+        TextFormat.With(Texts.AppCenter_NewerThanTestedText, string.Join(", ", titles), AppDownloader.NewestOptionName);
 
     /// <summary>Said after an install where the user accepted the newest build because the tested one is gone from its source.</summary>
-    public const string NewestInsteadText = "É a versão mais nova que o projeto publicou, ainda não testada com o PS2 Kit.";
+    public static string NewestInsteadText => Texts.AppCenter_NewestInsteadText;
 
     private bool Newest => newest?.Invoke() ?? false;
 
@@ -60,7 +62,33 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     public TimeSpan LookupBudget { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Apps of the catalog (not the language pack), in the order of apps-sources.json.</summary>
-    public IReadOnlyList<AppRecipe> Catalog => _recipes.Apps.Where(a => a.Kind == AppKind.App).ToList();
+    public IReadOnlyList<AppRecipe> Catalog => _recipes.Apps.Where(a => a.Kind == AppKind.App && Shown(a)).ToList();
+
+    /// <summary>False only for the emulator recipe while the Super Nintendo section is hidden.</summary>
+    private bool Shown(AppRecipe recipe) => superNintendo || !recipe.Id.Equals(Snes.SnesEmulator.RecipeId, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A recipe this action may use: an unknown id or the hidden emulator is refused as unknown.</summary>
+    private AppRecipe Visible(string appId)
+    {
+        var recipe = _recipes.Get(appId);
+        return Shown(recipe) ? recipe : throw new InvalidOperationException(TextFormat.With(Texts.AppRecipe_Get, appId));
+    }
+
+    /// <summary>The emulator builds this program accepts as the launcher of a Super Nintendo game.</summary>
+    public IReadOnlySet<string> SnesEmulatorSha256 => Snes.SnesEmulator.KnownSha256(_recipes);
+
+    /// <summary>
+    /// One file of an app, downloaded and checked into the cache when missing (as "Instalar" does, before any write); the path of
+    /// the checked copy. Used for the emulator every Super Nintendo game gets a copy of.
+    /// </summary>
+    public async Task<string> GetFileAsync(string appId, string fileName, CancellationToken ct, IProgress<double>? progress = null)
+    {
+        var recipe = Visible(appId);
+        var package = await DownloadAsync(Effective(recipe, Newest), ct, progress).ConfigureAwait(false);
+        return package.Files.TryGetValue(fileName, out var path) && File.Exists(path)
+            ? path
+            : throw new AppDownloadException(CacheFailText);
+    }
 
     public async Task<AppsSnapshot> ReadAsync(string root, bool checkOnline, bool force, CancellationToken ct)
     {
@@ -100,7 +128,9 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         if (!newestWanted && online && force)
             notice ??= await NewerThanTestedAsync(budget.Token, ct).ConfigureAwait(false);
 
-        var onStick = StickApps.Read(root, _recipes.Apps, versions);
+        var sha = superNintendo ? SnesEmulatorSha256 : null;
+        var onStick = StickApps.Read(root, _recipes.Apps.Where(Shown).ToList(), versions,
+            sha is null ? null : dir => Snes.SnesOnStick.ReadFolder(root, dir, sha) is not null);
         var catalog = effective.Select(r =>
         {
             var found = onStick.FirstOrDefault(a => r.Id.Equals(a.AppId, StringComparison.OrdinalIgnoreCase));
@@ -146,19 +176,26 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         bool newestIfTestedGone = false)
     {
         var newestWanted = Newest;
-        var recipe = _recipes.Get(appId);
+        var recipe = Visible(appId);
         if (recipe.Kind != AppKind.App)
-            throw new InvalidOperationException($"{recipe.Title} não é um app do catálogo: reinstale o PS2 Kit.");
+            throw new InvalidOperationException(TextFormat.With(Texts.AppCenter_InstallAsync, recipe.Title));
         RequireStick(root);
+
+        // A package that goes along (NHDDL takes Neutrino): it must be a part, in the same folder; a wrong recipe is refused before any download.
+        var companion = recipe.With is { } withId ? _recipes.Get(withId) : null;
+        if (companion is not null && (companion.Kind != AppKind.Part || !companion.Folder.Equals(recipe.Folder, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException(TextFormat.With(Texts.AppCenter_InstallAsync2, recipe.Title));
 
         // Everything is downloaded and checked first; only then does the first byte go to the stick.
         var language = withLanguage && recipe.Id.Equals("opl", StringComparison.OrdinalIgnoreCase)
             ? _recipes.Get(LanguageId)
             : null;
-        // The downloads fill the bar up to DownloadShare; the language pack is tiny, so the app gets most of it.
+        // The downloads fill the bar up to DownloadShare; the language pack is tiny, so the app gets most of it. A companion gets half.
+        var appShare = language is not null ? 0.85 : companion is not null ? 0.5 : DownloadShare;
         var fetch = new Fetch(this, newestWanted, newestIfTestedGone, ct);
-        var got = await fetch.GetAsync(recipe, Slice(progress, 0, language is null ? DownloadShare : 0.85)).ConfigureAwait(false);
-        var gotLanguage = language is null ? null : await fetch.GetAsync(language, Slice(progress, 0.85, DownloadShare)).ConfigureAwait(false);
+        var got = await fetch.GetAsync(recipe, Slice(progress, 0, appShare)).ConfigureAwait(false);
+        var gotCompanion = companion is null ? null : await fetch.GetAsync(companion, Slice(progress, appShare, DownloadShare)).ConfigureAwait(false);
+        var gotLanguage = language is null ? null : await fetch.GetAsync(language, Slice(progress, appShare, DownloadShare)).ConfigureAwait(false);
         fetch.ThrowIfTestedGone();   // one refusal for the whole install, before anything is written
         var package = got!;
         var languagePackage = gotLanguage;
@@ -166,6 +203,10 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         await OnStickAsync(root, WriteFailText, async () =>
         {
             RequireStick(root);
+            // The companion first: the app's own files, and its title.cfg last of all, only once everything else is there,
+            // so a new install cut in the middle never shows in the OPL as an app.
+            if (companion is not null && gotCompanion is not null)
+                await AppInstaller.InstallAsync(root, companion, gotCompanion, CancellationToken.None).ConfigureAwait(false);
             await AppInstaller.InstallAsync(root, recipe, package, CancellationToken.None).ConfigureAwait(false);
             if (language is not null && languagePackage is not null)
                 await AppInstaller.InstallAsync(root, language, languagePackage, CancellationToken.None).ConfigureAwait(false);
@@ -174,9 +215,11 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
 
         var text = package.FromCache
             ? FromCacheText(package)
-            : $"Instalei o {recipe.Title} ({package.Version}) no pendrive.";
+            : TextFormat.With(Texts.AppCenter_InstallAsync3, recipe.Title, package.Version);
+        if (companion is not null && gotCompanion is not null)
+            text += TextFormat.With(Texts.AppCenter_InstallAsync4, companion.Title, gotCompanion.Version);
         if (languagePackage is { FromCache: true } && !package.FromCache)
-            text += $" O idioma veio da cópia já baixada{DateText(languagePackage)}, porque {CauseText(languagePackage)}.";
+            text += TextFormat.With(Texts.AppCenter_InstallAsync5, DateText(languagePackage), CauseText(languagePackage));
         // The tested build was asked for and this recipe has none: the newest went in, and the user is told.
         if (!newestWanted && !recipe.Pinned().IsTestedPin && recipe.ReleaseApi is not null) text += " " + NoTestedText;
         if (fetch.UsedNewest) text += " " + NewestInsteadText;
@@ -186,7 +229,7 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     public async Task<string> InstallLocalAsync(string root, string elfPath, string name, CancellationToken ct)
     {
         await OnStickAsync(root, WriteFailText, () => AppInstaller.InstallLocalAsync(root, elfPath, name, CancellationToken.None)).ConfigureAwait(false);
-        return $"Instalei o {name.Replace("\r", "").Replace("\n", "").Trim()} no pendrive.";
+        return TextFormat.With(Texts.AppCenter_InstallLocalAsync, name.Replace("\r", "").Replace("\n", "").Trim());
     }
 
     public void Remove(string root, StickApp app)
@@ -195,6 +238,23 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new StickEditException(Directory.Exists(root) ? RemoveFailText : StickGameEdits.StickMissingText);
+        }
+    }
+
+    /// <summary>Said when the leftover folder of an app could not be deleted (open in a window, protected stick).</summary>
+    public static string LeftoverFailText => Texts.AppCenter_LeftoverFailText;
+
+    /// <summary>The folder the catalog app <paramref name="appId"/> left in the root of the stick; null when there is none.</summary>
+    public LeftoverFound? FindLeftover(string root, string appId) => AppInstaller.FindLeftover(root, _recipes.Get(appId));
+
+    /// <summary>Deletes the folder the catalog app <paramref name="appId"/> left in the root of the stick, with every guard of <see cref="AppInstaller.RemoveLeftover"/>.</summary>
+    public void RemoveLeftover(string root, string appId)
+    {
+        var recipe = _recipes.Get(appId);
+        try { AppInstaller.RemoveLeftover(root, recipe); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new StickEditException(Directory.Exists(root) ? LeftoverFailText : StickGameEdits.StickMissingText);
         }
     }
 
@@ -212,14 +272,14 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         await OplKit.WriteAsync(root, opl, wl, lang, CancellationToken.None).ConfigureAwait(false);
         progress?.Report(1);
 
-        var text = $"Kit do OPL gravado na pasta {OplKit.FolderName} do pendrive. O passo a passo está no arquivo LEIA-ME-ATUALIZAR.txt.";
+        var text = TextFormat.With(Texts.AppCenter_BuildKitAsync, OplKit.FolderName);
         var reason = new[] { opl, wl, lang }.FirstOrDefault(p => p.FromCache)?.FallbackReason;
         if (fetch.UsedNewest) text += " " + string.Format(KitNewestText, string.Join(", ", fetch.NewestTitles));
         return reason is null ? text : text + " " + reason;
     }
 
     /// <summary>Said after a kit where the user accepted the newest build of the apps named in {0}.</summary>
-    public const string KitNewestText = "Foi com a versão mais nova, ainda não testada com o PS2 Kit, de: {0}.";
+    public static string KitNewestText => Texts.AppCenter_KitNewestText;
 
     /// <summary>
     /// The downloads of one action. A tested build that is gone from its source does not stop the others: they are all tried,
@@ -327,9 +387,9 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
 
     private static string CauseText(AppPackage package) => package.Kind switch
     {
-        FallbackKind.RateLimited => "o GitHub limitou as consultas por agora",
+        FallbackKind.RateLimited => Texts.AppCenter_CauseText,
         FallbackKind.GitHubError => LowerFirst(ReleaseClient.GitHubTrouble(package.HttpStatus).TrimEnd('.')),
-        _ => "não há internet",
+        _ => Texts.AppCenter_CauseText2,
     };
 
     private static string LowerFirst(string text) => text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
@@ -340,9 +400,9 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         var date = DateText(package);
         return package.Kind switch
         {
-            FallbackKind.RateLimited => $"O GitHub limitou as consultas por agora: instalei a versão que já estava baixada{date}.",
-            FallbackKind.GitHubError => $"{ReleaseClient.GitHubTrouble(package.HttpStatus)[..^1]}: instalei a versão que já estava baixada{date}.",
-            _ => $"Sem internet: instalei a versão que já estava baixada{date}.",
+            FallbackKind.RateLimited => TextFormat.With(Texts.AppCenter_FromCacheText, date),
+            FallbackKind.GitHubError => TextFormat.With(Texts.AppCenter_FromCacheText2, ReleaseClient.GitHubTrouble(package.HttpStatus)[..^1], date),
+            _ => TextFormat.With(Texts.AppCenter_FromCacheText3, date),
         };
     }
 

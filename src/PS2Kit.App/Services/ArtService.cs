@@ -1,10 +1,17 @@
+using System.Security.Cryptography;
+using System.Text;
 using PS2Kit.Core.Art;
+using PS2Kit.Core.Cache;
 using PS2Kit.Core.Games;
 
 namespace PS2Kit.App.Services;
 
-public sealed class ArtService(ArtCatalog catalog, ArtInstaller installer) : IArtService
+/// <param name="previewDir">Where previews of images of the computer go; null is the cache's "previa-artes".</param>
+/// <param name="rules">The network library rule (proof before each write, Recycle Bin); null: every drive is a pendrive.</param>
+public sealed class ArtService(ArtCatalog catalog, ArtInstaller installer, string? previewDir = null, Lazy<WriteRules>? rules = null) : IArtService
 {
+    private readonly string _previewDir = previewDir ?? Path.Combine(AppPaths.CacheDir, "previa-artes");
+
     public Task<IReadOnlyDictionary<ArtType, IReadOnlyList<ArtOption>>> GetOptionsAsync(GameCode code, CancellationToken ct) =>
         catalog.GetOptionsAsync(code, ct);
 
@@ -27,15 +34,51 @@ public sealed class ArtService(ArtCatalog catalog, ArtInstaller installer) : IAr
         return found;
     }
 
-    public Task<ArtResult> InstallAsync(string artKey, string driveRoot, IReadOnlyDictionary<ArtType, ArtOption> chosen, CancellationToken ct) =>
-        installer.InstallAsync(artKey, driveRoot, chosen, ct);
+    public Task<ArtResult> InstallAsync(string artKey, string driveRoot, IReadOnlyDictionary<ArtType, ArtOption> chosen, CancellationToken ct)
+    {
+        rules?.Value.Require(driveRoot);
+        return installer.InstallAsync(artKey, driveRoot, chosen, ct);
+    }
 
-    public Task InstallLocalAsync(string artKey, string driveRoot, ArtType slot, string imagePath) =>
-        installer.InstallLocalAsync(artKey, driveRoot, slot, imagePath);
+    public Task InstallLocalAsync(string artKey, string driveRoot, ArtType slot, string imagePath)
+    {
+        rules?.Value.Require(driveRoot);
+        return installer.InstallLocalAsync(artKey, driveRoot, slot, imagePath);
+    }
 
-    public int DeleteFromDrive(string artKey, string driveRoot, ArtType slot) =>
-        ArtInstaller.DeleteArt(driveRoot, artKey, slot);
+    public Task<LocalArtPreview> PrepareLocalAsync(ArtType slot, string imagePath, CancellationToken ct) => Task.Run(() =>
+    {
+        // The same choice ArtInstaller makes when it puts the image on the stick.
+        if (installer.Converter is not { } converter || ArtInstaller.GoesAsIs(imagePath))
+        {
+            var header = ImageHeader.TryRead(imagePath);
+            return new LocalArtPreview(imagePath, new ArtConversion(header?.Width ?? 0, header?.Height ?? 0, ArtFit.Untouched));
+        }
+        // A name of its own for each image, slot and version of the file: the screen never shows an old preview from its cache.
+        var file = new FileInfo(imagePath);
+        var key = $"{file.FullName.ToUpperInvariant()}|{file.Length}|{file.LastWriteTimeUtc.Ticks}";
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
+        Directory.CreateDirectory(_previewDir);
+        var target = Path.Combine(_previewDir, $"{slot}-{hash}.png");
+        var part = target + ".part";
+        try
+        {
+            var conversion = converter.Convert(imagePath, slot, part);
+            File.Move(part, target, overwrite: true);
+            return new LocalArtPreview(target, conversion);
+        }
+        finally { if (File.Exists(part)) File.Delete(part); }
+    }, ct);
 
-    public int ImportFolder(string sourceArtFolder, string driveRoot, bool overwrite) =>
-        ArtInstaller.ImportFolder(sourceArtFolder, driveRoot, overwrite, installer.Converter);
+    public int DeleteFromDrive(string artKey, string driveRoot, ArtType slot)
+    {
+        rules?.Value.Require(driveRoot);
+        return ArtInstaller.DeleteArt(driveRoot, artKey, slot, rules?.Value.FilesFor(driveRoot));
+    }
+
+    public int ImportFolder(string sourceArtFolder, string driveRoot, bool overwrite)
+    {
+        rules?.Value.Require(driveRoot);
+        return ArtInstaller.ImportFolder(sourceArtFolder, driveRoot, overwrite, installer.Converter, rules?.Value.FilesFor(driveRoot));
+    }
 }

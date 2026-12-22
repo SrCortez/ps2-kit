@@ -37,8 +37,8 @@ public sealed partial class ThemePackage : IDisposable
         { ".png", ".jpg", ".jpeg", ".bmp", ".cfg", ".ttf", ".otf", ".adp", ".ogg", ".wav", ".txt" };
     private static readonly string[] Packages = [".zip", ".rar", ".7z"];
 
-    private const string BrokenZipText = "Não consegui abrir este zip; ele pode estar incompleto. Baixe de novo. Se for .rar ou .7z, extraia e use \"Instalar de uma pasta…\".";
-    private const string HugeFolderText = "Esta pasta tem coisa demais para eu procurar. Escolha direto a pasta do tema, que costuma começar com thm_.";
+    private static string BrokenZipText => Texts.ThemePackage_BrokenZipText;
+    private static string HugeFolderText => Texts.ThemePackage_HugeFolderText;
 
     private sealed record Entry(string Path, long Size, Func<Stream> Open);
 
@@ -66,7 +66,7 @@ public sealed partial class ThemePackage : IDisposable
         try { file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new StickEditException("Não consegui ler este arquivo. Confira se ele ainda está no lugar e tente de novo.");
+            throw new StickEditException(Texts.ThemePackage_Open);
         }
         return OpenZip(file, Path.GetFileName(path));
     }
@@ -84,7 +84,7 @@ public sealed partial class ThemePackage : IDisposable
             {
                 var name = CheckedName(e.FullName);
                 if (name.EndsWith('/')) continue;
-                if (e.IsEncrypted) throw new StickEditException("Este zip tem senha. Extraia no Windows e use \"Instalar de uma pasta…\".");
+                if (e.IsEncrypted) throw new StickEditException(Texts.ThemePackage_OpenZip);
                 entries.Add(new Entry(name, e.Length, e.Open));
             }
             return new ThemePackage(zip, entries, Path.GetFileNameWithoutExtension(zipName));
@@ -120,7 +120,7 @@ public sealed partial class ThemePackage : IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new StickEditException("Não consegui ler esta pasta. Confira se ela ainda está no lugar e tente de novo.");
+            throw new StickEditException(Texts.ThemePackage_OpenFolder);
         }
     }
 
@@ -130,12 +130,12 @@ public sealed partial class ThemePackage : IDisposable
         var name = raw.Replace('\\', '/');
         var parts = (name.EndsWith('/') ? name[..^1] : name).Split('/');
         if (name.Contains(':') || parts.Any(p => p is "" or "." or ".."))
-            throw new StickEditException("Este zip tem nomes de arquivo que tentam sair da pasta do tema, então não usei nada dele. Baixe o tema de outro lugar.");
+            throw new StickEditException(Texts.ThemePackage_CheckedName);
         foreach (var part in parts)
         {
             if (StickGameEdits.IsPlainName(part) && part[^1] is not ('.' or ' ') && !Reserved().IsMatch(part)) continue;
             var shown = new string(part.Where(c => !char.IsControl(c)).Take(80).ToArray());
-            throw new StickEditException($"O tema tem um arquivo com nome que o Windows não aceita: {shown}. Procure outra cópia do tema.");
+            throw new StickEditException(TextFormat.With(Texts.ThemePackage_CheckedName2, shown));
         }
         return name;
     }
@@ -161,24 +161,24 @@ public sealed partial class ThemePackage : IDisposable
                 continue;
             }
             if (name.Length > MaxNameLength)
-                throw new StickEditException($"O nome {name} é longo demais para o OPL. Renomeie a pasta ou o zip para até {MaxNameLength} letras e tente de novo.");
+                throw new StickEditException(TextFormat.With(Texts.ThemePackage_Find, name, MaxNameLength));
             var files = FilesOf(at).ToList();
-            if (files.Count > MaxFiles) throw new StickEditException($"O tema {name} tem mais de 1.000 arquivos e não foi instalado. Confira se escolheu a pasta certa.");
+            if (files.Count > MaxFiles) throw new StickEditException(TextFormat.With(Texts.ThemePackage_Find2, name));
             if (found.Any(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
             found.Add(new ThemeCandidate(name, files.Where(f => !IsThemeFile(f.Path)).Select(f => Last(f.Path)).ToList(),
                 files.Any(f => Path.GetExtension(f.Path).ToLowerInvariant() is ".jpg" or ".jpeg")) { Base = at });
         }
-        if (found.Count == 0) throw new StickEditException($"O arquivo {ConfigName} de {notTheme} não descreve um tema do OPL. Baixe o tema de novo.");
+        if (found.Count == 0) throw new StickEditException(TextFormat.With(Texts.ThemePackage_Find3, ConfigName, notTheme));
         return found.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     private string NothingText()
     {
-        if (_zip is null) return $"Esta pasta não tem um tema do OPL: não achei o arquivo {ConfigName}. Escolha a pasta do tema, que costuma começar com thm_.";
+        if (_zip is null) return TextFormat.With(Texts.ThemePackage_NothingText, ConfigName);
         var inner = _entries.FirstOrDefault(e => Packages.Contains(Path.GetExtension(e.Path), StringComparer.OrdinalIgnoreCase));
         return inner is null
-            ? $"Este zip não é um tema do OPL: não achei o arquivo {ConfigName}. Confira se baixou o arquivo certo."
-            : $"Dentro deste zip há outro pacote ({Last(inner.Path)}). Extraia no Windows e escolha o que está dentro.";
+            ? TextFormat.With(Texts.ThemePackage_NothingText2, ConfigName)
+            : TextFormat.With(Texts.ThemePackage_NothingText3, Last(inner.Path));
     }
 
     private static string NameOf(string folder)
@@ -212,7 +212,7 @@ public sealed partial class ThemePackage : IDisposable
     /// <summary>Copies the theme into a folder that does not exist yet, counting the bytes that really come out. Who calls cleans up after a failure.</summary>
     public void CopyTo(ThemeCandidate theme, string newFolder, IProgress<double>? progress, CancellationToken ct)
     {
-        if (Directory.Exists(newFolder)) throw new InvalidOperationException("A pasta de destino do tema já existe.");
+        if (Directory.Exists(newFolder)) throw new InvalidOperationException(Texts.ThemePackage_CopyTo);
         ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(newFolder);
         var expected = Math.Max(1, DeclaredBytes(theme));
@@ -224,7 +224,7 @@ public sealed partial class ThemePackage : IDisposable
             var relative = e.Path[theme.Base.Length..];
             if (!taken.Add(relative)) continue;
             var to = StickGameEdits.Inside(newFolder, Path.Combine(newFolder, relative))
-                ?? throw new InvalidOperationException("O arquivo do tema sairia da pasta dele.");
+                ?? throw new InvalidOperationException(Texts.ThemePackage_CopyTo2);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             try
             {
@@ -248,9 +248,9 @@ public sealed partial class ThemePackage : IDisposable
             file += read;
             total += read;
             if (file > MaxFileBytes)
-                throw new StickEditException($"O tema {themeName} tem um arquivo de mais de 16 MB e não foi instalado. Temas do OPL costumam ter até 10 MB no total; confira se escolheu o certo.");
+                throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped, themeName));
             if (total > MaxThemeBytes)
-                throw new StickEditException($"O tema {themeName} passa de 64 MB e não foi instalado. Temas do OPL costumam ter até 10 MB; confira se escolheu o certo.");
+                throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped2, themeName));
             output.Write(buffer, 0, read);
             copied(read);
         }

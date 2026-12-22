@@ -58,7 +58,7 @@ public sealed partial class CheatEditorViewModel : ObservableObject
         _findWide = findWide;
         _wideSource = wideSource;
         _cheatsStartAlone = cheatsStartAlone;
-        WindowTitle = string.Format(Format.PtBr, Strings.Cheats_Title, title, code.Value);
+        WindowTitle = string.Format(Format.Culture, Strings.Cheats_Title, title, code.Value);
         foreach (var c in current.Cheats) Items.Add(ToItem(c));
         Items.CollectionChanged += OnItemsChanged;
         foreach (var i in Items) i.PropertyChanged += OnItemChanged;
@@ -236,7 +236,7 @@ public sealed partial class CheatEditorViewModel : ObservableObject
         {
             0 => null,
             1 => Strings.Cheats_IgnoredOne,
-            var n => string.Format(Format.PtBr, Strings.Cheats_IgnoredMany, n),
+            var n => string.Format(Format.Culture, Strings.Cheats_IgnoredMany, n),
         };
         return true;
     }

@@ -308,6 +308,16 @@ public sealed class DriveCheckerTests : IDisposable
         var i = Assert.Single(DriveChecker.Check(_root, Opts()).Issues);
         Assert.Equal(CheckSeverity.Tip, i.Severity);
         Assert.Contains("sem capa", i.Title);
+        Assert.Contains("\"Baixar capas que faltam\" na aba Jogos", i.Explanation); // the button's real name
+    }
+
+    [Fact]
+    public void ExFat_tip_points_to_the_Apps_tab_by_its_name()
+    {
+        AllFolders();
+        var i = Assert.Single(DriveChecker.Check(_root, Opts("exFAT", 131072)).Issues);
+        Assert.Contains("aba Apps", i.Explanation);
+        Assert.DoesNotContain("Aplicativos", i.Explanation);
     }
 
     [Fact]

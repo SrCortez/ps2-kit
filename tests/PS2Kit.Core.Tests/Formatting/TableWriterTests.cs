@@ -20,8 +20,13 @@ public sealed class TableWriterTests
     {
         var plan = Plan(d, id);
         t.Plan = plan;
-        return TableWriter.Write(t, d, plan, plan.EarlyFat32(d.LogicalSectorSize), Signature, 0x1234, progress, () => t.Calls.Add("vai gravar"));
+        return TableWriter.Write(t, d, plan, plan.EarlyFat32(d.LogicalSectorSize), Signature, 0x1234, progress, () => t.Calls.Add("vai gravar"),
+            plan.UseGpt ? DiskId : null, plan.UseGpt ? PartId : null);
     }
+
+    private const long TiB = 1_099_511_627_776;
+    private static readonly Guid DiskId = new("0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0");
+    private static readonly Guid PartId = new("11223344-5566-7788-99AA-BBCCDDEEFF00");
 
     [Theory]
     [InlineData(ProfileId.Ps2Fat32, 8192)]
@@ -294,6 +299,10 @@ public sealed class TableWriterTests
         public byte? NewType { get; init; }
         public DiskTable Erased { get; init; } = new("MBR:00000000", true, []);
         public FormatPlan? Plan { get; set; }
+        public byte[]? Created { get; private set; }
+        public byte[]? Layout { get; private set; }
+        /// <summary>What Windows "reads back" from a GPT that was set: the layout itself, then this change.</summary>
+        public Func<DiskTable, DiskTable> GptBack { get; init; } = t => t;
 
         private void Step(string name)
         {
@@ -332,20 +341,122 @@ public sealed class TableWriterTests
         public void DeleteTable() => Step("apaga tabela");
         public void UpdateProperties() => Step("avisa");
         public void WaitForOldVolumes() => Step("espera volumes");
-        public void CreateDisk(byte[] createDisk) => Step("cria");
+        public void CreateDisk(byte[] createDisk)
+        {
+            Step("cria");
+            Created = createDisk;
+        }
 
         public void SetLayout(byte[] layout)
         {
             Step("tabela");
+            Layout = layout;
             _hasNewTable = true;
         }
 
         public DiskTable ReadTable()
         {
             Step("lê tabela");
+            if (_hasNewTable && Layout![0] == 1) return GptBack(DiskNative.ParseTable(Layout));
             return _hasNewTable
                 ? new(NewId, true, [new(1, Plan!.OffsetBytes, Plan.PartitionBytes, NewType ?? Plan.Profile.MbrType, false)])
                 : _tableBack ? new(OldId, true, [new(1, MiB, 100 * MiB, 7, false)]) : Erased;
         }
+    }
+
+    // ---- GPT of the goal "HD interno do PS2" (stage 11)
+
+    [Fact]
+    public void Gpt_plan_writes_the_gpt_create_and_layout_in_the_same_order()
+    {
+        var mbr = new FakeTarget();
+        Run(mbr, Disk(8192 * MiB), ProfileId.Ps2HddExFat);
+        var gpt = new FakeTarget();
+        var d = Disk(3 * TiB);
+        Assert.Equal(DiskNative.GptId(DiskId), Run(gpt, d, ProfileId.Ps2HddExFat));
+        Assert.True(gpt.Plan!.UseGpt);
+        // The same steps as the exFAT on MBR: the provisional FAT32 before the table, then create, layout, read back.
+        Assert.Equal(mbr.Calls, gpt.Calls);
+        Assert.Equal(DiskNative.BuildCreateGpt(DiskId), gpt.Created);
+        Assert.Equal(DiskNative.BuildGptLayout(DiskId, PartId, gpt.Plan, d.SizeBytes, 512), gpt.Layout);
+        Assert.Equal([0, 3 * TiB - MiB, MiB], gpt.Writes.Take(3).Select(w => w.Offset));
+        Assert.Equal(DiskNative.BuildCreateMbr(Signature), mbr.Created);
+    }
+
+    [Fact]
+    public void Gpt_without_ids_fails_before_the_first_write()
+    {
+        var d = Disk(3 * TiB);
+        var plan = Plan(d, ProfileId.Ps2HddExFat);
+        foreach (var (disk, part) in ((Guid?, Guid?)[])[(null, null), (DiskId, null), (null, PartId), (Guid.Empty, PartId), (DiskId, DiskId)])
+        {
+            var t = new FakeTarget { Plan = plan };
+            Assert.ThrowsAny<ArgumentException>(() =>
+                TableWriter.Write(t, d, plan, plan.EarlyFat32(512), Signature, 1, null, () => t.Calls.Add("vai gravar"), disk, part));
+            Assert.Empty(t.Calls);
+            Assert.Empty(t.Writes);
+        }
+    }
+
+    [Fact]
+    public void Ids_for_an_mbr_plan_are_refused_before_the_first_write()
+    {
+        var d = Disk();
+        var plan = Plan(d, ProfileId.Ps2ExFat);
+        var t = new FakeTarget { Plan = plan };
+        Assert.ThrowsAny<ArgumentException>(() =>
+            TableWriter.Write(t, d, plan, plan.EarlyFat32(512), Signature, 1, null, () => t.Calls.Add("vai gravar"), DiskId, PartId));
+        Assert.Empty(t.Calls);
+    }
+
+    [Fact]
+    public void Gpt_read_back_with_another_id_type_offset_or_extra_partition_is_an_error()
+    {
+        var other = new Guid("E3C9E316-0B5C-4DB8-817D-F92DF00215AE"); // MSR
+        var changes = new List<Func<DiskTable, DiskTable>>
+        {
+            t => t with { LayoutId = DiskNative.GptId(Guid.NewGuid()) },
+            t => t with { Partitions = [t.Partitions[0] with { GptType = other }] },
+            t => t with { Partitions = [t.Partitions[0] with { GptType = null }] },
+            t => t with { Partitions = [t.Partitions[0] with { Offset = 2 * MiB }] },
+            t => t with { Partitions = [t.Partitions[0] with { Length = t.Partitions[0].Length - MiB }] },
+            t => t with { Partitions = [t.Partitions[0], t.Partitions[0] with { Number = 2, GptType = other }] },
+            t => t with { Partitions = [] },
+            t => t with { IsMbr = true },
+        };
+        foreach (var change in changes)
+        {
+            var t = new FakeTarget { GptBack = change };
+            Assert.Throws<IOException>(() => Run(t, Disk(3 * TiB), ProfileId.Ps2HddExFat));
+        }
+        Assert.Equal(DiskNative.GptId(DiskId), Run(new FakeTarget(), Disk(3 * TiB), ProfileId.Ps2HddExFat));
+    }
+
+    [Fact]
+    public void Mark_survives_until_the_gpt_is_written()
+    {
+        // After the 34 sectors that the protective MBR, the GPT header and its entries take, and before the partition.
+        Assert.True(MarkedDisk.MarkOffset >= 34 * 512);
+        var t = new FakeTarget();
+        Run(t, Disk(3 * TiB), ProfileId.Ps2HddExFat);
+        Assert.True(MarkedDisk.MarkOffset + MarkedDisk.MarkBytes <= t.Plan!.OffsetBytes);
+        Assert.True(t.Writes[0].Data.AsSpan(MarkedDisk.MarkOffset).ToArray().Distinct().Count() > 100);
+        // The mark and the empty table were proved right before the GPT was created, and nothing was written since.
+        var create = t.Calls.IndexOf("cria");
+        Assert.Equal(["lê tabela", "prova mesmo disco", "lê tabela", "cria", "tabela", "avisa", "lê tabela"], t.Calls.Skip(create - 3));
+        Assert.Single(t.Writes, w => w.Offset < MiB);
+    }
+
+    [Theory]
+    [InlineData(ProfileId.Ps2ExFat)]
+    [InlineData(ProfileId.Ps2Fat32)]
+    [InlineData(ProfileId.Ps3Fat32)]
+    public void Mbr_plan_writes_the_same_sequence_as_before(ProfileId id)
+    {
+        var t = new FakeTarget();
+        Assert.Equal(NewId, Run(t, Disk(), id));
+        Assert.Equal(DiskNative.BuildCreateMbr(Signature), t.Created);
+        Assert.Equal(DiskNative.BuildMbrLayout(Signature, t.Plan!, 512), t.Layout);
+        Assert.Equal(["cria", "tabela", "avisa", "lê tabela"], t.Calls.TakeLast(4));
     }
 }

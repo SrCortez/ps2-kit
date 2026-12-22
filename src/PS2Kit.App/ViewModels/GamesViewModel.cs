@@ -11,6 +11,7 @@ using PS2Kit.Core.Client;
 using PS2Kit.Core.Copy;
 using PS2Kit.Core.Drive;
 using PS2Kit.Core.Games;
+using PS2Kit.Core.Sharing;
 using PS2Kit.Core.Ul;
 using PS2Kit.Core.Zso;
 
@@ -29,13 +30,20 @@ public sealed partial class GamesViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly IOpticalDriveService _optical;
     private readonly ITaskbarProgress _taskbar;
+    private readonly IMemoryCardBackend? _memoryCards;
 
     /// <param name="taskbar">The taskbar button that shows the work in course; defaults to none.</param>
     /// <param name="ps1Art">Art of the PS1 games (its own catalog); defaults to <paramref name="art"/>.</param>
     /// <param name="optical">The CD/DVD readers; defaults to none (the real list is handed over by the app).</param>
+    /// <param name="memoryCards">The memory cards of the stick ("Memory cards…"); without it the button stays off.</param>
+    /// <param name="ps1Fixes">"Correções prontas…" for PS1 games (stage 16); false while it is hidden (<see cref="PendingFeatures.Ps1Fixes"/>):
+    /// then no button, command or shortcut reaches it.</param>
     public GamesViewModel(IGamesBackend backend, IArtService art, IDriveService drives, IDialogService dialogs,
-        IArtService? ps1Art = null, IOpticalDriveService? optical = null, ITaskbarProgress? taskbar = null)
+        IArtService? ps1Art = null, IOpticalDriveService? optical = null, ITaskbarProgress? taskbar = null,
+        IMemoryCardBackend? memoryCards = null, bool ps1Fixes = false)
     {
+        _ps1Fixes = ps1Fixes;
+        _memoryCards = memoryCards;
         _taskbar = taskbar ?? NullTaskbarProgress.Instance;
         _optical = optical ?? new NoOpticalDrives();
         _backend = backend;
@@ -85,9 +93,14 @@ public sealed partial class GamesViewModel : ObservableObject
         DeleteCommand.NotifyCanExecuteChanged();
         HashCommand.NotifyCanExecuteChanged();
         ConfigureCommand.NotifyCanExecuteChanged();
+        Ps1FixesCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowPs1Fixes));
         CheatsCommand.NotifyCanExecuteChanged();
         ConvertCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ConvertButtonText));
+        OnPropertyChanged(nameof(ConvertButtonTip));
         OnPropertyChanged(nameof(ConfigureHint));
+        OnPropertyChanged(nameof(ConfigureTip));
         OnPropertyChanged(nameof(CheatsHint));
         // Cleared first: new art saved under the same file name must still reload the preview.
         SelectedCoverPath = null;
@@ -115,46 +128,66 @@ public sealed partial class GamesViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDrive))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(MemoryCardsCommand), nameof(ConfigureCommand), nameof(Ps1FixesCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial DriveTarget? Target { get; private set; }
 
     public bool HasDrive => Target is not null;
 
     [ObservableProperty] public partial bool OldOpl { get; set; }
 
-    /// <summary>"Gravar como ZSO": compressed games (OPL 1.2 only). Exclusive with <see cref="OldOpl"/>.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ZsoNote))]
-    public partial bool Zso { get; set; }
+    /// <summary>"Compactado (ZSO)": compressed games (OPL 1.2 only). Exclusive with <see cref="OldOpl"/>.</summary>
+    [ObservableProperty] public partial bool Zso { get; set; }
 
-    /// <summary>The OPL 1.2 notice shown under the ZSO option while it is on; empty otherwise.</summary>
-    public string ZsoNote => Zso ? Strings.Games_ZsoNote : "";
+    /// <summary>"Inteiro": neither split nor compressed. Choosing it turns the other two off.</summary>
+    public bool WritesWhole
+    {
+        get => !OldOpl && !Zso;
+        set
+        {
+            if (!value) return;
+            if (OldOpl) OldOpl = false;
+            if (Zso) Zso = false;
+        }
+    }
+
+    /// <summary>The opposite of <see cref="NewNames"/>, for its own radio button.</summary>
+    public bool NamesWithCode
+    {
+        get => !NewNames;
+        set { if (value) NewNames = false; }
+    }
+
+    /// <summary>What the chosen way of writing means.</summary>
+    public string HowHint => Zso ? Strings.Games_HowZsoHint : OldOpl ? Strings.Games_HowPartsHint : Strings.Games_HowWholeHint;
+
+    /// <summary>What the chosen file name looks like; games in parts have a naming of their own.</summary>
+    public string NameHint => OldOpl ? Strings.Games_NamePartsHint : NewNames ? Strings.Games_NamePlainHint : Strings.Games_NameCodeHint;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
         nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(ClearFinishedCommand), nameof(RemovePendingCommand),
-        nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(MemoryCardsCommand), nameof(ConfigureCommand), nameof(Ps1FixesCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsAdding { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(CancelPrepareCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(CancelPrepareCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(MemoryCardsCommand), nameof(ConfigureCommand), nameof(Ps1FixesCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsPreparing { get; private set; }
 
     /// <summary>A panel action (rename, delete, fill art…) is working on the drive.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsUsingDrive))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(MemoryCardsCommand), nameof(ConfigureCommand), nameof(Ps1FixesCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsPanelBusy { get; internal set; }
 
     /// <summary>Set by <see cref="MainViewModel"/> while a disk is formatted or tested: no drive is read or written.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(LockNotice))]
     [NotifyCanExecuteChangedFor(nameof(AddToDriveCommand), nameof(ImportArtFolderCommand), nameof(RefreshCommand),
-        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(ConfigureCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
+        nameof(AddFilesCommand), nameof(ReadFromDiscCommand), nameof(AddFolderCommand), nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(RenameCommand), nameof(DeleteCommand), nameof(FillArtCommand), nameof(FixNamesCommand), nameof(ConvertManyCommand), nameof(ExportListCommand), nameof(HashCommand), nameof(LeftoversCommand), nameof(CheckDriveCommand), nameof(MemoryCardsCommand), nameof(ConfigureCommand), nameof(Ps1FixesCommand), nameof(CheatsCommand), nameof(UpgradeConfigsCommand), nameof(ConvertCommand))]
     public partial bool IsLocked { get; set; }
 
     /// <summary>"Baixar capas que faltam" is running (shows its progress and Cancelar).</summary>
@@ -174,8 +207,12 @@ public sealed partial class GamesViewModel : ObservableObject
     /// <summary>The drive is being read or written by anything of this screen, also by what does not block it.</summary>
     public bool IsUsingDrive => IsAdding || IsPreparing || IsPanelBusy || _quickUses > 0;
 
+    /// <summary>Something of this screen may have written on the drive (a copy, a panel action); plain reads of the list do not count.</summary>
+    public event Action? DriveWritten;
+
     partial void OnIsAddingChanged(bool value)
     {
+        if (!value) DriveWritten?.Invoke();
         OnPropertyChanged(nameof(IsUsingDrive));
         OnPropertyChanged(nameof(HasProgress));
     }
@@ -192,7 +229,10 @@ public sealed partial class GamesViewModel : ObservableObject
     /// <summary>Same, for work that is already async (it runs off the UI thread too).</summary>
     private Task<T> UseDriveAsync<T>(Func<Task<T>> work) => UseDriveCoreAsync(() => Task.Run(work));
 
-    private async Task<T> UseDriveCoreAsync<T>(Func<Task<T>> start)
+    /// <summary>Same, for work that only reads the drive: it does not count as a write (see <see cref="DriveWritten"/>).</summary>
+    private Task<T> ReadDriveAsync<T>(Func<T> work) => UseDriveCoreAsync(() => Task.Run(work), readOnly: true);
+
+    private async Task<T> UseDriveCoreAsync<T>(Func<Task<T>> start, bool readOnly = false)
     {
         _quickUses++;
         OnPropertyChanged(nameof(IsUsingDrive));
@@ -204,6 +244,7 @@ public sealed partial class GamesViewModel : ObservableObject
         {
             _quickUses--;
             OnPropertyChanged(nameof(IsUsingDrive));
+            if (!readOnly) DriveWritten?.Invoke();
         }
     }
 
@@ -298,26 +339,28 @@ public sealed partial class GamesViewModel : ObservableObject
 
     /// <summary>pt-BR notice about ul parts with no ul.cfg record (leftovers of an interrupted copy), or null.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand), nameof(RenameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand), nameof(RenameCommand))]
     public partial string? OrphanPartsMessage { get; private set; }
 
     /// <summary>False when ul.cfg was lost: the parts are probably whole games, so "Apagar sobras…" is not even shown.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteOrphanPartsCommand), nameof(RepairUlCommand))]
     public partial bool CanOfferOrphanDelete { get; private set; }
-    [ObservableProperty] public partial string InstalledHeader { get; private set; } = string.Format(Format.PtBr, Strings.Games_InstalledHeader, 0);
+    [ObservableProperty] public partial string InstalledHeader { get; private set; } = string.Format(Format.Culture, Strings.Games_InstalledHeader, 0);
 
     /// <summary>True: "Tekken 5.iso". False: "SLUS_210.59.Tekken 5.iso". Only for whole ISOs; ul has its own naming.</summary>
     [ObservableProperty] public partial bool NewNames { get; set; }
 
     partial void OnOldOplChanged(bool value)
     {
+        if (RefuseOptionHere(value, TargetAction.SplitForOldOpl)) { OldOpl = false; return; }
         if (value && Zso) Zso = false; // revalidates by itself
         else RevalidateAll();
     }
 
     partial void OnZsoChanged(bool value)
     {
+        if (RefuseOptionHere(value, TargetAction.Convert)) { Zso = false; return; }
         if (value && OldOpl) OldOpl = false; // revalidates by itself
         else RevalidateAll();
     }
@@ -378,7 +421,7 @@ public sealed partial class GamesViewModel : ObservableObject
         RebuildShown(selectKey: null);
         DuplicatesOnDrive = null;
         SetOldConfigs([]);
-        SetOrphanParts([], listLost: false);
+        SetOrphanParts([], listLost: false, interrupted: false);
         UpdateInstalledHeader();
         if (target is null)
         {
@@ -387,7 +430,7 @@ public sealed partial class GamesViewModel : ObservableObject
         }
         SetStatus(null);
         Zso = false;
-        OldOpl = target.FileSystem == TargetFileSystem.Fat32 || _drives.HasUlCfg(target.Root);
+        OldOpl = !IsNetworkLibrary && (target.FileSystem == TargetFileSystem.Fat32 || _drives.HasUlCfg(target.Root));
         NewNames = false; // always the code in the name, whatever is on the drive (see GameNaming)
         Target = WithNaming(target);
         await RescanAsync();
@@ -395,7 +438,8 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void SetStatus(string? message, bool isError = false)
     {
-        StatusMessage = message;
+        // In the network library no failure nor space check speaks of a pendrive.
+        StatusMessage = IsNetworkLibrary ? LibraryWords.Fix(message) : message;
         StatusIsError = isError;
     }
 
@@ -410,14 +454,16 @@ public sealed partial class GamesViewModel : ObservableObject
     }
 
     private void UpdateInstalledHeader() =>
-        InstalledHeader = string.Format(Format.PtBr, Strings.Games_InstalledHeader, Installed.Count);
+        InstalledHeader = string.Format(Format.Culture, Strings.Games_InstalledHeader, Installed.Count);
 
-    private void SetOrphanParts(IReadOnlyList<string> parts, bool listLost)
+    private void SetOrphanParts(IReadOnlyList<string> parts, bool listLost, bool interrupted)
     {
         _orphanParts = parts;
-        CanOfferOrphanDelete = parts.Count > 0 && !listLost;
-        OrphanPartsMessage = parts.Count == 0 ? null : string.Format(Format.PtBr,
-            listLost ? Strings.Games_UlListLost : Strings.Games_OrphanParts, parts.Count, UlCfgFile.DescribeParts(parts));
+        // With a repair stopped in the middle, nothing is recovered nor deleted before it is undone.
+        CanOfferOrphanDelete = parts.Count > 0 && !listLost && !interrupted;
+        OrphanPartsMessage = parts.Count == 0 ? null : string.Format(Format.Culture,
+            interrupted ? Strings.Games_UlInterrupted : listLost ? Strings.Games_UlListLost : Strings.Games_OrphanParts,
+            parts.Count, UlCfgFile.DescribeParts(parts));
     }
 
     /// <summary>
@@ -430,7 +476,7 @@ public sealed partial class GamesViewModel : ObservableObject
         ScanResult scan;
         try
         {
-            scan = await UseDriveAsync(() => _backend.Scan(target.Root));
+            scan = await ReadDriveAsync(() => _backend.Scan(target.Root));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -440,7 +486,7 @@ public sealed partial class GamesViewModel : ObservableObject
         if (!SameRoot(Target, target)) return true; // drive changed meanwhile
         selectKey ??= SelectedKey; // read now: the user may have picked another game during the scan
         var games = scan.Games;
-        SetOrphanParts(scan.OrphanUlParts, scan.UlListLost);
+        SetOrphanParts(scan.OrphanUlParts, scan.UlListLost, scan.UlRepairInterrupted);
         Installed.Clear();
         foreach (var g in games.OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase))
             Installed.Add(new InstalledGameViewModel(g));
@@ -450,7 +496,7 @@ public sealed partial class GamesViewModel : ObservableObject
         var dups = DriveScanner.DuplicateCodes(games.Where(g => g.Storage != GameStorage.Ps1).ToList());
         DuplicatesOnDrive = dups.Count == 0
             ? null
-            : string.Format(Format.PtBr, Strings.Games_DuplicatesOnDrive, string.Join(", ", dups.Select(c => c.Value)));
+            : string.Format(Format.Culture, Strings.Games_DuplicatesOnDrive, string.Join(", ", dups.Select(c => c.Value)));
         await RefreshOldConfigsAsync(target);
         return true;
     }
@@ -472,8 +518,11 @@ public sealed partial class GamesViewModel : ObservableObject
         return files.Count == 0 ? Task.CompletedTask : AddPathsAsync(files);
     }
 
+    /// <summary>Not in the network library: only .iso and .zso files of the PC go there.</summary>
+    private bool CanReadFromDisc() => CanUseDrive() && !IsNetworkLibrary;
+
     /// <summary>Reads the game from the disc in a CD/DVD reader; the reader is only read, never written.</summary>
-    [RelayCommand(CanExecute = nameof(CanUseDrive))]
+    [RelayCommand(CanExecute = nameof(CanReadFromDisc))]
     private Task ReadFromDiscAsync()
     {
         var readers = _optical.List();
@@ -525,7 +574,7 @@ public sealed partial class GamesViewModel : ObservableObject
         var failed = false;
         try
         {
-            var prepared = await _backend.PrepareAsync(paths.ToList(), target, OldOpl, Zso, cts.Token);
+            var prepared = await _backend.PrepareAsync(paths.ToList(), ForChecks(target), OldOpl, Zso, cts.Token);
             // Same root is enough: a refresh of the drive list hands over a new DriveTarget (fresh free space).
             if (!SameRoot(Target, target)) return;
             target = Target!;
@@ -538,11 +587,19 @@ public sealed partial class GamesViewModel : ObservableObject
                 if (p.DuplicateOf is null && p.Disc is { } disc &&
                     Pending.Any(x => x.Model.Disc?.Code == disc.Code))
                     item.MarkDuplicate(disc.Code);
-                item.Revalidate(target, OldOpl, Zso);
+                item.Revalidate(ForChecks(target), OldOpl, Zso, IsNetworkLibrary);
                 Pending.Add(item);
                 added++;
             }
-            SetStatus(added == 0 ? Strings.Games_NothingFound : null, isError: added == 0);
+            // Packages of a folder with no PS2 ISO inside are left out quietly; one line says how many, never one per package.
+            var skipped = prepared.SkippedPackages switch
+            {
+                0 => null,
+                1 => Strings.Games_SkippedPackagesOne,
+                var n => string.Format(Format.Culture, Strings.Games_SkippedPackagesMany, n),
+            };
+            if (added == 0) SetStatus(skipped is null ? Strings.Games_NothingFound : $"{Strings.Games_NothingFound} {skipped}", isError: true);
+            else SetStatus(skipped);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -583,18 +640,37 @@ public sealed partial class GamesViewModel : ObservableObject
         }
     }
 
-    private bool CanDeleteOrphanParts() => CanUseDrive() && CanOfferOrphanDelete;
+    private bool CanDeleteOrphanParts() => CanUseDrive() && CanOfferOrphanDelete && !IsNetworkLibrary;
 
     [RelayCommand(CanExecute = nameof(CanDeleteOrphanParts))]
     private async Task DeleteOrphanPartsAsync()
     {
         if (Target is not { } t || !CanOfferOrphanDelete) return;
-        if (!_dialogs.Confirm(string.Format(Format.PtBr, Strings.Games_OrphanPartsConfirm, _orphanParts.Count,
-                UlCfgFile.DescribeParts(_orphanParts)))) return;
+        // The question counts what will really go: whole games out of the list stay (they can be recovered).
+        UlOrphanPlan plan;
+        try
+        {
+            plan = await ReadDriveAsync(() => _backend.PlanOrphanUlDelete(t.Root));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(ErrorReporter.Banner(e, Strings.Games_ScanFailed), isError: true);
+            return;
+        }
+        if (plan.Interrupted) { SetStatus(UlRepair.InterruptedText, isError: true); return; }
+        var kept = plan.WholeGames.Concat(plan.Unchecked).ToList();
+        if (plan.Deletable.Count == 0)
+        {
+            SetStatus(string.Format(Format.Culture, Strings.Games_OrphanPartsNoneToDelete, string.Join(", ", kept)));
+            return;
+        }
+        var question = string.Format(Format.Culture, Strings.Games_OrphanPartsConfirm, plan.Deletable.Count, UlCfgFile.DescribeParts(plan.Deletable));
+        if (kept.Count > 0) question += Environment.NewLine + Environment.NewLine + string.Format(Format.Culture, Strings.Games_OrphanPartsKept, string.Join(", ", kept));
+        if (!_dialogs.Confirm(question)) return;
         try
         {
             var n = await UseDriveAsync(() => _backend.DeleteOrphanUlParts(t.Root));
-            SetStatus(string.Format(Format.PtBr, Strings.Games_OrphanPartsDeleted, n));
+            SetStatus(string.Format(Format.Culture, Strings.Games_OrphanPartsDeleted, n));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -606,7 +682,7 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void OnItemChanged(PendingGameViewModel item)
     {
-        if (Target is { } t) item.Revalidate(t, OldOpl, Zso);
+        if (Target is { } t) item.Revalidate(ForChecks(t), OldOpl, Zso, IsNetworkLibrary);
         AddToDriveCommand.NotifyCanExecuteChanged();
     }
 
@@ -619,7 +695,7 @@ public sealed partial class GamesViewModel : ObservableObject
     private void RevalidateAll()
     {
         if (Target is not { } t) return;
-        foreach (var p in Pending) p.Revalidate(t, OldOpl, Zso);
+        foreach (var p in Pending) p.Revalidate(ForChecks(t), OldOpl, Zso, IsNetworkLibrary);
         AddToDriveCommand.NotifyCanExecuteChanged();
     }
 
@@ -639,6 +715,9 @@ public sealed partial class GamesViewModel : ObservableObject
     {
         if (IsLocked) return;
         var queue = Pending.Where(p => p.CanAdd).ToList();
+        var copyAllowed = false;
+        if (Target is { } first && !AgreesToCopy(queue, first, out copyAllowed)) return;
+        _copyAllowed = copyAllowed;
         IsAdding = true;
         SetStatus(null);
         var cancelled = false;
@@ -653,20 +732,20 @@ public sealed partial class GamesViewModel : ObservableObject
                 var item = queue[i];
                 if (ct.IsCancellationRequested) { cancelled = true; break; }
                 var target = RefreshTarget()!;
-                item.Revalidate(target, OldOpl, Zso);
+                item.Revalidate(ForChecks(target), OldOpl, Zso, IsNetworkLibrary);
                 if (!item.CanAdd)
                 {
-                    item.Result = item.Problem;
+                    item.Result = Words(item.Problem);
                     item.ResultIsError = true;
                     continue;
                 }
 
-                ProgressText = string.Format(Format.PtBr, Strings.Games_CopyingNofM, i + 1, queue.Count, item.Title);
+                ProgressText = string.Format(Format.Culture, Strings.Games_CopyingNofM, i + 1, queue.Count, item.Title);
                 ProgressPercent = 0;
                 SpeedText = null;
                 StageText = null;
                 _queueIndex = i;
-                QueueText = string.Format(Format.PtBr, Strings.Progress_QueueGame, i + 1, queue.Count);
+                QueueText = string.Format(Format.Culture, Strings.Progress_QueueGame, i + 1, queue.Count);
                 ReportQueue(op, 0);
                 item.IsWorking = true;
                 item.Result = Strings.Games_Copying;
@@ -699,7 +778,7 @@ public sealed partial class GamesViewModel : ObservableObject
                     // A short line on the row (what to do); the four parts and the technical text open with "Ver detalhes".
                     anyFailed = true;
                     var (text, info) = ErrorReporter.Line(e, Strings.Games_CopyFailed);
-                    item.Result = text;
+                    item.Result = Words(text);
                     item.ResultError = info;
                     item.ResultIsError = true;
                 }
@@ -722,6 +801,9 @@ public sealed partial class GamesViewModel : ObservableObject
         RefreshTarget();
         await RescanAsync();
         RevalidateAll();
+        // The failed ones stay in the list, not done: the same button copies only them (the done ones are skipped).
+        if (anyFailed && !cancelled && queue.Count(i => i.ResultIsError && !i.IsDone) is var failed and > 0)
+            SetStatus(string.Format(Format.Culture, Strings.Games_QueueSomeFailed, failed), isError: true);
     }
 
     /// <summary>
@@ -755,7 +837,7 @@ public sealed partial class GamesViewModel : ObservableObject
             StageText = p.Stage;
             ReportQueue(op, p.BytesTotal > 0 ? (double)p.BytesDone / p.BytesTotal : 0);
         });
-        var result = await _backend.AddAsync(item.Model, target, enabled, progress, ct);
+        var result = await _backend.AddAsync(item.Model, target, enabled, progress, ct, _copyAllowed);
 
         var notFound = result.Art.NotFound.ToList();
         var failed = result.Art.Failed.ToList();
@@ -768,11 +850,16 @@ public sealed partial class GamesViewModel : ObservableObject
         item.IsDone = true;
         var parts = new List<string> { Strings.Games_Done };
         if (result.Warning is { Length: > 0 } w) parts.Add(w);
-        if (notFound.Count > 0) parts.Add(string.Format(Format.PtBr, Strings.Games_ArtNotFound, ArtLabels.Join(notFound)));
-        if (failed.Count > 0) parts.Add(string.Format(Format.PtBr, Strings.Games_ArtFailed, ArtLabels.Join(failed)));
-        item.Result = string.Join(" ", parts);
+        if (result.Art.BorrowedFrom is { } from) parts.Add(string.Format(Format.Culture, Strings.Games_ArtBorrowed, from));
+        if (result.Art.MadeFor is { } made) parts.Add(string.Format(Format.Culture, Strings.Games_ArtMadeFor, made));
+        if (notFound.Count > 0) parts.Add(string.Format(Format.Culture, Strings.Games_ArtNotFound, ArtLabels.Join(notFound)));
+        if (failed.Count > 0) parts.Add(string.Format(Format.Culture, Strings.Games_ArtFailed, ArtLabels.Join(failed)));
+        item.Result = Words(string.Join(" ", parts));
         item.ResultIsError = false;
     }
+
+    /// <summary>The text as the current target should say it: "a biblioteca de rede" there, unchanged on a pendrive.</summary>
+    private string? Words(string? text) => IsNetworkLibrary ? LibraryWords.Fix(text) : text;
 
     private bool CanEditList() => !IsAdding;
 
@@ -823,7 +910,7 @@ public sealed partial class GamesViewModel : ObservableObject
     }
 
     /// <summary>Any selected game; a PS2 game with no code is allowed here so the click can say why it cannot.</summary>
-    private bool CanRename() => CanUseDrive() && Selected is not null;
+    private bool CanRename() => CanUseDrive() && Selected is not null && NetGameReason(Selected).Length == 0;
 
     [RelayCommand(CanExecute = nameof(CanRename))]
     private async Task RenameAsync()
@@ -923,11 +1010,13 @@ public sealed partial class GamesViewModel : ObservableObject
             IsPanelBusy = false;
         }
 
-        SetStatusAfter(reread, string.Format(Format.PtBr, Strings.Names_Done, done), isError: failures.Count > 0);
-        if (failures.Count > 0) _dialogs.ShowError(ReportLines.AsError(Strings.Names_SomeFailed, string.Format(Format.PtBr, Strings.Names_Done, done), failures));
+        SetStatusAfter(reread, string.Format(Format.Culture, Strings.Names_Done, done), isError: failures.Count > 0);
+        if (failures.Count > 0)
+            _dialogs.ShowError(ReportLines.AsError(Strings.Names_SomeFailed, string.Format(Format.Culture, Strings.Names_Done, done),
+                [.. failures.Select(f => Words(f)!)]));
     }
 
-    private bool CanDelete() => CanUseDrive() && Selected is not null;
+    private bool CanDelete() => CanUseDrive() && Selected is not null && NetGameReason(Selected).Length == 0;
 
     /// <summary>Most files named in the question before "e mais N arquivos".</summary>
     private const int DeleteListMax = 5;
@@ -942,7 +1031,7 @@ public sealed partial class GamesViewModel : ObservableObject
         DeletePlan plan;
         try
         {
-            plan = await UseDriveAsync(() => _backend.PlanDelete(t.Root, game, all));
+            plan = await ReadDriveAsync(() => _backend.PlanDelete(t.Root, game, all));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -954,7 +1043,10 @@ public sealed partial class GamesViewModel : ObservableObject
         }
         if (!SameRoot(Target, t) || !CanDelete()) return; // things changed while the plan was made
 
-        if (!_dialogs.ConfirmDanger(DeleteMessage(t.Root, row.Title, plan), Strings.Delete_Confirm)) return;
+        var library = IsNetworkLibrary;
+        LinkState? original = library ? await UseDriveAsync(() => OriginalOf(t.Root, row)) : null;
+        if (!_dialogs.ConfirmDanger(DeleteMessage(t.Root, row.Title, plan, original),
+                library ? Strings.Net_DeleteConfirm : Strings.Delete_Confirm)) return;
         if (!SameRoot(Target, t)) return; // the drive changed while the question was open
         if (!CanDelete()) { SetStatus(BusyMessage, isError: true); return; }
 
@@ -979,29 +1071,33 @@ public sealed partial class GamesViewModel : ObservableObject
             IsPanelBusy = false;
         }
         if (failures.Count == 0) SetStatusAfter(reread, Strings.Games_Deleted);
-        else if (failures is [StickGameEdits.StickMissingText]) SetStatus(StickGameEdits.StickMissingText, isError: true);
-        else SetStatusAfter(reread, string.Format(Format.PtBr, Strings.Games_DeleteFailed, string.Join(" ", failures)), isError: true);
+        else if (failures.Count == 1 && failures[0] == StickGameEdits.StickMissingText) SetStatus(StickGameEdits.StickMissingText, isError: true);
+        else SetStatusAfter(reread, string.Format(Format.Culture, Strings.Games_DeleteFailed, string.Join(" ", failures)), isError: true);
     }
 
     /// <summary>The question: what goes (names relative to the drive, at most five), the art and the folder that stays.</summary>
-    private static string DeleteMessage(string root, string title, DeletePlan plan)
+    /// <param name="original">In the network library, where the original of the game is; null on a pendrive.</param>
+    private static string DeleteMessage(string root, string title, DeletePlan plan, LinkState? original = null)
     {
         var names = plan.Files.Select(f => Path.GetRelativePath(root, f))
             .Concat(plan.Folders.Select(f => Path.GetRelativePath(root, f).TrimEnd('\\') + "\\"))
             .ToList();
-        var lines = new List<string>
+        var header = original switch
         {
-            string.Format(Format.PtBr, Strings.Delete_Question, title),
-            "",
-            Strings.Delete_WhatGoes,
+            null => Strings.Delete_WhatGoes,
+            // The game file leaves only the network: its original stays in the games folder.
+            LinkState.OriginalInGamesFolder => Strings.Net_OriginalStays,
+            _ => Strings.Net_DeleteHeader,
         };
+        var lines = new List<string> { string.Format(Format.Culture, Strings.Delete_Question, title), "", header };
         lines.AddRange(names.Take(DeleteListMax));
-        if (names.Count > DeleteListMax) lines.Add(string.Format(Format.PtBr, Strings.Delete_AndMore, names.Count - DeleteListMax));
-        if (plan.ArtFiles.Count > 0) { lines.Add(""); lines.Add(Strings.Delete_ArtGoes); }
+        if (names.Count > DeleteListMax) lines.Add(string.Format(Format.Culture, Strings.Delete_AndMore, names.Count - DeleteListMax));
+        if (plan.ArtFiles.Count > 0) { lines.Add(""); lines.Add(original is null ? Strings.Delete_ArtGoes : Strings.Net_ArtGoes); }
+        if (original is { } state && RecycleReason(state) is { } why) { lines.Add(""); lines.Add(why); }
         if (plan.KeptFolder is { } kept)
         {
             lines.Add("");
-            lines.Add(string.Format(Format.PtBr, Strings.Delete_SavesKept, Path.GetRelativePath(root, kept)));
+            lines.Add(string.Format(Format.Culture, Strings.Delete_SavesKept, Path.GetRelativePath(root, kept)));
         }
         return string.Join("\n", lines);
     }
@@ -1029,7 +1125,7 @@ public sealed partial class GamesViewModel : ObservableObject
             var progress = new Progress<ArtFillProgress>(p =>
             {
                 if (!ReferenceEquals(_operation, op)) return;   // a late report of a job that ended
-                ProgressText = string.Format(Format.PtBr, Strings.Fill_Progress, p.Done, p.Total, p.Title);
+                ProgressText = string.Format(Format.Culture, Strings.Fill_Progress, p.Done, p.Total, p.Title);
                 ProgressPercent = p.Total > 0 ? p.Done * 100.0 / p.Total : 0;
                 if (p.Total > 0) IsProgressIndeterminate = false;
                 ReportOperation(op, p.Done, p.Total);
@@ -1066,7 +1162,13 @@ public sealed partial class GamesViewModel : ObservableObject
         else if (failed) SetStatusAfter(reread, failText ?? Strings.Fill_Failed, isError: true);
         else if (report is not null)
         {
-            SetStatusAfter(reread, report.CoversPut == 1 ? Strings.Fill_DoneOne : string.Format(Format.PtBr, Strings.Fill_Done, report.CoversPut));
+            SetStatusAfter(reread, report.CoversPut == 1 ? Strings.Fill_DoneOne : string.Format(Format.Culture, Strings.Fill_Done, report.CoversPut));
+            if (report.Borrowed.Count > 0)
+                _dialogs.ShowReport(Strings.Fill_BorrowedTitle,
+                    [Strings.Fill_BorrowedHint, .. ReportLines.Capped(report.Borrowed.Select(b => $"{b.Title}: {b.From}").ToList())]);
+            if (report.MadeFor.Count > 0)
+                _dialogs.ShowReport(Strings.Fill_MadeForTitle,
+                    [Strings.Fill_MadeForHint, .. ReportLines.Capped(report.MadeFor.Select(b => $"{b.Title}: {b.From}").ToList())]);
             if (report.WithoutCover.Count > 0)
                 _dialogs.ShowReport(Strings.Fill_ReportTitle, ReportLines.Capped(report.WithoutCover.Select(w => $"{w.Title}: {w.Why}").ToList()));
         }
@@ -1081,7 +1183,7 @@ public sealed partial class GamesViewModel : ObservableObject
         try
         {
             var count = await UseDriveAsync(() => _art.ImportFolder(folder, t.Root, overwrite: false));
-            SetStatus(string.Format(Format.PtBr, Strings.Games_ArtImported, count));
+            SetStatus(string.Format(Format.Culture, Strings.Games_ArtImported, count));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

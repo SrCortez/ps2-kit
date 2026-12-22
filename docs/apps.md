@@ -39,9 +39,56 @@ antes de gravar qualquer coisa no pendrive. A lista (endereços, nomes, tamanhos
 | Open PS2 Loader | `ps2homebrew/Open-PS2-Loader`, release `latest`: `OPNPS2LD.ELF` | 1.2.0 Beta 2271, de 03/12/2026 | AFL-3.0 | `APPS\OPL\OPNPS2LD.ELF` |
 | Idioma português (Brasil) do OPL | mesma release: `OPNPS2LD-LANGS.7z` (abre com a SharpCompress), `lang_Portuguese_BR.lng` e `font_Portuguese_BR.ttf` | a do mesmo OPL | AFL-3.0 | `LNG\` na raiz |
 | wLaunchELF | `ps2homebrew/wLaunchELF`, release `latest`: `BOOT.ELF` | de 03/12/2026 (o projeto não numera) | sem licença declarada no GitHub | `APPS\wLaunchELF\BOOT.ELF` |
+| wLaunchELF ISR | `israpps/wLaunchELF_ISR`, release `latest`: `BOOT-EXFAT.ELF` (só a variante que lê exFAT) | de 14/01/2026 (o projeto não numera), 356.052 bytes | sem licença declarada no GitHub | `APPS\wLaunchELF_ISR\BOOT-EXFAT.ELF` |
+| NHDDL | `pcm720/nhddl`, release `v1.2.2`: `nhddl-v1.2.2.zip` (só o `nhddl.elf`) | 1.2.2 (sempre fixa) | AFL-3.0 | `APPS\NHDDL\nhddl.elf` |
+| Neutrino (vai junto com a NHDDL) | `ps2max32/neutrino`, mas baixado da release `v1.2.2` da NHDDL: `neutrino_v1.8.0-35-g7b6e14b.7z` (68 arquivos: `neutrino.elf`, `version.txt`, `config\*.toml`, `modules\*`) | 1.8.0-35 (sempre fixa) | AFL-3.0 | `APPS\NHDDL\` |
 | Cheat Device | `root670/CheatDevicePS2`, release `v1.7.5` (`.zip`: `cheatdevice.elf`, `CheatDatabase.zip`, `CheatDevicePS2.ini`) | 1.7.5 (sempre fixa) | GPL-3.0 | `APPS\CheatDevice\` |
 
 Nenhum deles é distribuído pelo PS2 Kit; o programa só baixa e grava no pendrive do próprio usuário.
+
+Os cartões de avaliação dos três apps da Etapa 8 estão em `docs/cartoes-etapa-08.md`. O Apollo Save Tool, proposto no
+mesmo desenho, ficou de fora: o mantenedor respondeu "ainda não" em 17/12/2026.
+
+**wLaunchELF ISR e o R3Z.** O ISR entra como app à parte, ao lado do wLaunchELF de sempre (o Kit do OPL continua com o
+`ps2homebrew/wLaunchELF`). Há um candidato mais novo, o `saildot4k/wLaunchELF_R3Z` (4.80, com português e exFAT;
+cartão 🟡 de 15/12/2026 no registro de repositórios), à espera do teste no PS2. Se passar, **ele pode substituir o ISR**
+no catálogo: troca de receita, nada mais. Por enquanto nada muda.
+
+### Receita com pasta, pacote que vai junto e pasta que sobra (Etapa 8)
+
+- **Nome com pasta.** Um nome de `Files` pode ter **uma** pasta: `config/system.toml`. Vale só o que
+  `AppNames.CheckRecipePath` aceita (letras, números, `.`, `_`, `-`; separador `/`; sem `..`, sem parte vazia, sem
+  terminar em ponto, sem nome reservado do Windows); um teste passa por todas as receitas. Nome **sem** `/` casa como
+  sempre, pelo último nome, em qualquer pasta do pacote. Nome **com** `/` casa pelo caminho dentro do pacote (sem
+  diferenciar maiúsculas), igual a ele ou dentro de outras pastas (`pacote/config/system.toml`); nenhum ou mais de um:
+  erro. O destino vem **sempre** do nome da receita; o caminho de dentro do pacote só serve para comparar. A lista é
+  exata: arquivo que não está nela nunca sai do pacote.
+- **Pacote que vai junto (`With` e `Kind: "Part"`).** A NHDDL leva o Neutrino: a receita `nhddl` tem
+  `"With": "neutrino"`, e a `neutrino` é `Part`, com a mesma `Folder` e sem `Boot`. Os dois são baixados e conferidos
+  antes de qualquer gravação (se um falha, nada é gravado); o Neutrino é gravado primeiro e o `title.cfg` da NHDDL por
+  último, para uma instalação cortada no meio não aparecer no OPL. Uma `Part` não aparece no catálogo e não se instala
+  sozinha. O crédito na tela Sobre vai ao projeto escrito no `Source` da parte (`ps2max32/neutrino`), não ao
+  repositório de onde ela é baixada.
+- **Pasta que sobra (`Leftover`).** `"Leftover": { "Folder": "nhddl" }` é a pasta que o app cria na raiz do pendrive
+  quando roda no PS2. Ao remover o app, se ela existe, uma segunda pergunta (Cancelar como padrão, botão "Apagar a
+  pasta") oferece apagá-la. Só é apagada se o nome é um nome simples, fora das pastas do OPL e do PS2 Kit (`DVD`, `CD`,
+  `APPS`, `ART`, `CFG`, `VMC`, `CHT`, `THM`, `POPS`, `LNG`, `KIT-OPL`), direto na raiz, e se ela não é um atalho, não tem
+  atalho dentro e não tem nenhum `.elf` (com `.elf` é uma NHDDL montada à mão em `nhddl\`). Nesses casos a pergunta não
+  aparece e o resultado diz só que a pasta continua lá. O campo para "pasta com dados da pessoa, nunca apagar"
+  (`HoldsUserData`, pensado para o Apollo) **não** foi feito, porque nenhuma receita o usa.
+
+### Como trocar a versão do par NHDDL e Neutrino
+
+Os dois mudam **juntos**, numa versão nova do PS2 Kit (a situação "Versão nova disponível" vem só da soma do
+`nhddl.elf`; trocar só o Neutrino não apareceria para a pessoa).
+
+1. Na release nova da NHDDL, ler a nota: qual Neutrino ela pede e qual vem anexado.
+2. Baixar os dois para uma pasta temporária **fora do repositório**, conferir tamanho e SHA-256 com o `digest` do
+   GitHub e **só listar** o conteúdo (`tar -tf` do Windows abre `.7z`). Não executar nada.
+3. Refazer a lista `Files` do `neutrino` com o que o pacote traz (todos os `config/*.toml`, todos os `modules/*`,
+   `neutrino.elf`, `version.txt`; nunca `README.md` nem `udpfs_server/`), e trocar `Url`, `Asset`, `Size`, `Sha256`
+   e `Version` das duas receitas. Conferir se o pacote ganhou uma pasta por fora (não atrapalha) ou nomes repetidos.
+4. Ajustar `AppRecipesTests` (contagens e somas), rodar `dotnet test` e refazer o roteiro do console.
 
 ### Versão testada (padrão) e "a mais nova" (escolha)
 
@@ -141,8 +188,9 @@ Cheat Device: a linha `boot1 =` do `CheatDevicePS2.ini` passa a apontar para `ma
    arquivo e que é preciso uma versão mais nova do PS2 Kit. O download para de ler assim que passa do tamanho anunciado (no
    máximo 64 MB), e desiste com "tempo esgotado" se a conexão ficar 30 s sem mandar nada (um download lento que
    continua chegando não é cortado).
-2. Extrai **só os nomes da receita** (casando pelo nome do arquivo, ignorando a pasta), grava com o nome da receita
-   (nunca o caminho do pacote), no máximo 64 MB por arquivo; `.ELF` confere `7F 45 4C 46`. O `.zip` que vem dentro do
+2. Extrai **só os nomes da receita** (nome sem pasta: casando pelo nome do arquivo, ignorando a pasta; nome com pasta:
+   pelo caminho, ver "Receita com pasta"), grava com o nome da receita (nunca o caminho do pacote), no máximo 64 MB por
+   arquivo; `.ELF` confere `7F 45 4C 46`. O `.zip` que vem dentro do
    `.7z` do idioma é extraído com um nome fixo (`interno.zip`), nunca com o nome que está no pacote.
 3. Grava no pendrive cada arquivo como `<nome>.part` e renomeia no fim. `title.cfg` em UTF-8 sem BOM:
    `title=<nome>` e `boot=<arquivo>`.
@@ -268,3 +316,12 @@ ver "· versão testada" nas linhas do OPL e do wLaunchELF, instalar, e, quando 
 compilação (num computador sem a testada no cache), ver a pergunta "Quer instalar a mais nova?": responder Não e ver
 que nada mudou; responder Sim e ver a linha do pendrive dizer "Mais nova que a versão testada…" com o **Atualizar**
 apagado, e a caixa das Configurações continuar desmarcada.
+
+### Etapa 8: wLaunchELF ISR, NHDDL e Neutrino (ainda por fazer)
+
+Roteiro completo em `docs/testes/2026-12-17-mais-apps.md`. Nada foi testado num PS2: (1) cada app abre pela lista de
+apps do OPL e pelo wLaunchELF; (2) o wLaunchELF ISR abre num pendrive em exFAT e em FAT32 e copia um arquivo do
+pendrive para o memory card; (3) a NHDDL abre de `APPS\NHDDL`, acha o Neutrino sem erro e lista os jogos de `DVD\` e
+`CD\`; (4) o Neutrino abre um jogo de DVD em exFAT, um em FAT32 e um de CD (se der erro de configuração, testar o plano
+B: `neutrino\` na raiz); (5) jogo em partes e `.zso` não aparecem na NHDDL (se aparecerem, corrigir o aviso); (6) ver
+que pasta cada um criou na raiz, conferir o nome com a receita (`nhddl`) e remover pelo PS2 Kit.

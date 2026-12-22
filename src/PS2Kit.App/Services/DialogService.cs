@@ -159,8 +159,20 @@ public sealed class DialogService : IDialogService
     public void ShowDriveCheck(DriveCheckViewModel vm) =>
         new DriveCheckDialog { DataContext = vm, Owner = Owner }.ShowDialog();
 
+    public void ShowMemoryCards(MemoryCardsViewModel vm) =>
+        new MemoryCardsDialog { DataContext = vm, Owner = Owner }.ShowDialog();
+
+    public bool PickUlRepair(UlRepairViewModel vm) =>
+        new UlRepairDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
+
     public bool ShowGameConfig(GameConfigViewModel vm) =>
         new GameConfigDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
+
+    public bool ShowPs1Config(Ps1ConfigViewModel vm) =>
+        new Ps1ConfigDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
+
+    public void ShowPs1Fixes(Ps1FixesViewModel vm) =>
+        new Ps1FixesDialog { DataContext = vm, Owner = Owner }.ShowDialog();
 
     public bool ShowCheatEditor(CheatEditorViewModel vm) =>
         new CheatEditorDialog { DataContext = vm, Owner = Owner }.ShowDialog() == true;
@@ -179,7 +191,7 @@ public sealed class DialogService : IDialogService
     {
         if (!Directory.Exists(path))
         {
-            Inform(string.Format(Format.PtBr, Strings.Dialog_FolderMissing, path));
+            Inform(string.Format(Format.Culture, Strings.Dialog_FolderMissing, path));
             return;
         }
         // The path is one argument of its own: never parsed as options of the Explorer.

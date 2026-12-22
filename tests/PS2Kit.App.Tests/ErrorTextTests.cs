@@ -72,7 +72,10 @@ public sealed class ErrorTextTests
         foreach (var e in new Exception[]
                  {
                      new StickEditException("Escolha um jogo."), new ZsoTooLargeException(), new DiscReadException("D:", null),
-                     new InvalidZsoException("ZSO ruim."),
+                     new InvalidZsoException("ZSO ruim."), new PS2Kit.Core.Cso.InvalidCsoException(),
+                     PS2Kit.Core.Packages.PackageException.Of(PS2Kit.Core.Packages.PackageProblem.Damaged),
+                     new PS2Kit.Core.Redump.RedumpListException(PS2Kit.Core.Redump.RedumpListException.NotAListText),
+                     new PS2Kit.Core.Copy.SourceChangedException(),
                  })
             Assert.Equal(e.Message, ErrorText.For(e, What).Do);
     }

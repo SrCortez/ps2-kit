@@ -95,8 +95,8 @@ public sealed class BackupTests : IDisposable
     }
 
     [Theory]
-    [InlineData(TargetFileSystem.Fat32, 4_294_967_296L, BackupDrivePolicy.Fat32BigFileText)]
-    [InlineData(TargetFileSystem.Other, 4_294_967_296L, BackupDrivePolicy.UnknownFsBigFileText)]
+    [InlineData(TargetFileSystem.Fat32, 4_294_967_296L, "Esta unidade é FAT32 e não guarda arquivos maiores que 4 GB. Escolha outra unidade.")]
+    [InlineData(TargetFileSystem.Other, 4_294_967_296L, "Não consegui confirmar que esta unidade guarda arquivos maiores que 4 GB. Escolha outra unidade (NTFS ou exFAT).")]
     [InlineData(TargetFileSystem.Fat32, 4_294_967_295L, null)]
     [InlineData(TargetFileSystem.Other, 1_000L, null)]
     [InlineData(TargetFileSystem.ExFat, 9_000_000_000L, null)]

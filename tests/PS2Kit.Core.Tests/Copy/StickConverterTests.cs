@@ -219,7 +219,7 @@ public sealed class StickConverterTests : IDisposable
     }
 
     [Fact]
-    public async Task Convert_refuses_ul_and_ps1()
+    public async Task Convert_refuses_ps1_and_ul_without_parts()
     {
         var ul = new InstalledGame(new GameCode(Code), "J", GameStorage.Ul, Path.Combine(Drive, "ul.cfg"), 1, []);
         var ps1 = new InstalledGame(new GameCode(Code), "J", GameStorage.Ps1, Path.Combine(Drive, "POPS", "J.VCD"), 1, []);

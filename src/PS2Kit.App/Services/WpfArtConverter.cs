@@ -13,7 +13,7 @@ public sealed class WpfArtConverter : IArtConverter
     private const long MaxFileBytes = 64L * 1024 * 1024;
     private const long MaxPixels = 100_000_000;
 
-    public void Convert(string sourcePath, ArtType type, string targetPath)
+    public ArtConversion Convert(string sourcePath, ArtType type, string targetPath)
     {
         if (new FileInfo(sourcePath).Length > MaxFileBytes) throw new ArtConvertException(Strings.Art_LocalTooBig);
         var file = new MemoryStream(File.ReadAllBytes(sourcePath)); // from here on, a failure is about the content, not the disk
@@ -21,20 +21,23 @@ public sealed class WpfArtConverter : IArtConverter
         if ((long)header.Width * header.Height > MaxPixels) throw new ArtConvertException(Strings.Art_LocalTooBig);
 
         var png = new MemoryStream();
+        ArtFit fit;
         try
         {
             file.Position = 0;
             var encoder = new PngBitmapEncoder { Interlace = PngInterlaceOption.Off };
-            encoder.Frames.Add(BitmapFrame.Create(Draw(file, type)));
+            encoder.Frames.Add(BitmapFrame.Create(Draw(file, type, out fit)));
             encoder.Save(png);
         }
         catch (OutOfMemoryException) { throw new ArtConvertException(Strings.Art_LocalTooBig); }
         // The codecs of Windows report a bad picture with many types of exception, and here nothing else can fail.
         catch (Exception) { throw new ArtConvertException(Strings.Art_LocalDamaged); }
         File.WriteAllBytes(targetPath, png.ToArray());
+        var (width, height) = ArtStandard.SizeOf(type);
+        return new ArtConversion(width, height, fit);
     }
 
-    private static BitmapSource Draw(Stream file, ArtType type)
+    private static BitmapSource Draw(Stream file, ArtType type, out ArtFit fit)
     {
         var frame = BitmapDecoder.Create(file, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad).Frames[0];
         // Colours multiplied by the transparency while the size changes: otherwise soft edges get a dark outline.
@@ -44,14 +47,20 @@ public sealed class WpfArtConverter : IArtConverter
         var (width, height) = ArtStandard.SizeOf(type);
         double ratio = (double)image.PixelWidth / image.PixelHeight / ((double)width / height);
         int drawnWidth = width, drawnHeight = height;
+        fit = ArtFit.Resized;
         if (Math.Abs(ratio - 1) <= MaxCropDifference)
         {
             int w = Math.Clamp((int)Math.Round(image.PixelWidth / Math.Max(ratio, 1)), 1, image.PixelWidth);
             int h = Math.Clamp((int)Math.Round(image.PixelHeight * Math.Min(ratio, 1)), 1, image.PixelHeight);
+            if (w < image.PixelWidth || h < image.PixelHeight) fit = ArtFit.Cropped;
             image = new CroppedBitmap(image, new Int32Rect((image.PixelWidth - w) / 2, (image.PixelHeight - h) / 2, w, h));
         }
-        else if (ratio > 1) drawnHeight = Math.Max(1, (int)Math.Round(height / ratio));
-        else drawnWidth = Math.Max(1, (int)Math.Round(width * ratio));
+        else
+        {
+            fit = ArtFit.Padded;
+            if (ratio > 1) drawnHeight = Math.Max(1, (int)Math.Round(height / ratio));
+            else drawnWidth = Math.Max(1, (int)Math.Round(width * ratio));
+        }
 
         image = new TransformedBitmap(image, new ScaleTransform((double)drawnWidth / image.PixelWidth, (double)drawnHeight / image.PixelHeight));
         int gotWidth = image.PixelWidth, gotHeight = image.PixelHeight;

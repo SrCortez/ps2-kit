@@ -17,6 +17,18 @@
                    Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
         <TextBlock Text="{Binding CopyMessage}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,0,0,8" />
 
+        <!-- Redump: the list is downloaded from libretro-database only when the person clicks for it, or chosen from a file. -->
+        <TextBlock Text="{Binding RedumpText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap" Margin="0,8,0,4"
+                   Visibility="{Binding RedumpText, Converter={StaticResource NullToCollapsed}}"
+                   Binding.TargetUpdated="OnSpoken" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="{Binding RedumpListText}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,0,0,4"
+                   Visibility="{Binding RedumpListText, Converter={StaticResource NullToCollapsed}}" />
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <Button Content="{x:Static app:Strings.Hash_RedumpDownload}" Command="{Binding DownloadListCommand}" Margin="0,0,10,0" />
+            <Button Content="{Binding ChooseListText}" Command="{Binding ChooseListCommand}"
+                    AutomationProperties.Name="{Binding ChooseListText}" />
+        </StackPanel>
+
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="{x:Static app:Strings.Hash_Copy}" Command="{Binding CopyCommand}" Margin="0,0,10,0" />
             <Button Content="{Binding ActionText}" Click="OnAction" />

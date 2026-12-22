@@ -26,7 +26,7 @@ public sealed record DriveTarget(string Root, TargetFileSystem FileSystem, long 
     {
         var full = Path.GetFullPath(root);
         var volume = Path.GetPathRoot(full)
-            ?? throw new ArgumentException("Não consegui descobrir a unidade deste caminho. Escolha uma letra de unidade ou uma pasta válida.", nameof(root));
+            ?? throw new ArgumentException(Texts.DriveTarget_FromRoot, nameof(root));
         string format;
         long free;
         bool ready;
@@ -39,10 +39,10 @@ public sealed record DriveTarget(string Root, TargetFileSystem FileSystem, long 
         }
         catch (Exception e) when (e is ArgumentException or UnauthorizedAccessException or IOException)
         {
-            throw new IOException($"A unidade {volume} não é uma unidade local acessível. Conecte o pendrive ou escolha uma pasta de uma unidade local.", e);
+            throw new IOException(TextFormat.With(Texts.DriveTarget_FromRoot2, volume), e);
         }
         if (!ready)
-            throw new IOException($"A unidade {volume} não está pronta. Confira se o pendrive está conectado e tente de novo.");
+            throw new IOException(TextFormat.With(Texts.DriveTarget_FromRoot3, volume));
         var fs = format.ToUpperInvariant() switch
         {
             "FAT32" => TargetFileSystem.Fat32,

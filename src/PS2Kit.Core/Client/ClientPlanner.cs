@@ -6,6 +6,7 @@ using PS2Kit.Core.Formatting;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Library;
 using PS2Kit.Core.Ps1;
+using PS2Kit.Core.Ul;
 
 namespace PS2Kit.Core.Client;
 
@@ -25,7 +26,7 @@ public static class ClientPlanner
     /// <summary>Per PS1 game besides its VCDs: two memory cards and the copy of POPSTARTER.ELF that launches it.</summary>
     private const long Ps1PerGameBytes = 2 * 131072 + 167700;
 
-    private static readonly CultureInfo Pt = new("pt-BR");
+    private static CultureInfo Pt => TextFormat.Culture;
 
     public static ProfileId DefaultProfile(TargetFileSystem fs) => fs == TargetFileSystem.Fat32 ? ProfileId.Ps2Fat32 : ProfileId.Ps2ExFat;
 
@@ -81,8 +82,7 @@ public static class ClientPlanner
         var bad = r.Games.Where(g => r.Extents.TryGetValue(StickExam.KeyOf(g), out var n) && n > limit)
             .Select(g => g.Title).Distinct().ToList();
         if (bad.Count == 0) return null;
-        return $"{bad.Count} jogo(s) do pendrive está(ão) gravado(s) em pedaços ({string.Join(", ", bad.Take(3))}{(bad.Count > 3 ? "…" : "")}) "
-            + "e o OPL pode travar ou não achar. Para consertar, escolha \"Manter alguns\": o pendrive é formatado e os jogos voltam inteiros.";
+        return TextFormat.With(Texts.ClientPlanner_FragmentationWarning, bad.Count, string.Join(", ", bad.Take(3)), (bad.Count > 3 ? "…" : ""));
     }
 
     private sealed record Computed(
@@ -271,14 +271,16 @@ public static class ClientPlanner
         var problems = new List<string>();
         var warnings = new List<string>();
         bool fat32 = IsFat32(k.Profile);
-        const string NoCode = " não tem código e não pode ser partido para FAT32. Desmarque o jogo ou escolha o perfil exFAT.";
-        const string KeepNoCode = " não tem código e não pode ir para o backup. Desmarque o jogo (ele será apagado na formatação) ou use Somente adicionar.";
-        const string ZsoBig = " é um arquivo .zso e não pode ser partido para FAT32. Desmarque o jogo ou escolha o perfil exFAT.";
+        var NoCode = Texts.ClientPlanner_NoCode;
+        var KeepNoCode = Texts.ClientPlanner_KeepNoCode;
+        var ZsoBig = Texts.ClientPlanner_ZsoBig;
 
+        // Both modes touch files at the root (and "Manter alguns" formats): never with a repair of ul.cfg stopped in the middle.
+        if (r.UlRepairInterrupted) problems.Add(UlRepair.UpdateInterruptedText);
         if (!k.Space.Fits)
         {
             double over = Math.Max(0.1, Math.Ceiling(-k.Space.RemainingBytes / (1024.0 * 1024 * 1024) * 10) / 10);
-            problems.Add($"Não cabe: passa {over.ToString("0.0", Pt)} GB do espaço. Desmarque jogos ou use um pendrive maior.");
+            problems.Add(TextFormat.With(Texts.ClientPlanner_Build, over.ToString("0.0", Pt)));
         }
 
         var uses = new List<NameUse>();
@@ -320,15 +322,14 @@ public static class ClientPlanner
             if (arriving.Count == 0)
             {
                 // Two games that stay (names fixed in step 2): fixed there.
-                problems.Add($"Dois jogos ficariam com o nome {list[0].Name}. Edite o nome de um deles no passo Arrumar.");
+                problems.Add(TextFormat.With(Texts.ClientPlanner_Build2, list[0].Name));
                 continue;
             }
             // Only entering games of the same code: the name cannot be edited for the same game (no rename row), so
             // the way out is to unmark one of them.
             if (!strayHere && list.All(u => u.Entering && SameCode(u.Code, list[0].Code)))
             {
-                problems.Add($"{string.Join(" e ", list.Select(u => names[u.Index].Game.Name))} são o mesmo jogo (código {list[0].Code!.Value.Value}) "
-                    + "e teriam o mesmo nome. Desmarque um dos dois.");
+                problems.Add(TextFormat.With(Texts.ClientPlanner_Build3, string.Join(Texts.ClientPlanner_And, list.Select(u => names[u.Index].Game.Name)), list[0].Code!.Value.Value));
                 continue;
             }
             // Windows keeps one file per name: an entering game cannot take a name in use. When the other game has
@@ -340,7 +341,7 @@ public static class ClientPlanner
                 names[u.Index] = n with { SuggestedTitle = SuggestionFor(n.Title, u.Code!.Value) };
             }
             var shown = list.FirstOrDefault(u => !u.Entering)?.Name ?? arriving[0].Name;
-            problems.Add($"Já existe {shown} neste pendrive. Mude o nome de um dos dois.");
+            problems.Add(TextFormat.With(Texts.ClientPlanner_Build4, shown));
         }
 
         var coded = names.Where(e => e.Game.Code is not null).ToList();
@@ -349,24 +350,22 @@ public static class ClientPlanner
         foreach (var e in coded)
         {
             if (stayingUl.TryGetValue(e.Game.Code!.Value.Value, out var ul))
-                warnings.Add($"{e.Game.Name} tem o mesmo código de {ul.Title}, que já está no pendrive em formato ul, e só um dos dois pode ser gravado. Desmarque um deles.");
+                warnings.Add(TextFormat.With(Texts.ClientPlanner_Build5, e.Game.Name, ul.Title));
         }
         foreach (var grp in coded.GroupBy(e => e.Game.Code!.Value.Value, StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1))
         {
             // ul.cfg keeps one record per code: two split copies of one code cannot both be written.
             var split = grp.Where(e => targets[names.IndexOf(e)] == GameStorage.Ul).ToList();
             if (split.Count > 1)
-                problems.Add($"{string.Join(" e ", split.Select(e => e.Game.Name))} são o mesmo jogo (código {grp.Key}) "
-                    + "e só um deles pode ser gravado neste pendrive FAT32. Desmarque um dos dois.");
+                problems.Add(TextFormat.With(Texts.ClientPlanner_Build6, string.Join(Texts.ClientPlanner_And, split.Select(e => e.Game.Name)), grp.Key));
             else
-                warnings.Add($"{string.Join(" e ", grp.Select(e => e.Game.Name))} são o mesmo jogo (código {grp.Key}). "
-                    + $"{(grp.Count() == 2 ? "Os dois" : "Todos")} ocupam espaço e dividem as mesmas artes no OPL.");
+                warnings.Add(TextFormat.With(Texts.ClientPlanner_Build7, string.Join(Texts.ClientPlanner_And, grp.Select(e => e.Game.Name)), grp.Key, (grp.Count() == 2 ? Texts.ClientPlanner_BothOf : Texts.ClientPlanner_AllOf)));
         }
 
         foreach (var g in c.NewPs1Games.Where(g => g.Problem is not null)) problems.Add(g.Problem!);
         foreach (var grp in c.NewPs1Games.Where(g => g.Problem is null)
                      .GroupBy(g => Ps1Names.VcdFileName(g, 1), StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1))
-            problems.Add($"Dois jogos de PS1 escolhidos ficam com o mesmo nome no pendrive: {grp.Key}. Desmarque um deles.");
+            problems.Add(TextFormat.With(Texts.ClientPlanner_Build8, grp.Key));
 
         if (FragmentationWarning(r, c.Mode) is { } frag) warnings.Add(frag);
 

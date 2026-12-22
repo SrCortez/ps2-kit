@@ -11,6 +11,7 @@ chamadas do Windows em `DiskDevice` e os formatos de bytes em `DiskNative`.
 | 2 | `DiskPolicy` e as contas do `FormatPlan` (e do FAT32 próprio) | Toda recusa previsível acontece com o pendrive intacto |
 | 3 | Travar **todos** os volumes do disco, provar o disco de novo numa alça nova e só então desmontar | Arquivo aberto impede a trava, e nada foi apagado. Nunca desmontamos sem trava |
 | 4 | Ler a lista de novo e comparar a identidade inteira, com a trava na mão | Fecha a janela entre o passo 1 e a trava |
+| 4a | Abrir o disco só para leitura, provar **nessa alça** que é o escolhido e ler o bloco 0. Com a marca do formato clássico do PS2 (APA), parar sem gravar, a menos que o pedido traga a marca desse mesmo bloco 0 | O Windows mostra esse disco como vazio, mesmo cheio de jogos e saves. Ver "Disco no formato clássico do PS2" |
 | 5 | Registrar "vai apagar" no log | Fica escrito qual disco, antes da primeira gravação |
 | 6 | Abrir o disco físico, conferir **nessa alça** e zerar 3 áreas de 1 MiB (início, fim e começo da partição) | Última prova antes da primeira gravação |
 | 6a | Setor de 512: apagar a tabela, esperar até 3 s pelo fim dos volumes antigos, conferir a alça e a marca e gravar um FAT32 na posição da partição | Ver "Por que o FAT32 vem antes da tabela" |
@@ -170,6 +171,44 @@ Disco sem número de série: aceito só se as **duas** fontes disserem que não 
 
 - **Marca perdida no meio da gravação:** o texto cita troca ou desconexão e também pendrive falsificado ou com defeito, que pode não
   guardar o que foi gravado, e manda usar outro.
+- Depois que a gravação começou, os textos falam em "disco" (o mesmo caminho formata pendrive, cartão e HD em adaptador
+  USB). Antes dela, nas recusas que já existiam, continuam falando em "pendrive".
+
+### Disco no formato clássico do PS2
+
+Vale para **todos os objetivos**, inclusive o formatar de **Atualizar pendrive**, sempre no passo 4a: com os volumes
+travados, depois da segunda conferência e antes da primeira gravação (decisão de 17/12/2026).
+
+- `IDiskOps.ReadFirstSector` abre o disco com `Access.Read`, prova o disco nessa alça (`RequireChosen`) e devolve o
+  primeiro setor (512 ou 4096 bytes). Não grava nada.
+- `ApaHeader.IsIn`: `A`, `P`, `A` e um byte zero a partir do byte 4 (ps2sdk, `libapa`). Sem a marca, a formatação segue
+  com os mesmos bytes e a mesma ordem de antes.
+- Com a marca, a recusa leva `DiskFailure.Kind = ApaFound`, `Untouched = true` e `DiskFailure.ApaMark`: o SHA-256 dos
+  primeiros 512 bytes, em hexadecimal maiúsculo (`ApaHeader.Mark`). O texto fala em "disco": "Este disco está no formato
+  clássico do PS2 e pode ter jogos e saves. O PS2 Kit parou sem apagar nada."
+- Falha ao ler, setor com menos de 512 bytes ou qualquer exceção: para, sem apagar ("Não consegui ler o começo deste
+  disco…"). Falha fechada.
+- **A autorização fica presa ao conteúdo, não à identidade.** O pedido ao processo elevado (versão 2) leva
+  `EraseApaMark` (64 caracteres `0-9A-F`, conferidos no canal; nulo sem autorização), em qualquer objetivo. O processo
+  elevado só apaga se a marca do bloco 0 lido agora for **igual** à autorizada. Diferente: para de novo, com a recusa e
+  a marca novas, e "A marca do bloco 0 não é a autorizada" nos detalhes. Isso cobre dois discos com a mesma identidade
+  (sem número de série, mesmo tamanho, mesmo adaptador). Marca enviada para disco sem a marca APA: não atrapalha, segue.
+- O canal recusa mensagem `Failed` com marca fora do formato, com marca sem `ApaFound`, ou com `ApaFound` sem marca.
+
+**Na tela Formatar**, a caixa **Apagar também o formato clássico do PS2** aparece em qualquer objetivo, só para o disco
+que parou, com o mesmo nome. A tela esquece a recusa quando esse disco some de uma leitura da lista (também quando a
+leitura falha) ou volta com outro nome, e depois de uma formatação que terminou ou que começou a gravar. A caixa se
+desmarca ao trocar de disco, de objetivo ou ao reler a lista. Marcada, envia a marca da recusa; desmarcada, não envia
+nada.
+
+**Em Atualizar pendrive** não há caixa e nunca se envia marca: o `ClientFormatStep` troca o "o que fazer" da recusa por
+"Nada foi apagado. Se quer mesmo começar do zero com este disco, use a tela Formatar…". O trabalho salvo volta para
+"backup conferido", com o backup guardado: dá para clicar em Formatar de novo ou descartar
+(`JobBackupTests.Declined_format_waits_with_backup_kept`, caso "formato clássico").
+
+Riscos aceitos: a leitura do bloco 0 é a única prova; um disco clássico com o bloco 0 danificado não para. A marca cobre
+só os primeiros 512 bytes: dois discos clássicos com o mesmo bloco 0 byte a byte valeriam pela mesma autorização (o
+bloco 0 do APA tem soma de verificação, datas e nomes, então isso é improvável, não impossível).
 
 ## Quem formata
 
@@ -292,7 +331,8 @@ thread da janela e entrega ao `FormatClient` a identidade **que foi mostrada**, 
 
 ### Pastas do usuário
 
-O disco que guarda a pasta de jogos de PS2 ou a de PS1 (Configurações), ou a pasta de um backup do "Atualizar pendrive" que
+O disco que guarda a pasta de jogos de PS2 ou a de PS1 (Configurações), a pasta de ROMs do Super Nintendo, a pasta de
+correções de PS1 (as duas desde 21/12/2026), ou a pasta de um backup do "Atualizar pendrive" que
 ainda é necessário, **não pode ser formatado**. Quem guarda os jogos num HD externo
 USB via esse HD na lista, ao lado do pendrive.
 
@@ -322,6 +362,8 @@ USB via esse HD na lista, ao lado do pendrive.
   (64.000.000.000 bytes), a leitura mais rígida.
 - Trocar de disco ou de objetivo limpa tudo. Atualizar a lista também limpa, se mudou a identidade, um volume, o espaço
   ocupado ou a letra.
+- Depois de uma parada no formato clássico do PS2, aparece a caixa **Apagar também o formato clássico do PS2** (ver
+  "Disco no formato clássico do PS2"). Ela também se desmarca ao trocar de disco, de objetivo ou ao reler a lista.
 - As contas do `FormatPlan` são feitas antes da pergunta do Windows.
 - Enter não formata, nem na caixa de texto nem com o botão vermelho em foco (espaço e mouse funcionam).
 
@@ -434,6 +476,23 @@ roda até 3 vezes, com 5 segundos entre elas, e a última precisa dar 0 (toda sa
 As primeiras execuções reais (02/12/2026) passaram em disco em branco e falharam em disco já usado. Um teste de diagnóstico, já
 removido do código, mediu quem segurava o volume e comparou sequências. A decisão
 está em "Por que o FAT32 vem antes da tabela".
+
+## Limite de tamanho por objetivo
+
+`FormatProfile.MaxDiskBytes` diz o maior disco de cada objetivo: 2 TB nos objetivos de pendrive e HD externo. A
+`DiskPolicy` recebe o objetivo; sem objetivo, vale 2 TB. Os barramentos aceitos são os mesmos em todos (7, 12 e 13).
+
+Todas as chamadas de `DiskPolicy.WhyNot` e o limite de cada uma:
+
+| Onde | Limite |
+|---|---|
+| `FormatViewModel.RefreshAsync` (lista da tela) | o do objetivo escolhido; 2 TB sem objetivo |
+| `FormatViewModel.FindFormatted` (teste de capacidade) | o do objetivo da formatação feita |
+| `FormatClient.Prepare` (antes do UAC) | o do objetivo pedido |
+| `DiskFormatter.Run` (processo elevado) | o do objetivo pedido |
+| `ClientBackend` (Atualizar pendrive) | 2 TB, sempre |
+
+A tela relê a lista quando o objetivo troca o limite ou o texto de recusa.
 
 ## O que NÃO foi verificado
 

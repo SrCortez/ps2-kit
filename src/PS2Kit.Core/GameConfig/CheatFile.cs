@@ -98,25 +98,25 @@ public static class CheatFile
     public static string? Problem(IReadOnlyList<Cheat> cheats)
     {
         if (cheats.Count > MaxCheats)
-            return $"São {cheats.Count} cheats e o OPL aceita no máximo {MaxCheats}. Tire algumas cheats da lista.";
+            return TextFormat.With(Texts.CheatFile_Problem, cheats.Count, MaxCheats);
         for (var i = 0; i < cheats.Count; i++)
         {
             var c = cheats[i];
             var name = c.Name.Trim();
             var who = $"Cheat {i + 1} ({name})";
-            if (name.Length == 0) return $"{who}: o nome está vazio. Escreva um nome para a cheat.";
+            if (name.Length == 0) return TextFormat.With(Texts.CheatFile_Problem2, who);
             if (name.Contains('#') || name.Contains("//", StringComparison.Ordinal))
-                return $"{who}: o nome não pode ter # nem //. Tire esses sinais do nome.";
+                return TextFormat.With(Texts.CheatFile_Problem3, who);
             if (name.Contains('\n') || name.Contains('\r'))
-                return $"{who}: o nome tem uma quebra de linha. Escreva o nome em uma linha só.";
+                return TextFormat.With(Texts.CheatFile_Problem4, who);
             if (Hex16.IsMatch(name.Replace(" ", "")))
-                return $"{who}: o nome parece um código (16 dígitos de 0 a 9 e A a F) e o OPL leria como código. Escreva um nome com letras.";
+                return TextFormat.With(Texts.CheatFile_Problem5, who);
             if (name.Length > MaxName)
-                return $"{who}: o nome tem {name.Length} letras e o máximo é {MaxName}. Encurte o nome.";
-            if (c.Codes.Count == 0) return $"{who}: não tem nenhum código. Acrescente um código ou tire a cheat.";
+                return TextFormat.With(Texts.CheatFile_Problem6, who, name.Length, MaxName);
+            if (c.Codes.Count == 0) return TextFormat.With(Texts.CheatFile_Problem7, who);
             foreach (var code in c.Codes)
                 if (!Hex16.IsMatch(code.Replace(" ", "")))
-                    return $"{who}: o código \"{code}\" não é válido. Use 16 dígitos de 0 a 9 e A a F, como 10B8DAFA 00003F00.";
+                    return TextFormat.With(Texts.CheatFile_Problem8, who, code);
         }
         return null;
     }

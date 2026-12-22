@@ -1,9 +1,22 @@
 namespace PS2Kit.Core.Net;
 
 /// <summary>Result of an HTTP GET. <see cref="Body"/> is null when the server sent no usable body.</summary>
-public sealed record HttpResult(int Status, byte[]? Body, string? ETag = null)
+/// <param name="FinalUri">
+/// The address that really answered, after the redirects (null when the source cannot tell): a caller that only trusts some
+/// hosts checks this one, not only the address it asked for.
+/// </param>
+public sealed record HttpResult(int Status, byte[]? Body, string? ETag = null, Uri? FinalUri = null)
 {
     public bool IsSuccess => Status is >= 200 and < 300;
+
+    /// <summary>
+    /// True when the answer came from the host that was asked (https, usual port), or the source cannot tell. For lists and
+    /// files without a fixed checksum: a redirect to somewhere else (a hotel's Wi-Fi, a hijacked name) is not the source.
+    /// </summary>
+    public bool CameFrom(Uri asked) =>
+        FinalUri is not { } final
+        || (final is { IsAbsoluteUri: true, IsDefaultPort: true } && final.Scheme == Uri.UriSchemeHttps && final.UserInfo.Length == 0
+            && string.Equals(final.IdnHost, asked.IdnHost, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -11,7 +24,7 @@ public sealed record HttpResult(int Status, byte[]? Body, string? ETag = null)
 /// that only knows "the download failed" needs nothing new.
 /// </summary>
 public sealed class HttpTooLargeException(string host)
-    : HttpRequestException(host + " mandou um arquivo maior do que o esperado e ele não foi usado.");
+    : HttpRequestException(host + Texts.IHttpSource_HttpTooLargeException);
 
 /// <summary>Minimal HTTP surface used by the title database and the art downloader (fakeable in tests).</summary>
 public interface IHttpSource

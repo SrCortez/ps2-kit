@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace PS2Kit.App.Views;
 
@@ -34,9 +35,11 @@ public static class DisabledReason
         {
             if (!showing)
             {
-                // Remember the description: a local value is kept as it is; a styled one comes back by clearing ours.
+                // Remember the description: a local value is kept as it is (a bound one by its binding, which cannot be set twice);
+                // a styled one comes back by clearing ours.
                 var local = element.ReadLocalValue(FrameworkElement.ToolTipProperty);
-                element.SetValue(SavedProperty, local == DependencyProperty.UnsetValue ? null : local);
+                element.SetValue(SavedProperty, local == DependencyProperty.UnsetValue ? null
+                    : local is BindingExpressionBase bound ? bound.ParentBindingBase : local);
                 element.SetValue(ShowingProperty, true);
             }
             element.SetValue(FrameworkElement.ToolTipProperty, text);
@@ -46,7 +49,8 @@ public static class DisabledReason
         element.SetValue(ShowingProperty, false);
         var saved = element.GetValue(SavedProperty);
         element.ClearValue(SavedProperty);
-        if (saved is not null) element.SetValue(FrameworkElement.ToolTipProperty, saved);
+        if (saved is BindingBase binding) BindingOperations.SetBinding(element, FrameworkElement.ToolTipProperty, binding);
+        else if (saved is not null) element.SetValue(FrameworkElement.ToolTipProperty, saved);
         else element.ClearValue(FrameworkElement.ToolTipProperty);
     }
 }
