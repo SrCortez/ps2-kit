@@ -28,8 +28,10 @@ public sealed class ProgramUpdatesTests : IDisposable
     [Fact]
     public void The_notice_sends_to_the_update_page_of_the_site_and_not_to_github()
     {
-        Assert.Equal("https://ps2kit.pages.dev/atualizar/", ProductInfo.UpdatePageUrl(english: false));
-        Assert.Equal("https://ps2kit.pages.dev/en/update/", ProductInfo.UpdatePageUrl(english: true));
+        Assert.Equal("https://ps2kit.pages.dev/atualizar/", ProductInfo.UpdatePageUrl("pt"));
+        Assert.Equal("https://ps2kit.pages.dev/en/update/", ProductInfo.UpdatePageUrl("en"));
+        Assert.Equal("https://ps2kit.pages.dev/es/actualizar/", ProductInfo.UpdatePageUrl("es"));
+        Assert.Equal("https://ps2kit.pages.dev/en/update/", ProductInfo.UpdatePageUrl("fr"));
     }
 
     [Theory]

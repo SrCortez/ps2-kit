@@ -786,6 +786,7 @@
   <data name="OplKit_OutsideText" xml:space="preserve"><value>The kit folder is not inside the chosen USB drive, so nothing was written. Click Refresh and try again.</value></data>
   <data name="OplKit_WriteFailText" xml:space="preserve"><value>Could not write KIT-OPL. Close the windows open on the USB drive and try again.</value></data>
   <data name="OplKit_WriteAsync" xml:space="preserve"><value>Brazilian Portuguese language</value></data>
+  <data name="OplKit_ReadmeLanguage" xml:space="preserve"><value>For OPL in Portuguese: in OPL, go to Display Settings &gt; Language.</value></data>
   <data name="OplKit_Need" xml:space="preserve"><value>The package of {0} is incomplete and was not used. Try again later.</value></data>
   <data name="ReleaseClient_LimitedText" xml:space="preserve"><value>GitHub limited the queries for now. Try again in an hour.</value></data>
   <data name="ReleaseClient_GitHubTrouble" xml:space="preserve"><value>GitHub did not answer properly now (error {0}).</value></data>

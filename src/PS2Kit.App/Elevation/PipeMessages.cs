@@ -17,7 +17,7 @@ namespace PS2Kit.App.Elevation;
 /// What the normal process protects. The elevated one may run under another account, so it adds these to its own.
 /// </param>
 /// <param name="Language">
-/// "pt" or "en": the texts this process sends back are in the language of the window, whatever the language of the account
+/// "pt", "en" or "es": the texts this process sends back are in the language of the window, whatever the language of the account
 /// it runs under. Anything else refuses the request.
 /// </param>
 /// <param name="EraseApaMark">
@@ -66,7 +66,7 @@ internal sealed record FormatRequest(
         && Disk is { Number: >= 0, SizeBytes: > 0 }
         && new[] { Disk.Serial, Disk.UniqueId, Disk.LayoutId }.All(t => t is null || t.Length <= MaxText)
         && Enum.IsDefined(Profile)
-        && Language is global::PS2Kit.App.Language.Portuguese or global::PS2Kit.App.Language.English
+        && global::PS2Kit.App.Language.All.Contains(Language)
         && (EraseApaMark is null || ApaHeader.IsMark(EraseApaMark))
         && Regex.IsMatch(Pipe, @"^PS2Kit\.Formatar\.[0-9a-f]{32}\z")
         && Regex.IsMatch(Token, @"^[A-Za-z0-9_-]{43}\z")

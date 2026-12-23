@@ -38,7 +38,7 @@ public sealed record AppSettings(string? LibraryFolder, string? Ps1Folder = null
     /// </summary>
     public string? Ps1FixesFolder { get; init; }
 
-    /// <summary>"pt" or "en" chosen in the About section; null (also for old files) follows Windows. See PS2Kit.App.Language.</summary>
+    /// <summary>"pt", "en" or "es" chosen in the About section; null (also for old files) follows Windows. See PS2Kit.App.Language.</summary>
     public string? Language { get; init; }
 
     /// <summary>Opening the Apps tab asks GitHub only when the newest builds are wanted: the tested ones are fixed in the program.</summary>

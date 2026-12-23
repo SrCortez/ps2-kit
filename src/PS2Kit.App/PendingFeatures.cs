@@ -20,7 +20,8 @@
 /// Super Nintendo games show as plain apps, as before.</param>
 /// <param name="Ps1Fixes">Ready fixes for PS1 games from a pack the person downloaded (stage 16), hidden until the test on a PS2.
 /// Off: no button, command or shortcut reaches the window, and a pack folder saved while it was on is kept, not used.</param>
-/// <param name="English">The program in English (stage 13), hidden until someone who reads English well reviews the texts. Off: always
+/// <param name="English">The program in English (stage 13). On in the Release build since 22/12/2026 (decision of the maintainer; the
+/// texts were written by AI and still have no review by a person). Off: always
 /// Portuguese, no button to switch, and a saved choice is ignored, not lost; <c>--lang=en</c> still opens it in English, for the review.</param>
 public sealed record PendingFeatures(bool MemoryCardWrites, bool InternalHdd = false, bool NetworkLibrary = false, bool English = false,
     bool SuperNintendo = false, bool Ps1Fixes = false)
@@ -28,7 +29,7 @@ public sealed record PendingFeatures(bool MemoryCardWrites, bool InternalHdd = f
 #if DEBUG
     public static PendingFeatures Current { get; } = new(MemoryCardWrites: true, InternalHdd: true, NetworkLibrary: true, English: true, SuperNintendo: true, Ps1Fixes: true);
 #else
-    public static PendingFeatures Current { get; } = new(MemoryCardWrites: false, InternalHdd: false, NetworkLibrary: false, English: false, SuperNintendo: false, Ps1Fixes: false);
+    public static PendingFeatures Current { get; } = new(MemoryCardWrites: false, InternalHdd: false, NetworkLibrary: false, English: true, SuperNintendo: false, Ps1Fixes: false);
 #endif
 
     /// <summary>The option that shows the goal "HD interno do PS2 (exFAT)" in the distributed program, for the test with a real disk.</summary>

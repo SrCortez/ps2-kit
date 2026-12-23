@@ -8,11 +8,20 @@ public class AppRecipesTests
     public void Default_recipes_load_in_the_catalog_order()
     {
         var set = AppRecipeSet.LoadDefault();
-        Assert.Equal(["opl", "opl-lang", "wlaunchelf", "wlaunchelf-isr", "nhddl", "neutrino", "cheatdevice", "snes9x"], set.Apps.Select(a => a.Id).ToArray());
+        Assert.Equal(["opl", "opl-lang", "opl-lang-es", "wlaunchelf", "wlaunchelf-isr", "nhddl", "neutrino", "cheatdevice", "snes9x"], set.Apps.Select(a => a.Id).ToArray());
         var cheat = set.Get("cheatdevice");
         Assert.Equal(1699985, cheat.Size);
         Assert.Equal("3B3D8DA8247A099EE3200F46F78BB556019FD31F197144C819915188E30B7F84", cheat.Sha256);
         Assert.Equal(AppKind.Language, set.Get("opl-lang").Kind);
+        // Spanish is the same package of the OPL project, checked the same way: only the files taken from it change.
+        var (pt, es) = (set.Get("opl-lang"), set.Get("opl-lang-es"));
+        Assert.Equal(pt with { Id = es.Id, Title = es.Title, Files = es.Files }, es with { Files = es.Files });
+        Assert.Equal([OplLanguage.Spanish.LngFile, OplLanguage.Spanish.FontFile], es.Files);
+        Assert.Equal([OplLanguage.Portuguese.LngFile, OplLanguage.Portuguese.FontFile], pt.Files);
+        Assert.Equal(OplLanguage.Spanish, OplLanguage.For("es"));
+        Assert.Equal(OplLanguage.Portuguese, OplLanguage.For("pt"));
+        Assert.Equal(OplLanguage.Portuguese, OplLanguage.For("en"));
+        Assert.Equal("opl-lang", OplLanguage.Current.RecipeId);   // the tests run in Portuguese
         Assert.Equal("mass:APPS/OPL/OPNPS2LD.ELF", cheat.Ini!.Value);
     }
 

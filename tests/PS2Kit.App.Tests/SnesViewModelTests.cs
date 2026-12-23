@@ -203,16 +203,16 @@ public sealed class SnesViewModelTests
     }
 
     [Fact]
-    public async Task Hidden_the_tab_has_no_section()
+    public void Hidden_the_tab_has_no_section() => OneThread.Run(async () =>
     {
         var vm = new AppsViewModel(_apps, _dialogs, () => false);
         await vm.SetDriveAsync(new DriveTarget(Root, TargetFileSystem.ExFat, 1L << 30));
         await vm.OpenedAsync();
         Assert.Null(vm.Snes);
-    }
+    });
 
     [Fact]
-    public async Task Subfolders_are_read_by_default_and_unticking_reads_only_the_folder_again()
+    public void Subfolders_are_read_by_default_and_unticking_reads_only_the_folder_again() => OneThread.Run(async () =>
     {
         // The owner's games sit in folders by region inside the chosen one (18/12/2026).
         _snes.Roms = [Rom("Chrono Trigger (USA).sfc")];
@@ -228,7 +228,7 @@ public sealed class SnesViewModelTests
         for (var i = 0; i < 200 && (_snes.Scans.Count < 2 || snes.IsScanning); i++) await Task.Delay(10);
         Assert.Equal((@"C:\roms", false), _snes.Scans[^1]);
         Assert.Equal([false], _snes.SavedSubfolders);
-    }
+    });
 
     private static PS2Kit.Core.Redump.RedumpList NoIntro() => PS2Kit.Core.Redump.RedumpList.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
         clrmamepro ( name "Nintendo - Super Nintendo Entertainment System" version "2026.11.14" )
@@ -236,7 +236,7 @@ public sealed class SnesViewModelTests
         """)), PS2Kit.Core.Redump.RomListKind.Snes);
 
     [Fact]
-    public async Task Conferir_com_a_lista_downloads_it_on_yes_and_marks_each_rom()
+    public void Conferir_com_a_lista_downloads_it_on_yes_and_marks_each_rom() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Original (USA).sfc"), new SnesRomInfo(@"C:\roms\Traduzido.sfc", "Traduzido.sfc", 512 * 1024, "JOGO", 0x9999u, false, null, null)];
         _snes.DownloadedRomList = NoIntro();
@@ -254,10 +254,10 @@ public sealed class SnesViewModelTests
         Assert.Equal("igual ao cartucho original", snes.Roms[0].StateText);
         Assert.Equal("diferente do original", snes.Roms[1].StateText);
         Assert.StartsWith("Das 2 ROMs, 1 são iguais", snes.ListNotice);
-    }
+    });
 
     [Fact]
-    public async Task A_kept_list_marks_the_roms_as_soon_as_the_folder_is_read()
+    public void A_kept_list_marks_the_roms_as_soon_as_the_folder_is_read() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Original (USA).sfc")];
         _snes.RomList = NoIntro();
@@ -267,10 +267,10 @@ public sealed class SnesViewModelTests
 
         Assert.Equal(PS2Kit.Core.Redump.RedumpVerdict.Known, vm.Snes.Roms[0].ListVerdict);
         Assert.Equal(0, _snes.RomListDownloads);
-    }
+    });
 
     [Fact]
-    public async Task A_failed_download_tells_what_to_do()
+    public void A_failed_download_tells_what_to_do() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Original (USA).sfc")];
         _dialogs.Folders.Enqueue(@"C:\roms");
@@ -283,10 +283,10 @@ public sealed class SnesViewModelTests
 
         Assert.Contains("Confira a internet", snes.ListNotice);
         Assert.Null(snes.Roms[0].ListVerdict);
-    }
+    });
 
     [Fact]
-    public async Task Choosing_the_folder_lists_the_roms_and_keeps_the_folder()
+    public void Choosing_the_folder_lists_the_roms_and_keeps_the_folder() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Chrono Trigger (USA).sfc"), Rom("grande.bin", problem: "Grande demais.")];
         _dialogs.Folders.Enqueue(@"C:\roms");
@@ -303,10 +303,10 @@ public sealed class SnesViewModelTests
         Assert.False(snes.Roms[1].CanSelect);
         Assert.Equal("Grande demais.", snes.Roms[1].StateText);
         Assert.Throws<InvalidOperationException>(() => snes.Roms[1].Selected = true);
-    }
+    });
 
     [Fact]
-    public async Task When_the_second_game_stops_the_first_still_gets_its_cover()
+    public void When_the_second_game_stops_the_first_still_gets_its_cover() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("Um.sfc"), Rom("Dois.sfc")];
@@ -320,10 +320,10 @@ public sealed class SnesViewModelTests
         Assert.Null(snes.Roms[0].CoverPath);
         Assert.Equal(@"C:\Dois.png", snes.Roms[1].CoverPath);
         Assert.True(snes.Roms[1].Selected);
-    }
+    });
 
     [Fact]
-    public async Task The_simple_mode_offers_no_name_and_no_cover_and_says_why()
+    public void The_simple_mode_offers_no_name_and_no_cover_and_says_why() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("Um.sfc")];
@@ -335,11 +335,11 @@ public sealed class SnesViewModelTests
         Assert.False(snes.RenameCommand.CanExecute(null));
         Assert.True(snes.PatchCommand.CanExecute(null));
         Assert.Equal(Strings.Reason_SnesSimpleMode, snes.ItemDisabledReason);
-    }
+    });
 
     /// <summary>Found by opening the program: with no stick the kept folder was never read, and the screen said it had no ROM.</summary>
     [Fact]
-    public async Task The_kept_folder_is_read_without_a_stick_and_the_screen_says_it_is_reading()
+    public void The_kept_folder_is_read_without_a_stick_and_the_screen_says_it_is_reading() => OneThread.Run(async () =>
     {
         using var gate = new ManualResetEventSlim();
         _snes.Folder = @"C:\roms";
@@ -353,10 +353,10 @@ public sealed class SnesViewModelTests
 
         Assert.Single(vm.Snes.Roms);
         Assert.Equal("", vm.Snes.EmptyText);
-    }
+    });
 
     [Fact]
-    public async Task A_folder_chosen_while_another_is_read_is_the_one_that_counts()
+    public void A_folder_chosen_while_another_is_read_is_the_one_that_counts() => OneThread.Run(async () =>
     {
         using var gate = new ManualResetEventSlim();
         _snes.Folder = @"C:\lenta";
@@ -371,10 +371,10 @@ public sealed class SnesViewModelTests
         await opening;
 
         Assert.Equal("Novo.sfc", Assert.Single(vm.Snes.Roms).Rom.FileName);
-    }
+    });
 
     [Fact]
-    public async Task A_cover_chosen_for_a_game_stays_when_the_writing_fails()
+    public void A_cover_chosen_for_a_game_stays_when_the_writing_fails() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("Jogo.sfc")];
@@ -383,10 +383,10 @@ public sealed class SnesViewModelTests
         vm.Snes!.Roms[0].CoverPath = @"C:\capa.png";
         await vm.Snes.WriteCommand.ExecuteAsync(null);
         Assert.Equal(@"C:\capa.png", vm.Snes.Roms[0].CoverPath);
-    }
+    });
 
     [Fact]
-    public async Task What_is_on_the_stick_comes_unticked_and_a_written_game_is_unticked()
+    public void What_is_on_the_stick_comes_unticked_and_a_written_game_is_unticked() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("Jogo.sfc"), Rom("Outro.sfc")];
@@ -401,10 +401,10 @@ public sealed class SnesViewModelTests
 
         await snes.WriteCommand.ExecuteAsync(null);
         Assert.All(snes.Roms, r => Assert.False(r.Selected));
-    }
+    });
 
     [Fact]
-    public async Task Writing_sends_the_chosen_games_with_their_names_and_covers()
+    public void Writing_sends_the_chosen_games_with_their_names_and_covers() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc"), Rom("b.sfc")];
@@ -430,10 +430,10 @@ public sealed class SnesViewModelTests
         Assert.Equal((Root, "SN_JOGO0.ELF", @"C:\capas\a.png"), Assert.Single(_snes.Covers));
         Assert.Contains("1 jogo(s) gravado(s)", vm.Status);
         Assert.False(vm.IsError);
-    }
+    });
 
     [Fact]
-    public async Task Without_room_nothing_is_written_and_it_says_how_much()
+    public void Without_room_nothing_is_written_and_it_says_how_much() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc", 4L * 1024 * 1024)];
@@ -444,10 +444,10 @@ public sealed class SnesViewModelTests
         Assert.Empty(_snes.Writes);
         Assert.True(vm.IsError);
         Assert.Contains("Não cabe", vm.Status);
-    }
+    });
 
     [Fact]
-    public async Task The_simple_mode_writes_only_the_roms_and_the_emulator_when_missing()
+    public void The_simple_mode_writes_only_the_roms_and_the_emulator_when_missing() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc")];
@@ -458,10 +458,10 @@ public sealed class SnesViewModelTests
 
         Assert.Empty(_snes.Writes);
         Assert.True(Assert.Single(_snes.SimpleWrites).WithEmulator);
-    }
+    });
 
     [Fact]
-    public async Task An_old_opl_shows_the_notice()
+    public void An_old_opl_shows_the_notice() => OneThread.Run(async () =>
     {
         var vm = await OpenAsync(apps: [new StickApp("Open PS2 Loader", Path.Combine(Root, "APPS", "OPL"), "OPNPS2LD.ELF", AppState.UpdateAvailable, "opl",
             "1.1.0", null, null, null)]);
@@ -470,10 +470,10 @@ public sealed class SnesViewModelTests
         var ready = await OpenAsync(apps: [new StickApp("Open PS2 Loader", Path.Combine(Root, "APPS", "OPL"), "OPNPS2LD.ELF", AppState.UpToDate, "opl",
             "1.2", null, null, null)]);
         Assert.Null(ready.Snes!.OplNotice);
-    }
+    });
 
     [Fact]
-    public async Task Removing_asks_first_and_cancel_keeps_the_game()
+    public void Removing_asks_first_and_cancel_keeps_the_game() => OneThread.Run(async () =>
     {
         _snes.Stick = [OnStick("Jogo")];
         var vm = await OpenAsync();
@@ -489,10 +489,10 @@ public sealed class SnesViewModelTests
         snes.SelectedStickGame = Assert.Single(snes.OnStick);
         await snes.RemoveCommand.ExecuteAsync(null);
         Assert.Equal("Jogo", Assert.Single(_snes.Removes).Title);
-    }
+    });
 
     [Fact]
-    public async Task A_patch_for_another_version_is_refused_with_the_reason()
+    public void A_patch_for_another_version_is_refused_with_the_reason() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc")];
@@ -514,10 +514,10 @@ public sealed class SnesViewModelTests
         Assert.Equal(@"C:\trad\certa.ips", snes.Roms[0].PatchPath);
         Assert.Equal(before + " (traduzido)", snes.Roms[0].Title);
         Assert.Empty(_snes.Writes);   // only a choice: nothing written yet
-    }
+    });
 
     [Fact]
-    public async Task The_emulator_settings_are_read_and_written()
+    public void The_emulator_settings_are_read_and_written() => OneThread.Run(async () =>
     {
         var config = Snes9xConfig.Read("");
         config.VideoMode = 2;
@@ -531,10 +531,10 @@ public sealed class SnesViewModelTests
         await snes.SaveConfigCommand.ExecuteAsync(null);
 
         Assert.Equal(2, Assert.Single(_snes.Configs).Frameskip);
-    }
+    });
 
     [Fact]
-    public async Task Without_a_stick_nothing_can_be_written()
+    public void Without_a_stick_nothing_can_be_written() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc")];
@@ -542,7 +542,7 @@ public sealed class SnesViewModelTests
         await vm.OpenedAsync();
         Assert.False(vm.Snes!.WriteCommand.CanExecute(null));
         Assert.Equal("Escolha um pendrive primeiro.", vm.Snes.WriteDisabledReason);
-    }
+    });
 
     [Fact]
     public void The_section_shows_only_with_the_switch() => Ui.Run(async () =>
@@ -563,7 +563,7 @@ public sealed class SnesViewModelTests
     // ---- automatic covers (stage 17, part 3)
 
     [Fact]
-    public async Task The_chosen_image_wins_and_only_the_others_look_for_a_cover()
+    public void The_chosen_image_wins_and_only_the_others_look_for_a_cover() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc"), new SnesRomInfo(@"C:\roms\b.zip", "b.zip", 512 * 1024, "TITULO B", 0x1u, false, "Jogo B (USA).sfc", null)];
@@ -577,10 +577,27 @@ public sealed class SnesViewModelTests
         Assert.Equal((Root, "SN_JOGO0.ELF", @"C:\capas\a.png"), Assert.Single(_snes.Covers));
         var asked = Assert.Single(Assert.Single(_snes.AutoCoverCalls));
         Assert.Equal(new SnesCoverRequest("SN_JOGO1.ELF", "Jogo B (USA).sfc", "Jogo B", "TITULO B"), asked);
-    }
+    });
+
+    /// <summary>
+    /// The tab reads the ROMs of the PC and the stick side by side. In the window both end on the one UI thread; here
+    /// they must too, or one fills the list while the other walks it (it failed about 1 time in 5 of the whole suite).
+    /// </summary>
+    [Fact]
+    public void Opening_the_tab_many_times_never_trips_over_the_two_readings() => OneThread.Run(async () =>
+    {
+        _snes.Folder = @"C:\roms";
+        _snes.Roms = Enumerable.Range(0, 40).Select(i => Rom($"r{i}.sfc")).ToArray();
+
+        for (var i = 0; i < 150; i++)
+        {
+            var vm = await OpenAsync();
+            Assert.Equal(40, vm.Snes!.Roms.Count);
+        }
+    });
 
     [Fact]
-    public async Task The_result_says_how_many_covers_went_in_and_how_to_try_again()
+    public void The_result_says_how_many_covers_went_in_and_how_to_try_again() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc"), Rom("b.sfc"), Rom("c.sfc")];
@@ -595,10 +612,10 @@ public sealed class SnesViewModelTests
         Assert.Contains(string.Format(Format.Culture, Strings.Snes_AutoCoversRetry, 1), vm.Status);
         Assert.Contains("libretro-thumbnails", Strings.Snes_AutoCovers);
         Assert.False(vm.IsError);
-    }
+    });
 
     [Fact]
-    public async Task A_cover_that_fails_never_undoes_the_written_game()
+    public void A_cover_that_fails_never_undoes_the_written_game() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc")];
@@ -613,10 +630,10 @@ public sealed class SnesViewModelTests
         Assert.Contains(string.Format(Format.Culture, Strings.Snes_AutoCoversRetry, 1), vm.Status);
         Assert.False(vm.IsError);
         Assert.False(snes.Roms[0].Selected);   // written: not written again on the next click
-    }
+    });
 
     [Fact]
-    public async Task The_simple_mode_looks_for_no_cover()
+    public void The_simple_mode_looks_for_no_cover() => OneThread.Run(async () =>
     {
         _snes.Folder = @"C:\roms";
         _snes.Roms = [Rom("a.sfc")];
@@ -627,10 +644,10 @@ public sealed class SnesViewModelTests
 
         Assert.Single(_snes.SimpleWrites);
         Assert.Empty(_snes.AutoCoverCalls);
-    }
+    });
 
     [Fact]
-    public async Task Download_missing_covers_asks_only_the_games_without_a_cover_with_the_rom_of_the_stick()
+    public void Download_missing_covers_asks_only_the_games_without_a_cover_with_the_rom_of_the_stick() => OneThread.Run(async () =>
     {
         var with = OnStick("Com capa", "Com_capa.sfc") with { HasCover = true, ElfName = "SN_COM.ELF" };
         var without = OnStick("Sem capa", "Sem_capa.sfc") with { ElfName = "SN_SEM.ELF" };
@@ -647,20 +664,20 @@ public sealed class SnesViewModelTests
         Assert.Equal(new SnesCoverRequest("SN_SEM.ELF", "Sem_capa.sfc", "Sem capa", null, without.RomPath), asked);
         Assert.Contains(string.Format(Format.Culture, Strings.Snes_AutoCovers, 1), vm.Status);
         Assert.DoesNotContain(string.Format(Format.Culture, Strings.Snes_AutoCoversNotFound, 0), vm.Status);
-    }
+    });
 
     [Fact]
-    public async Task Download_missing_covers_is_off_when_every_game_has_one_and_says_why()
+    public void Download_missing_covers_is_off_when_every_game_has_one_and_says_why() => OneThread.Run(async () =>
     {
         _snes.Stick = [OnStick("Com capa") with { HasCover = true }];
         var snes = (await OpenAsync()).Snes!;
 
         Assert.False(snes.DownloadCoversCommand.CanExecute(null));
         Assert.Equal(Strings.Reason_SnesNoMissingCover, snes.CoversDisabledReason);
-    }
+    });
 
     [Fact]
-    public async Task Download_missing_covers_without_internet_says_to_try_again()
+    public void Download_missing_covers_without_internet_says_to_try_again() => OneThread.Run(async () =>
     {
         _snes.Stick = [OnStick("Sem capa")];
         _snes.AutoCoverAnswer = games => new SnesCoverReport(0, 0, games.Count);
@@ -669,5 +686,5 @@ public sealed class SnesViewModelTests
         await vm.Snes!.DownloadCoversCommand.ExecuteAsync(null);
 
         Assert.Equal(string.Format(Format.Culture, Strings.Snes_AutoCoversRetry, 1), vm.Status);
-    }
+    });
 }

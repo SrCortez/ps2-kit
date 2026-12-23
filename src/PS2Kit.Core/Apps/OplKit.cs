@@ -27,7 +27,6 @@ public static class OplKit
         "5. Desligue e ligue o PS2 de novo.",
         "Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL).",
         "Para abrir o wLaunchELF, segure R2 ao ligar o PS2 (vale para o atalho do FreeMcBoot ou do PS2BBL que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente).",
-        "Para o OPL em português: no OPL, vá em Configurações > Idioma.",
     ];
 
     public static bool Exists(string root) => Directory.Exists(Path.Combine(root, FolderName));
@@ -53,16 +52,17 @@ public static class OplKit
         }
     }
 
-    public static async Task WriteAsync(string root, AppPackage opl, AppPackage wlaunchelf, AppPackage lang, CancellationToken ct)
+    public static async Task WriteAsync(string root, AppPackage opl, AppPackage wlaunchelf, AppPackage lang, CancellationToken ct, OplLanguage? language = null)
     {
+        language ??= OplLanguage.Current;
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
         var kit = StickGameEdits.Inside(root, Path.Combine(root, FolderName))
             ?? throw new StickEditException(OutsideText);
 
         var oplElf = Need(opl, "OPNPS2LD.ELF", "Open PS2 Loader");
         var wlElf = Need(wlaunchelf, "BOOT.ELF", "wLaunchELF");
-        var lng = Need(lang, "lang_Portuguese_BR.lng", Texts.OplKit_WriteAsync);
-        var font = Need(lang, "font_Portuguese_BR.ttf", Texts.OplKit_WriteAsync);
+        var lng = Need(lang, language.LngFile, Texts.OplKit_WriteAsync);
+        var font = Need(lang, language.FontFile, Texts.OplKit_WriteAsync);
 
         SweepLeftovers(root);
         var staging = kit + ".novo-" + Guid.NewGuid().ToString("N");
@@ -74,10 +74,11 @@ public static class OplKit
             Directory.CreateDirectory(Path.Combine(staging, "OPL"));
             await CopyAsync(oplElf, Path.Combine(staging, "BOOT", "BOOT.ELF"), ct).ConfigureAwait(false);
             await CopyAsync(wlElf, Path.Combine(staging, "BOOT", "BOOT2.ELF"), ct).ConfigureAwait(false);
-            await CopyAsync(lng, Path.Combine(staging, "OPL", "lang_Portuguese_BR.lng"), ct).ConfigureAwait(false);
-            await CopyAsync(font, Path.Combine(staging, "OPL", "font_Portuguese_BR.ttf"), ct).ConfigureAwait(false);
+            await CopyAsync(lng, Path.Combine(staging, "OPL", language.LngFile), ct).ConfigureAwait(false);
+            await CopyAsync(font, Path.Combine(staging, "OPL", language.FontFile), ct).ConfigureAwait(false);
             await WriteAsync(Path.Combine(staging, "OPL", "conf_apps.cfg"), new UTF8Encoding(false).GetBytes(ConfApps), ct).ConfigureAwait(false);
-            var text = string.Concat(Readme.Select(l => l + "\r\n"));
+            // The last line names the language that went along, so it follows the language of the program.
+            var text = string.Concat(Readme.Append(Texts.OplKit_ReadmeLanguage).Select(l => l + "\r\n"));
             await WriteAsync(Path.Combine(staging, ReadmeName), [.. Encoding.UTF8.GetPreamble(), .. new UTF8Encoding(false).GetBytes(text)], ct)
                 .ConfigureAwait(false);
 

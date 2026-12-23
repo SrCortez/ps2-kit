@@ -30,7 +30,6 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     /// </summary>
     public const double DownloadShare = 0.95;
 
-    private const string LanguageId = "opl-lang";
     private static string WriteFailText => Texts.AppCenter_WriteFailText;
     private static string RemoveFailText => Texts.AppCenter_RemoveFailText;
     private static string CacheFailText => Texts.AppCenter_CacheFailText;
@@ -188,7 +187,7 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
 
         // Everything is downloaded and checked first; only then does the first byte go to the stick.
         var language = withLanguage && recipe.Id.Equals("opl", StringComparison.OrdinalIgnoreCase)
-            ? _recipes.Get(LanguageId)
+            ? _recipes.Get(OplLanguage.Current.RecipeId)
             : null;
         // The downloads fill the bar up to DownloadShare; the language pack is tiny, so the app gets most of it. A companion gets half.
         var appShare = language is not null ? 0.85 : companion is not null ? 0.5 : DownloadShare;
@@ -265,7 +264,7 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         var fetch = new Fetch(this, Newest, newestIfTestedGone, ct);
         var gotOpl = await fetch.GetAsync(_recipes.Get("opl"), Slice(progress, 0, 0.4)).ConfigureAwait(false);
         var gotWl = await fetch.GetAsync(_recipes.Get("wlaunchelf"), Slice(progress, 0.4, 0.8)).ConfigureAwait(false);
-        var gotLang = await fetch.GetAsync(_recipes.Get(LanguageId), Slice(progress, 0.8, DownloadShare)).ConfigureAwait(false);
+        var gotLang = await fetch.GetAsync(_recipes.Get(OplLanguage.Current.RecipeId), Slice(progress, 0.8, DownloadShare)).ConfigureAwait(false);
         fetch.ThrowIfTestedGone();   // one refusal naming every app, before anything is written
         var (opl, wl, lang) = (gotOpl!, gotWl!, gotLang!);
 

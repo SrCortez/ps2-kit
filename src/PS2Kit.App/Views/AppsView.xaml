@@ -196,7 +196,7 @@
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColName}" Binding="{Binding Title}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColFile}" Binding="{Binding FileName}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSize}" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="60" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="76" IsReadOnly="True" />
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColState}" Binding="{Binding StateText}" Width="2*" IsReadOnly="True" ElementStyle="{StaticResource SnesText}" />
                                     <DataGridTextColumn x:Name="SnesTranslationColumn" Header="{x:Static app:Strings.Snes_ColTranslation}" Binding="{Binding TranslationText}" Width="2*"
                                                         IsReadOnly="True" ElementStyle="{StaticResource SnesText}"
@@ -259,8 +259,8 @@
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColName}" Binding="{Binding Title}" Width="2*" ElementStyle="{StaticResource SnesText}" />
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColFile}" Binding="{Binding FileName}" Width="2*" ElementStyle="{StaticResource SnesText}" />
                                     <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSize}" Binding="{Binding SizeText}" Width="80" />
-                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="60" />
-                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSave}" Binding="{Binding SaveText}" Width="60" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColCover}" Binding="{Binding CoverText}" Width="76" />
+                                    <DataGridTextColumn Header="{x:Static app:Strings.Snes_ColSave}" Binding="{Binding SaveText}" Width="76" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <TextBlock Text="{Binding StickEmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"

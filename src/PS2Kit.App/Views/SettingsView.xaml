@@ -3,14 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:PS2Kit.App.Views"
              xmlns:app="clr-namespace:PS2Kit.App">
-    <UserControl.Resources>
-        <DataTemplate x:Key="CreditTemplate">
-            <StackPanel Margin="0,0,0,6">
-                <TextBlock Text="{Binding What}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
-            </StackPanel>
-        </DataTemplate>
-    </UserControl.Resources>
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <TextBlock Text="{x:Static app:Strings.Settings_Title}" Style="{StaticResource PageTitle}" />
@@ -172,17 +164,10 @@
                         <TextBlock Text="{x:Static app:Strings.About_License}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding ProjectPageText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,12" />
 
-                        <TextBlock Text="{x:Static app:Strings.About_DownloadedTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding DownloadedCredits}" ItemTemplate="{StaticResource CreditTemplate}" Focusable="False" Margin="0,0,0,12"
-                                      AutomationProperties.Name="{x:Static app:Strings.About_DownloadedTitle}" />
-
-                        <TextBlock Text="{x:Static app:Strings.About_BundledTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding BundledCredits}" ItemTemplate="{StaticResource CreditTemplate}" Focusable="False" Margin="0,0,0,12"
-                                      AutomationProperties.Name="{x:Static app:Strings.About_BundledTitle}" />
-
                         <TextBlock Text="{x:Static app:Strings.About_Trademarks}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                         <WrapPanel>
+                            <Button Content="{x:Static app:Strings.About_ShowCredits}" Command="{Binding ShowCreditsCommand}" Margin="0,0,8,8" />
                             <Button Content="{x:Static app:Strings.About_ShowLicenses}" Command="{Binding ShowLicensesCommand}" Margin="0,0,8,8" />
                             <Button Content="{x:Static app:Strings.About_OpenData}" Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,8" />
                             <Button Content="{x:Static app:Strings.About_OpenLog}" Command="{Binding OpenLogFolderCommand}" Margin="0,0,8,8" />
@@ -190,9 +175,13 @@
                                     ToolTip="{Binding ProjectPageText}" />
                             <Button Content="{x:Static app:Strings.About_ReportProblem}" Command="{Binding OpenIssuesPageCommand}" Margin="0,0,0,8"
                                     ToolTip="{x:Static app:Strings.About_ReportProblemTip}" />
-                            <Button Content="{Binding SwitchLanguageText}" Command="{Binding SwitchLanguageCommand}" Margin="8,0,0,8"
-                                    Visibility="{Binding CanSwitchLanguage, Converter={StaticResource BoolToVisible}}" />
                         </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,8"
+                                    Visibility="{Binding CanSwitchLanguage, Converter={StaticResource BoolToVisible}}">
+                            <TextBlock x:Name="LanguageLabel" Text="{x:Static app:Strings.About_LanguageLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedLanguage}" MinWidth="160"
+                                      AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" />
+                        </StackPanel>
                         <TextBlock Text="{Binding LanguageNote}" TextWrapping="Wrap" FontWeight="SemiBold"
                                    Visibility="{Binding LanguageNote, Converter={StaticResource NullToCollapsed}}" />
                     </StackPanel>

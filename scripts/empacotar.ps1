@@ -43,7 +43,7 @@ if (-not $Forcar) {
 
 # O que vai para o site e para dentro do zip nao pode levar recado interno ("TODO(dono)"): e decisao que ainda falta.
 if (-not $Forcar) {
-    $vaoAPublico = @($novidades, $paginaDownload, (Join-Path $raiz 'docs\portatil\LEIA-ME.txt'))
+    $vaoAPublico = @($novidades, $paginaDownload, (Join-Path $raiz 'docs\portatil\LEIA-ME.txt'), (Join-Path $raiz 'docs\portatil\READ-ME.txt'), (Join-Path $raiz 'docs\portatil\LEEME.txt'))
     foreach ($arquivo in $vaoAPublico) {
         $achados = @(Select-String -LiteralPath $arquivo -Pattern 'TODO(dono)' -SimpleMatch -Encoding UTF8)
         if ($achados.Count -gt 0) {

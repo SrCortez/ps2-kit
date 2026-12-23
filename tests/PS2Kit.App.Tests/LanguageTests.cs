@@ -15,7 +15,7 @@ public sealed class LanguageTests
     private static CultureInfo C(string name) => CultureInfo.GetCultureInfo(name);
 
     [Fact]
-    public void Portuguese_Windows_gets_Portuguese_any_other_gets_English_and_the_saved_choice_wins()
+    public void Portuguese_Windows_gets_Portuguese_a_Spanish_one_Spanish_any_other_English_and_the_saved_choice_wins()
     {
         Assert.Equal(Language.Portuguese, Language.Resolve(null, C("pt-BR")));
         Assert.Equal(Language.Portuguese, Language.Resolve(null, C("pt-PT")));
@@ -25,6 +25,10 @@ public sealed class LanguageTests
         Assert.Equal(Language.Portuguese, Language.Resolve("pt", C("en-US")));
         Assert.Equal(Language.Portuguese, Language.Resolve("xx", C("pt-BR")));
         Assert.Equal(Language.English, Language.Resolve("xx", C("de-DE")));
+        Assert.Equal(Language.Spanish, Language.Resolve(null, C("es-MX")));
+        Assert.Equal(Language.Spanish, Language.Resolve(null, C("es-ES")));
+        Assert.Equal(Language.Spanish, Language.Resolve("es", C("pt-BR")));
+        Assert.Equal(Language.English, Language.Resolve("en", C("es-AR")));
     }
 
     [Fact]
@@ -32,6 +36,7 @@ public sealed class LanguageTests
     {
         Assert.Equal("en", Language.FromArgs(["--pasta-teste", "--LANG=EN"]));
         Assert.Equal("pt", Language.FromArgs(["--lang=Pt"]));
+        Assert.Equal("es", Language.FromArgs(["--Lang=ES"]));
         Assert.Null(Language.FromArgs(["--lang=fr"]));
         Assert.Null(Language.FromArgs(["--lang="]));
         Assert.Null(Language.FromArgs([]));
@@ -53,16 +58,14 @@ public sealed class LanguageTests
         Assert.Equal(Language.English, Language.ForStart([], "en", C("pt-BR"), shown));
         Assert.Equal(Language.English, Language.ForStart([], null, C("de-DE"), shown));
         Assert.Equal(Language.Portuguese, Language.ForStart([], null, C("pt-BR"), shown));
+        Assert.Equal(Language.Spanish, Language.ForStart([], null, C("es-CL"), shown));
+        Assert.Equal(Language.Spanish, Language.ForStart(["--lang=es"], "en", C("pt-BR"), shown));
     }
 
     [Fact]
-    public void English_is_on_in_the_debug_build_and_hidden_in_the_release_one()
+    public void English_is_on_in_both_builds()
     {
-#if DEBUG
         Assert.True(PendingFeatures.Current.English);
-#else
-        Assert.False(PendingFeatures.Current.English);
-#endif
     }
 
     [Fact]
@@ -83,6 +86,31 @@ public sealed class LanguageTests
         Assert.Equal("pt-BR", Language.Culture.Name);
         Assert.Equal("pt-BR", Format.Culture.Name);
         Assert.Equal("pt-BR", PS2Kit.Core.Texts.Culture?.Name);
-        Assert.Equal(Language.English, Language.Other);
+    }
+
+    [Fact]
+    public void Spanish_keeps_the_numbers_of_a_Spanish_Windows_and_uses_Latin_America_on_any_other()
+    {
+        Assert.Equal("es-AR", Language.CultureFor(Language.Spanish, C("es-AR")).Name);
+        Assert.Equal("es-MX", Language.CultureFor(Language.Spanish, C("es-MX")).Name);
+        Assert.Equal("es-419", Language.CultureFor(Language.Spanish, C("pt-BR")).Name);
+        Assert.Equal("es-419", Language.CultureFor(Language.Spanish, C("es")).Name);
+        Assert.Equal("en-US", Language.CultureFor(Language.English, C("es-AR")).Name);
+        Assert.Equal("pt-BR", Language.CultureFor(Language.Portuguese, C("es-AR")).Name);
+    }
+
+    [Fact]
+    public void A_spanish_culture_of_any_country_reads_the_spanish_texts_of_the_screen_and_of_the_core()
+    {
+        Assert.Equal("Configuración", Strings.ResourceManager.GetString(nameof(Strings.Nav_Settings), C("es-MX")));
+        Assert.Equal("Configuración", Strings.ResourceManager.GetString(nameof(Strings.Nav_Settings), C("es-419")));
+        Assert.Equal("es", PS2Kit.Core.Texts.ResourceManager.GetString(nameof(PS2Kit.Core.Texts.Language_Code), C("es-AR")));
+    }
+
+    [Fact]
+    public void Every_language_has_its_own_name_and_the_three_are_offered()
+    {
+        Assert.Equal(["pt", "en", "es"], Language.All);
+        Assert.Equal(["Português", "English", "Español"], Language.All.Select(Language.NameOf));
     }
 }

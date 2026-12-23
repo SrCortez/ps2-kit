@@ -1,5 +1,24 @@
 # Novidades do PS2 Kit
 
+## 0.16.0 — 23/12/2026 (versão de testes)
+
+### Programa em inglês e em espanhol
+- O PS2 Kit agora também fala **inglês** e **espanhol**. Num Windows em espanhol ele abre em espanhol; em português,
+  continua em português; em qualquer outra língua, abre em inglês.
+- Para trocar, use a caixa **Idioma / Language** em **Configurações > Sobre** e abra o programa de novo.
+- Os textos em inglês e em espanhol foram traduzidos do português e ainda estão em revisão. Se achar algo estranho, avise.
+- O pacote passa a levar também o `READ-ME.txt` (inglês) e o `LEEME.txt` (espanhol).
+
+### OPL em espanhol
+- Com o programa em espanhol, a opção de idioma da aba **Apps** e o **Kit do OPL** levam o idioma espanhol do OPL, do mesmo
+  pacote oficial de onde já vinha o português. Em português e em inglês nada muda.
+
+### Outras melhorias
+- **Configurações mais curta:** as listas de créditos saíram da seção Sobre e abrem numa janela própria, pelo botão
+  **Ver créditos**, ao lado de **Ver licenças**.
+- **Leitor de tela:** as listas de idioma, de memory cards e de som do PS1 agora são lidas pelo nome.
+- **Aviso de versão nova:** o botão **Ver o que mudou** abre a página Atualizar do site no idioma do programa.
+
 ## 0.15.0 — 21/12/2026 (versão de testes)
 
 ### Mais segurança

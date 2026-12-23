@@ -786,6 +786,7 @@
   <data name="OplKit_OutsideText" xml:space="preserve"><value>A pasta do kit não fica dentro do pendrive escolhido, então não gravei nada. Clique em Atualizar e tente de novo.</value></data>
   <data name="OplKit_WriteFailText" xml:space="preserve"><value>Não consegui gravar o KIT-OPL. Feche as janelas que estejam abertas no pendrive e tente de novo.</value></data>
   <data name="OplKit_WriteAsync" xml:space="preserve"><value>Português do Brasil</value></data>
+  <data name="OplKit_ReadmeLanguage" xml:space="preserve"><value>Para o OPL em português: no OPL, vá em Configurações &gt; Idioma.</value></data>
   <data name="OplKit_Need" xml:space="preserve"><value>O pacote do {0} está incompleto e não foi usado. Tente de novo mais tarde.</value></data>
   <data name="ReleaseClient_LimitedText" xml:space="preserve"><value>O GitHub limitou as consultas por agora. Tente daqui a uma hora.</value></data>
   <data name="ReleaseClient_GitHubTrouble" xml:space="preserve"><value>O GitHub não respondeu direito agora (erro {0}).</value></data>

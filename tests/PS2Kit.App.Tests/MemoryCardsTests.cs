@@ -67,6 +67,7 @@ public sealed class MemoryCardsTests
         await w.LoadAsync();
 
         Assert.Equal(["A", "B"], w.Cards.Select(c => c.Entry.Name));
+        Assert.Equal(w.Cards.Select(c => c.Text), w.Cards.Select(c => c.ToString()));   // what a screen reader says
         Assert.Equal("A", w.SelectedCard?.Entry.Name);
         Assert.Equal(["BASLUS-20312X", "OUTRO"], w.Saves.Select(s => s.Folder));
         Assert.Equal("7.412 KB", w.Saves[0].SizeText);

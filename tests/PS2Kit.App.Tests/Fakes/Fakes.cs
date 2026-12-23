@@ -197,6 +197,11 @@ public sealed class FakeDialogs : IDialogService
 
     public void ShowLicenses(string text) => LicensesShown.Add(text);
 
+    /// <summary>The two lists of the credits window, one pair per opening.</summary>
+    public List<(IReadOnlyList<CreditRow> Downloaded, IReadOnlyList<CreditRow> Bundled)> CreditsShown { get; } = new();
+
+    public void ShowCredits(IReadOnlyList<CreditRow> downloaded, IReadOnlyList<CreditRow> bundled) => CreditsShown.Add((downloaded, bundled));
+
     /// <summary>Every rename window opened, in order.</summary>
     public List<RenameViewModel> Renames { get; } = new();
 

@@ -4,7 +4,11 @@ using PS2Kit.Core.Ps1;
 namespace PS2Kit.App.ViewModels;
 
 /// <summary>One line of the "Som e cenas" list.</summary>
-public sealed record Ps1SoundChoice(Ps1SoundMode Value, string Text);
+public sealed record Ps1SoundChoice(Ps1SoundMode Value, string Text)
+{
+    /// <summary>What a screen reader says for the item: the text alone, not the record.</summary>
+    public override string ToString() => Text;
+}
 
 /// <summary>
 /// The "Configurar jogo de PS1" window: the POPStarter modes of <c>CHEATS.TXT</c> as choices, and every other line of the

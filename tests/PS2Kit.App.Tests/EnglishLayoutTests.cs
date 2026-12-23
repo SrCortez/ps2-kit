@@ -103,14 +103,16 @@ public sealed class EnglishLayoutTests
     [Theory]
     [InlineData(1000)]
     [InlineData(1240)]
-    public void In_a_narrow_window_no_text_is_cut_in_either_language(int width) => Ui.Run(async () =>
+    public void In_a_narrow_window_no_text_is_cut_in_any_language(int width) => Ui.Run(async () =>
     {
         try
         {
             var portuguese = await CutTextsAsync(Language.Portuguese, width);
             var english = await CutTextsAsync(Language.English, width);
+            var spanish = await CutTextsAsync(Language.Spanish, width);
 
-            Assert.Empty(portuguese.SelectMany(p => p.Value).Select(t => "pt " + t).Concat(english.SelectMany(p => p.Value).Select(t => "en " + t)));
+            Assert.Empty(portuguese.SelectMany(p => p.Value).Select(t => "pt " + t).Concat(english.SelectMany(p => p.Value).Select(t => "en " + t))
+                .Concat(spanish.SelectMany(p => p.Value).Select(t => "es " + t)));
         }
         finally
         {

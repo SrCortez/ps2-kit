@@ -1067,6 +1067,8 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="About_DownloadedTitle" xml:space="preserve"><value>Baixado da internet na hora (não vem dentro do programa)</value></data>
   <data name="About_BundledTitle" xml:space="preserve"><value>Bibliotecas que vêm dentro do programa</value></data>
   <data name="About_CreditSeparator" xml:space="preserve"><value> · </value></data>
+  <data name="About_ShowCredits" xml:space="preserve"><value>Ver créditos</value></data>
+  <data name="Credits_Title" xml:space="preserve"><value>Créditos — PS2 Kit</value></data>
   <data name="About_ShowLicenses" xml:space="preserve"><value>Ver licenças</value></data>
   <data name="About_OpenData" xml:space="preserve"><value>Abrir a pasta de dados</value></data>
   <data name="About_OpenLog" xml:space="preserve"><value>Abrir a pasta dos registros</value></data>
@@ -1425,11 +1427,12 @@ Nenhuma arte se perde: cada original é copiada antes de ser trocada. Com muitas
   <data name="Format_DateAt" xml:space="preserve"><value>dd/MM/yyyy 'às' HH:mm</value></data>
   <data name="Format_DateTime" xml:space="preserve"><value>dd/MM/yyyy HH:mm</value></data>
   <data name="Client_FixFoundOne" xml:space="preserve"><value>Encontrei 1 coisa para arrumar:</value></data>
-  <data name="About_SwitchLanguage" xml:space="preserve"><value>Switch to _English</value></data>
-  <data name="About_SwitchDone" xml:space="preserve"><value>Done. Close and open the program again to see it in English.</value></data>
+  <data name="About_LanguageLabel" xml:space="preserve"><value>Idioma / Language:</value></data>
+  <data name="About_LanguageSavedPt" xml:space="preserve"><value>Pronto. Feche e abra o programa de novo para vê-lo em português.</value></data>
+  <data name="About_LanguageSavedEn" xml:space="preserve"><value>Done. Close and open the program again to see it in English.</value></data>
+  <data name="About_LanguageSavedEs" xml:space="preserve"><value>Listo. Cierra y abre el programa de nuevo para verlo en español.</value></data>
+  <data name="About_LanguageKept" xml:space="preserve"><value>Pronto. O programa continua nesta língua.</value></data>
   <data name="About_SwitchFailed" xml:space="preserve"><value>Não consegui guardar a escolha da língua. Confira se a pasta de dados do programa (botão Abrir a pasta de dados) permite gravar e tente de novo.</value></data>
-  <data name="About_SwitchBack" xml:space="preserve"><value>Ficar em _português</value></data>
-  <data name="About_SwitchUndone" xml:space="preserve"><value>Pronto. O programa continua em português.</value></data>
   <data name="Net_NoSnes" xml:space="preserve"><value>Na biblioteca de rede não há jogos de Super Nintendo. Use um pendrive para isso.</value></data>
   <data name="Snes_PartlyWritten" xml:space="preserve"><value>{0} de {1} jogos foram gravados; o seguinte parou.</value></data>
   <data name="Snes_CoverNotOurs" xml:space="preserve"><value>Esta capa é de um jogo que o PS2 Kit não reconhece. Leia o pendrive de novo e escolha o jogo na lista.</value></data>

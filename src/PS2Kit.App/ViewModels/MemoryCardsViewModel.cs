@@ -11,7 +11,11 @@ using PS2Kit.Core.MemoryCards;
 namespace PS2Kit.App.ViewModels;
 
 /// <summary>A card of the "Cartão" box: its name and size, or that it does not open.</summary>
-public sealed record McCardRow(VmcEntry Entry, string Text);
+public sealed record McCardRow(VmcEntry Entry, string Text)
+{
+    /// <summary>What a screen reader says for the item: the text alone, not the record.</summary>
+    public override string ToString() => Text;
+}
 
 /// <summary>A save of the list. <see cref="Game"/>: the name in the title base, else the title of its icon.sys, else the folder.</summary>
 public sealed record McSaveRow(McSave Save, string Game, string Title, string SizeText, string DateText, string Folder, bool CanExport);

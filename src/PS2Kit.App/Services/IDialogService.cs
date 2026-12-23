@@ -87,4 +87,7 @@ public interface IDialogService
 
     /// <summary>The licenses window: read-only text with Copiar and Fechar; returns when it is closed.</summary>
     void ShowLicenses(string text);
+
+    /// <summary>The credits window: what is downloaded when needed and what travels inside the program; returns when it is closed.</summary>
+    void ShowCredits(IReadOnlyList<CreditRow> downloaded, IReadOnlyList<CreditRow> bundled);
 }

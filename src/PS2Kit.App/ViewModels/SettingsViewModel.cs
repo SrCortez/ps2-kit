@@ -21,7 +21,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <param name="offScreen">Runs the reading of the library folder off the screen thread; <see cref="Task.Run(Action)"/> when null (tests run it in place).</param>
     /// <param name="network">The card of the network library; null while that function is hidden (see <see cref="PendingFeatures.NetworkLibrary"/>).</param>
-    /// <param name="canSwitchLanguage">Shows the button that switches the language; off while English is hidden (see <see cref="PendingFeatures.English"/>).</param>
+    /// <param name="canSwitchLanguage">Shows the choice of language; off while English is hidden (see <see cref="PendingFeatures.English"/>).</param>
     public SettingsViewModel(IClientBackend backend, IDialogService dialogs, IShellService? shell = null, ITaskbarProgress? taskbar = null,
         Func<Action, Task>? offScreen = null, NetworkChoice? network = null, Func<string, string, bool>? nests = null, bool canSwitchLanguage = false,
         bool superNintendo = false)
@@ -650,11 +650,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>"Versão 0.9.0".</summary>
     public string VersionText => string.Format(Format.Culture, Strings.About_Version, AppInfo.Version);
 
-    /// <summary>The sources the program downloads when needed, for the "Sobre" section.</summary>
+    /// <summary>The sources the program downloads when needed, for the credits window.</summary>
     public IReadOnlyList<CreditRow> DownloadedCredits { get; }
 
-    /// <summary>The libraries that travel inside the program, for the "Sobre" section.</summary>
+    /// <summary>The libraries that travel inside the program, for the credits window.</summary>
     public IReadOnlyList<CreditRow> BundledCredits { get; } = Credits.Bundled().Select(CreditRow.From).ToList();
+
+    [RelayCommand]
+    private void ShowCredits() => _dialogs.ShowCredits(DownloadedCredits, BundledCredits);
 
     [RelayCommand]
     private void ShowLicenses() => _dialogs.ShowLicenses(AppInfo.LicensesText());
@@ -674,39 +677,55 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void OpenIssuesPage() => _shell.OpenPage(ProductInfo.IssuesUrl);
 
-    /// <summary>The button "Switch to English" (or "Mudar para português") in the About section.</summary>
+    /// <summary>The choice of language in the About section.</summary>
     public bool CanSwitchLanguage { get; }
 
-    /// <summary>What the switch answered: close and open again, or why it could not be saved.</summary>
+    /// <summary>The languages of the choice, each by its own name.</summary>
+    public IReadOnlyList<LanguageChoice> Languages { get; } = Language.All.Select(l => new LanguageChoice(l, Language.NameOf(l))).ToList();
+
+    /// <summary>What the choice answered: close and open again, or why it could not be saved.</summary>
     [ObservableProperty]
     public partial string? LanguageNote { get; private set; }
 
-    /// <summary>True after a switch was saved: the next click goes back to the language of now.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SwitchLanguageText))]
-    private partial bool Switched { get; set; }
-
-    /// <summary>The button: switch to the other language, or, after that, stay in this one.</summary>
-    public string SwitchLanguageText => Switched ? Strings.About_SwitchBack : Strings.About_SwitchLanguage;
+    private LanguageChoice? _selectedLanguage;
 
     /// <summary>
-    /// Saves the other language, or, on the next click, the language of now again; it takes effect the next time the
-    /// program opens, so nothing on screen changes now.
+    /// The language chosen: starts at the one on screen. Choosing saves it; it takes effect the next time the program opens, so
+    /// nothing on screen changes now, and the note is written in the language chosen.
     /// </summary>
-    [RelayCommand]
-    private void SwitchLanguage()
+    public LanguageChoice SelectedLanguage
     {
-        try
+        get => _selectedLanguage ??= Languages.First(l => l.Code == Language.Current);
+        set
         {
-            _backend.SaveSettings(_backend.LoadSettings() with { Language = Switched ? Language.Current : Language.Other });
-            LanguageNote = Switched ? Strings.About_SwitchUndone : Strings.About_SwitchDone;
-            Switched = !Switched;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LanguageNote = Strings.About_SwitchFailed;
+            if (value is null || value == SelectedLanguage) return;
+            try
+            {
+                _backend.SaveSettings(_backend.LoadSettings() with { Language = value.Code });
+                _selectedLanguage = value;
+                LanguageNote = value.Code == Language.Current ? Strings.About_LanguageKept : SavedNote(value.Code);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LanguageNote = Strings.About_SwitchFailed;
+            }
+            OnPropertyChanged();
         }
     }
+
+    private static string SavedNote(string language) => language switch
+    {
+        Language.English => Strings.About_LanguageSavedEn,
+        Language.Spanish => Strings.About_LanguageSavedEs,
+        _ => Strings.About_LanguageSavedPt,
+    };
+}
+
+/// <summary>One language of the choice in the settings: its code ("pt", "en", "es") and its name in that language.</summary>
+public sealed record LanguageChoice(string Code, string Name)
+{
+    /// <summary>What a screen reader says for the item: the name alone, not the record.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>One credit line as the screen shows it: what it is, then "who · where · license".</summary>

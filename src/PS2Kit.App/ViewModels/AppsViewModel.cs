@@ -32,7 +32,6 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
 
     private readonly ITaskbarProgress _taskbar = taskbar ?? NullTaskbarProgress.Instance;
 
-    private const string LanguageFile = "lang_Portuguese_BR.lng";
 
     public ObservableCollection<StickAppRow> OnStick { get; } = new();
     public ObservableCollection<CatalogRow> Catalog { get; } = new();
@@ -500,8 +499,8 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
         if (Target is not { } t || row is not { CanUpdate: true, App.AppId: { } id }) return;
         await WriteAsync(t, Strings.Progress_AppsWorking, true, async (progress, ct) =>
         {
-            // The language comes along when the stick already has the Portuguese file.
-            var withLanguage = await Task.Run(() => File.Exists(Path.Combine(t.Root, "LNG", LanguageFile)));
+            // The language comes along when the stick already has the file of the program's language.
+            var withLanguage = await Task.Run(() => File.Exists(Path.Combine(t.Root, "LNG", OplLanguage.Current.LngFile)));
             return await OfferingNewestAsync(newest => backend.InstallAsync(t.Root, id, withLanguage, progress, ct, newest));
         });
     }

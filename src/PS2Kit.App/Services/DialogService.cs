@@ -187,6 +187,9 @@ public sealed class DialogService : IDialogService
     public void ShowLicenses(string text) =>
         new LicensesDialog { DataContext = new LicensesViewModel(text, Clipboard.SetText), Owner = Owner }.ShowDialog();
 
+    public void ShowCredits(IReadOnlyList<CreditRow> downloaded, IReadOnlyList<CreditRow> bundled) =>
+        new CreditsDialog { DataContext = new CreditsViewModel(downloaded, bundled), Owner = Owner }.ShowDialog();
+
     public void OpenFolder(string path)
     {
         if (!Directory.Exists(path))

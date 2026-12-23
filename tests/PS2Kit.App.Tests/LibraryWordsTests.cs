@@ -29,6 +29,15 @@ public sealed class LibraryWordsTests
     public void In_english_the_usb_drive_becomes_the_network_library(string from, string to) =>
         Assert.Equal(to, LibraryWords.Fix(from, Language.English));
 
+    [Theory]
+    [InlineData("No hay espacio: la memoria USB tiene 2 GB. Libera espacio o elige otra memoria USB.",
+        "No hay espacio: la biblioteca de red tiene 2 GB. Libera espacio o elige otra biblioteca de red.")]
+    [InlineData("Este archivo no está dentro de la memoria USB elegida. Comprueba esta memoria USB.",
+        "Este archivo no está dentro de la biblioteca de red elegida. Comprueba esta biblioteca de red.")]
+    [InlineData("Usa una memoria USB para eso.", "Usa una memoria USB para eso.")]
+    public void In_spanish_la_memoria_usb_becomes_the_network_library(string from, string to) =>
+        Assert.Equal(to, LibraryWords.Fix(from, Language.Spanish));
+
     [Fact]
     public void The_texts_of_the_core_that_reach_the_library_lose_the_pendrive()
     {

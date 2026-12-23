@@ -39,6 +39,25 @@
       }
     },
     {
+      "Id": "opl-lang-es",
+      "Kind": "Language",
+      "Title": "Español para el OPL",
+      "Summary": "Traduz os menus do OPL.",
+      "Source": "github.com/ps2homebrew/Open-PS2-Loader (licença AFL-3.0)",
+      "Folder": "LNG",
+      "ReleaseApi": "https://api.github.com/repos/ps2homebrew/Open-PS2-Loader/releases/tags/latest",
+      "Asset": "OPNPS2LD-LANGS.7z",
+      "Inner": ".zip",
+      "Files": ["lang_Spanish.lng", "font_Spanish.ttf"],
+      "Tested": {
+        "Version": "1.2.0 Beta 2271",
+        "Date": "2026-12-03T16:08:38+00:00",
+        "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD-LANGS.7z",
+        "Size": 3403929,
+        "Sha256": "44EC4FEC5FDEA410B9DF1453A06C61DFFB27D3A1A371F1E28C714D5C360BB64B"
+      }
+    },
+    {
       "Id": "wlaunchelf",
       "Kind": "App",
       "Title": "wLaunchELF",

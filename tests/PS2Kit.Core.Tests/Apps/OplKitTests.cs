@@ -31,6 +31,26 @@ public class OplKitTests : IDisposable
         Pack("opl-lang", ("lang_Portuguese_BR.lng", Encoding.UTF8.GetBytes("pt")), ("font_Portuguese_BR.ttf", [9, 9])));
 
     [Fact]
+    public async Task A_program_in_spanish_puts_the_spanish_files_in_the_kit()
+    {
+        var (o, w, _) = Packs();
+        var es = Pack("opl-lang-es", ("lang_Spanish.lng", Encoding.UTF8.GetBytes("es")), ("font_Spanish.ttf", [7]));
+        await OplKit.WriteAsync(Stick, o, w, es, default, OplLanguage.Spanish);
+
+        var opl = Path.Combine(Stick, "KIT-OPL", "OPL");
+        Assert.Equal("es", File.ReadAllText(Path.Combine(opl, "lang_Spanish.lng")));
+        Assert.Equal(new byte[] { 7 }, File.ReadAllBytes(Path.Combine(opl, "font_Spanish.ttf")));
+        Assert.False(File.Exists(Path.Combine(opl, "lang_Portuguese_BR.lng")));
+        Assert.True(OplKit.IsKit(Stick));
+
+        // The Portuguese package does not carry them: refused before anything is written.
+        var (_, _, pt) = Packs();
+        Directory.Delete(Path.Combine(Stick, "KIT-OPL"), recursive: true);
+        await Assert.ThrowsAsync<AppDownloadException>(() => OplKit.WriteAsync(Stick, o, w, pt, default, OplLanguage.Spanish));
+        Assert.False(OplKit.Exists(Stick));
+    }
+
+    [Fact]
     public async Task Kit_has_boot_opl_and_readme()
     {
         var (o, w, l) = Packs();

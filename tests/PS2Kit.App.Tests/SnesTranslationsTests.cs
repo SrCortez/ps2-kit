@@ -37,7 +37,7 @@ public sealed class SnesTranslationsTests
     }
 
     [Fact]
-    public async Task A_row_with_a_translation_shows_the_group_and_the_progress()
+    public void A_row_with_a_translation_shows_the_group_and_the_progress() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc"), Rom("Outro.sfc", 0x9999), Rom("Sem.sfc", 0x5555)];
         _snes.Catalog = new([Offer(), Offer(group: "Só Site", crc: 0x9999, download: false)], TranslationListState.Ok);
@@ -49,10 +49,10 @@ public sealed class SnesTranslationsTests
         Assert.Equal("—", snes.Roms[2].TranslationText);
         Assert.Equal("Grupo Teste, versão 1.0, 100%", snes.Roms[0].SelectedOffer!.Text);
         Assert.Equal("Só Site, versão 1.0, 100% — só no site do grupo", snes.Roms[1].SelectedOffer!.Text);
-    }
+    });
 
     [Fact]
-    public async Task Translate_downloads_checks_applies_and_marks_the_row()
+    public void Translate_downloads_checks_applies_and_marks_the_row() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -78,10 +78,10 @@ public sealed class SnesTranslationsTests
         // It goes to the stick as the stage 14 patch file.
         await snes.WriteCommand.ExecuteAsync(null);
         Assert.Equal(_snes.Downloaded.PatchPath, Assert.Single(Assert.Single(_snes.Writes).Games).PatchPath);
-    }
+    });
 
     [Fact]
-    public async Task A_downloaded_patch_for_another_version_is_not_applied()
+    public void A_downloaded_patch_for_another_version_is_not_applied() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -94,10 +94,10 @@ public sealed class SnesTranslationsTests
         Assert.Null(vm.Snes.Roms[0].PatchPath);
         Assert.True(vm.IsError);
         Assert.Equal(RomPatch.OtherVersionText, vm.Status);
-    }
+    });
 
     [Fact]
-    public async Task A_failed_download_says_what_to_do_and_changes_nothing()
+    public void A_failed_download_says_what_to_do_and_changes_nothing() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -111,10 +111,10 @@ public sealed class SnesTranslationsTests
         Assert.True(vm.IsError);
         Assert.Equal("Confira a internet e tente de novo.", vm.Status);
         Assert.False(vm.Snes.IsDownloading);
-    }
+    });
 
     [Fact]
-    public async Task A_notice_opens_the_group_page_and_cannot_be_downloaded()
+    public void A_notice_opens_the_group_page_and_cannot_be_downloaded() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer(download: false)], TranslationListState.Ok);
@@ -127,10 +127,10 @@ public sealed class SnesTranslationsTests
 
         Assert.Equal(new Uri("https://github.com/grupo/jogo"), Assert.Single(_snes.Pages));
         Assert.Empty(_snes.Downloads);
-    }
+    });
 
     [Fact]
-    public async Task Without_internet_the_section_stays_with_the_file_mode()
+    public void Without_internet_the_section_stays_with_the_file_mode() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = TranslationList.Unavailable;
@@ -148,10 +148,10 @@ public sealed class SnesTranslationsTests
         _dialogs.Files.Enqueue(@"C:\trad\certa.ips");
         snes.PatchCommand.Execute(null);
         Assert.Equal(@"C:\trad\certa.ips", snes.Roms[0].PatchPath);
-    }
+    });
 
     [Fact]
-    public async Task A_newer_catalogue_shows_its_notice_and_nothing_else()
+    public void A_newer_catalogue_shows_its_notice_and_nothing_else() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([], TranslationListState.TooNew);
@@ -159,10 +159,10 @@ public sealed class SnesTranslationsTests
         Assert.False(vm.Snes!.HasCatalog);
         Assert.Contains("Atualize o PS2 Kit", vm.Snes.TranslationNotice);
         Assert.False(vm.IsError);
-    }
+    });
 
     [Fact]
-    public async Task The_credits_show_the_readme()
+    public void The_credits_show_the_readme() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -183,10 +183,10 @@ public sealed class SnesTranslationsTests
         Assert.Contains("Andamento: 100%", lines);
         Assert.Contains("Tradução de teste.", lines);
         Assert.Contains("Obrigado!", lines);
-    }
+    });
 
     [Fact]
-    public async Task The_catalogue_is_asked_only_with_roms_and_only_once()
+    public void The_catalogue_is_asked_only_with_roms_and_only_once() => OneThread.Run(async () =>
     {
         _snes.Folder = null;
         _snes.Roms = [Rom("Jogo.sfc")];
@@ -200,18 +200,18 @@ public sealed class SnesTranslationsTests
         await vm.Snes.TranslationsLoaded;
 
         Assert.Equal(1, _snes.CatalogCalls);
-    }
+    });
 
     [Fact]
-    public async Task An_empty_folder_does_not_ask_for_the_catalogue()
+    public void An_empty_folder_does_not_ask_for_the_catalogue() => OneThread.Run(async () =>
     {
         _snes.Roms = [];
         await OpenAsync();
         Assert.Equal(0, _snes.CatalogCalls);
-    }
+    });
 
     [Fact]
-    public async Task A_catalogue_that_arrives_late_fills_the_rows_and_a_new_folder_gets_its_offers_at_once()
+    public void A_catalogue_that_arrives_late_fills_the_rows_and_a_new_folder_gets_its_offers_at_once() => OneThread.Run(async () =>
     {
         var gate = new TaskCompletionSource<TranslationList>();
         _snes.CatalogGate = gate;
@@ -230,10 +230,10 @@ public sealed class SnesTranslationsTests
         _dialogs.Folders.Enqueue(@"C:\outra");
         await snes.ChooseFolderCommand.ExecuteAsync(null);
         Assert.Equal("Disponível (Grupo Teste, 100%)", snes.Roms[0].TranslationText);
-    }
+    });
 
     [Fact]
-    public async Task The_person_chooses_between_two_translations()
+    public void The_person_chooses_between_two_translations() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer("Parcial", 60, version: "2.0"), Offer("Completa")], TranslationListState.Ok);
@@ -248,10 +248,10 @@ public sealed class SnesTranslationsTests
 
         Assert.Equal("Parcial", Assert.Single(_snes.Downloads).Group);
         Assert.Equal("Em uso: Parcial", row.TranslationText);
-    }
+    });
 
     [Fact]
-    public async Task Cancelling_when_the_file_had_already_arrived_still_changes_nothing()
+    public void Cancelling_when_the_file_had_already_arrived_still_changes_nothing() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -267,10 +267,10 @@ public sealed class SnesTranslationsTests
 
         Assert.Null(snes.Roms[0].PatchPath);
         Assert.Equal(Strings.Snes_TranslationCancelled, vm.Status);
-    }
+    });
 
     [Fact]
-    public async Task A_download_can_be_cancelled_and_the_buttons_say_why_they_are_off()
+    public void A_download_can_be_cancelled_and_the_buttons_say_why_they_are_off() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -281,6 +281,7 @@ public sealed class SnesTranslationsTests
 
         var running = snes.TranslateCommand.ExecuteAsync(null);
         Assert.True(snes.IsDownloading);
+        await Task.Yield();   // the progress comes through the queue, as in the window: let it have its turn
         Assert.Contains("50%", snes.DownloadText);
         Assert.False(snes.TranslateCommand.CanExecute(null));
         Assert.False(snes.PatchCommand.CanExecute(null));
@@ -298,10 +299,10 @@ public sealed class SnesTranslationsTests
         Assert.Equal(Strings.Snes_TranslationCancelled, vm.Status);
         Assert.False(vm.IsError);
         Assert.True(snes.TranslateCommand.CanExecute(null));
-    }
+    });
 
     [Fact]
-    public async Task A_download_that_ends_after_another_folder_was_chosen_is_not_applied()
+    public void A_download_that_ends_after_another_folder_was_chosen_is_not_applied() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -320,10 +321,10 @@ public sealed class SnesTranslationsTests
         Assert.All(snes.Roms, r => Assert.Null(r.PatchPath));
         Assert.Equal(Strings.Snes_TranslationStale, vm.Status);
         Assert.Empty(_snes.PatchChecks);
-    }
+    });
 
     [Fact]
-    public async Task A_download_that_ends_after_another_stick_was_chosen_is_not_applied()
+    public void A_download_that_ends_after_another_stick_was_chosen_is_not_applied() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -339,10 +340,10 @@ public sealed class SnesTranslationsTests
 
         Assert.Null(snes.Roms[0].PatchPath);
         Assert.Equal(Strings.Snes_TranslationStale, vm.Status);
-    }
+    });
 
     [Fact]
-    public async Task The_same_stick_read_again_does_not_throw_the_download_away()
+    public void The_same_stick_read_again_does_not_throw_the_download_away() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -357,10 +358,10 @@ public sealed class SnesTranslationsTests
         await running;
 
         Assert.Equal(_snes.Downloaded.PatchPath, snes.Roms[0].PatchPath);
-    }
+    });
 
     [Fact]
-    public async Task A_list_box_letting_go_of_the_offer_does_not_lose_the_choice()
+    public void A_list_box_letting_go_of_the_offer_does_not_lose_the_choice() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer("A"), Offer("B", 50)], TranslationListState.Ok);
@@ -368,10 +369,10 @@ public sealed class SnesTranslationsTests
         row.SelectedOffer = row.Offers[1];
         row.SelectedOffer = null;
         Assert.Same(row.Offers[1], row.SelectedOffer);
-    }
+    });
 
     [Fact]
-    public async Task Choosing_a_file_after_a_catalogue_translation_forgets_its_credits()
+    public void Choosing_a_file_after_a_catalogue_translation_forgets_its_credits() => OneThread.Run(async () =>
     {
         _snes.Roms = [Rom("Jogo.sfc")];
         _snes.Catalog = new([Offer()], TranslationListState.Ok);
@@ -388,7 +389,7 @@ public sealed class SnesTranslationsTests
         Assert.Null(row.ChosenTranslation);
         Assert.Null(row.ReadMe);
         Assert.Equal("Disponível (Grupo Teste, 100%)", row.TranslationText);
-    }
+    });
 
     [Fact]
     public void The_translation_column_and_buttons_show_only_with_a_catalogue() => Ui.Run(async () =>

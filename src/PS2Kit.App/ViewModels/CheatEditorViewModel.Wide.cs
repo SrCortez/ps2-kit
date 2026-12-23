@@ -125,7 +125,7 @@ public sealed partial class CheatEditorViewModel
         if (Items.Count > 0) yield return Strings.Wide_ListStays;
 
         if (answer.OldCopyFrom is { } day)
-            yield return string.Format(Format.Culture, Strings.Wide_OldCopy, day.ToLocalTime().ToString("dd/MM/yyyy", Format.Culture));
+            yield return string.Format(Format.Culture, Strings.Wide_OldCopy, day.ToLocalTime().ToString("dd'/'MM'/'yyyy", Format.Culture));
         yield return answer.Match switch
         {
             DiscMatch.Same => Strings.Wide_SameDisc,

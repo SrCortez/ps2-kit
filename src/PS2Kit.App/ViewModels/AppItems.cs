@@ -32,7 +32,7 @@ public sealed class StickAppRow(StickApp app)
         _ => Strings.Apps_StateOnlyConf,
     };
 
-    private static string DateText(DateTimeOffset date) => date.ToString("dd/MM/yyyy", Format.Culture);
+    private static string DateText(DateTimeOffset date) => date.ToString("dd'/'MM'/'yyyy", Format.Culture);
 
     /// <summary>What a screen reader says for the line: without it, it reads the name of this class.</summary>
     public override string ToString() => $"{Title}, {StateText}";
@@ -59,7 +59,7 @@ public sealed class CatalogRow(CatalogEntry entry, TargetFileSystem? fileSystem 
         {
             if (!string.IsNullOrWhiteSpace(Entry.Latest))
             {
-                var date = Entry.LatestDate?.ToString("dd/MM/yyyy", Format.Culture);
+                var date = Entry.LatestDate?.ToString("dd'/'MM'/'yyyy", Format.Culture);
                 var text = date is null || Entry.Latest.Contains(date, StringComparison.Ordinal)
                     ? string.Format(Format.Culture, Strings.Apps_Version, Entry.Latest)
                     : string.Format(Format.Culture, Strings.Apps_VersionDated, Entry.Latest, date);

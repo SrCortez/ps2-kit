@@ -284,7 +284,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasUpdate))]
     private void SeeUpdate()
     {
-        if (NewVersion is not null) Settings.OpenPage(ProductInfo.UpdatePageUrl((Strings.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "en"));
+        if (NewVersion is not null) Settings.OpenPage(ProductInfo.UpdatePageUrl(Language.Current));
     }
 
     /// <summary>"Agora não": hides the strip until the program opens again.</summary>

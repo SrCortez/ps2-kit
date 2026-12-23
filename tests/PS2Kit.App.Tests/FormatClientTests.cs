@@ -77,6 +77,7 @@ public sealed class FormatClientTests : IDisposable
     [Theory]
     [InlineData("pt")]
     [InlineData("en")]
+    [InlineData("es")]
     public void Format_request_carries_the_language(string language)
     {
         var back = FormatRequest.TryParse(FormatRequest.Create(Usb().Identity, ProfileId.Ps2ExFat, [@"C:\"], language: language).ToArgument());

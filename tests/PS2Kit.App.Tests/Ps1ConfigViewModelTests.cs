@@ -34,6 +34,7 @@ public sealed class Ps1ConfigViewModelTests
             w.SoundChoices.Select(c => c.Value));
         Assert.Equal(Strings.Ps1Cfg_SoundNone, w.Sound!.Text);
         Assert.All(w.SoundChoices, c => Assert.False(string.IsNullOrWhiteSpace(c.Text)));
+        Assert.All(w.SoundChoices, c => Assert.Equal(c.Text, c.ToString()));   // what a screen reader says
     }
 
     [Fact]

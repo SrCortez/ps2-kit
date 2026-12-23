@@ -5,6 +5,23 @@ programa, fica em [docs/site/novidades.md](docs/site/novidades.md).
 
 O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre** (em Configurações) mostra esse número.
 
+## [Ainda não lançado]
+
+## [0.16.0] — 2026-12-23 (versão de testes)
+
+- **Programa em inglês e em espanhol:** o PS2 Kit agora também fala inglês e espanhol. Num Windows em espanhol ele abre
+  em espanhol; em português, continua em português; em qualquer outra língua, abre em inglês. Para trocar, use a caixa
+  **Idioma / Language** em Configurações > Sobre e abra o programa de novo. Os textos em inglês e em espanhol foram
+  traduzidos do português e ainda estão em revisão. O pacote passa a levar também o `READ-ME.txt` (inglês) e o
+  `LEEME.txt` (espanhol).
+- **OPL em espanhol:** com o programa em espanhol, a opção de idioma da aba Apps e o Kit do OPL levam o idioma espanhol do
+  OPL (do mesmo pacote oficial de onde já vinha o português). Em português e em inglês nada muda.
+- **Leitor de tela:** as listas de idioma, de memory cards e de som do PS1 agora são lidas pelo nome, não por um código.
+- **Configurações mais curta:** as listas de créditos (o que o programa baixa e as bibliotecas que vêm dentro dele) saíram
+  da seção Sobre e agora abrem numa janela própria, pelo botão **Ver créditos**, ao lado de **Ver licenças**.
+- **Aviso de versão nova no seu idioma:** o botão **Ver o que mudou** abre a página Atualizar do site em português, inglês
+  ou espanhol, conforme o idioma do programa.
+
 ## [0.15.0] — 2026-12-21 (versão de testes)
 
 - **Aviso de versão nova leva ao site:** o botão **Ver o que mudou** da faixa de versão nova agora abre a página

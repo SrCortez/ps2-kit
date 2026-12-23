@@ -31,9 +31,16 @@ public static class ProductInfo
 
     /// <summary>
     /// Where the notice of a new version sends the person: the "Atualizar" page of the site (what changed, how to update keeping the
-    /// settings, the download), and not the releases page of GitHub.
+    /// settings, the download), and not the releases page of GitHub. The site has it in Portuguese, English and Spanish; any other
+    /// language of the program goes to the English one.
     /// </summary>
-    public static string UpdatePageUrl(bool english) => SiteUrl + (english ? "/en/update/" : "/atualizar/");
+    /// <param name="language">"pt", "en" or "es", as in <c>Texts.Language_Code</c>.</param>
+    public static string UpdatePageUrl(string language) => SiteUrl + language switch
+    {
+        "pt" => "/atualizar/",
+        "es" => "/es/actualizar/",
+        _ => "/en/update/",
+    };
 
     /// <summary>A página de downloads do Redump, onde a pessoa baixa a lista do PlayStation 2. O programa só abre a página.</summary>
     public const string RedumpDownloadsUrl = "https://redump.info/downloads";

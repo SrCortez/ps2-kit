@@ -32,7 +32,7 @@ try {
     # LICENCAS.txt: os avisos de licenca tem de acompanhar o programa (docs\licencas-de-terceiros.md).
     # A licenca do proprio PS2 Kit (GPL versao 3) tambem acompanha o programa, com nome que diz o que e.
     Copy-Item -LiteralPath (Join-Path $raiz 'LICENSE') -Destination (Join-Path $Destino 'LICENCA-GPL-3.0.txt') -Force
-    foreach ($arquivo in 'LEIA-ME.txt', 'LICENCAS.txt') {
+    foreach ($arquivo in 'LEIA-ME.txt', 'READ-ME.txt', 'LEEME.txt', 'LICENCAS.txt') {
         Copy-Item -LiteralPath (Join-Path $raiz "docs\portatil\$arquivo") -Destination $Destino -Force
     }
     $montou = $true

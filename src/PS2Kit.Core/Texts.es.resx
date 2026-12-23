@@ -1,0 +1,1107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Language_Code" xml:space="preserve"><value>es</value></data>
+  <data name="CopyPlanner_WhyCannotCopy" xml:space="preserve"><value>Falta espacio: el juego necesita {0} GB y la memoria USB tiene {1} GB libres. Libera espacio o elige otra memoria USB.</value></data>
+  <data name="CopyPlanner_WhyCannotCopy2" xml:space="preserve"><value>Este juego pesa más de 4 GB y la memoria USB es FAT32, que no acepta archivos de ese tamaño. Elige "En partes (OPL antiguo)" para grabar el juego en partes, o usa una memoria USB exFAT.</value></data>
+  <data name="CopyPlanner_WhyCollides" xml:space="preserve"><value>Ya existe un archivo con este nombre en la memoria USB. Elige otro nombre para el juego o borra la copia antigua.</value></data>
+  <data name="CopyPlanner_WhyCollides2" xml:space="preserve"><value>Ya existe un juego con este código grabado en partes (ul.cfg) en la memoria USB. Quítalo antes de grabar de nuevo.</value></data>
+  <data name="CopyPlanner_UlCfgUnreadable" xml:space="preserve"><value>El ul.cfg de la memoria USB está en uso por otro programa o no se puede leer. Cierra el programa que esté usando la memoria USB y haz clic en Actualizar.</value></data>
+  <data name="DriveTarget_FromRoot" xml:space="preserve"><value>No pude descubrir la unidad de esta ruta. Elige una letra de unidad o una carpeta válida.</value></data>
+  <data name="DriveTarget_FromRoot2" xml:space="preserve"><value>La unidad {0} no es una unidad local accesible. Conecta la memoria USB o elige una carpeta de una unidad local.</value></data>
+  <data name="DriveTarget_FromRoot3" xml:space="preserve"><value>La unidad {0} no está lista. Comprueba que la memoria USB esté conectada e inténtalo de nuevo.</value></data>
+  <data name="FragmentationChecker_CountExtents" xml:space="preserve"><value>No pude comprobar la fragmentación del archivo (error de Windows {0}).</value></data>
+  <data name="GameCopier_FragmentedWarning" xml:space="preserve"><value>El juego quedó fragmentado; el OPL antiguo puede no abrirlo. Libera espacio y copia de nuevo.</value></data>
+  <data name="GameCopier_ZsoFragmentedWarning" xml:space="preserve"><value>El juego quedó fragmentado; el OPL puede trabarse o no abrirlo. Libera espacio y copia de nuevo.</value></data>
+  <data name="GameCopier_CopyCoreAsync" xml:space="preserve"><value>Copiando el juego</value></data>
+  <data name="GameCopier_WriteZsoAsync" xml:space="preserve"><value>Comprimiendo el juego</value></data>
+  <data name="GameCopier_CopyBytesAsync" xml:space="preserve"><value>El archivo cambió durante la copia. Cierra los programas que puedan estar usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="GameCopier_CopyIsoFileAsync" xml:space="preserve"><value>Ya existe un archivo con este nombre en el destino. Elige otro nombre o borra la copia antigua.</value></data>
+  <data name="GameCopier_CopyIsoFileAsync2" xml:space="preserve"><value>Copiando el juego</value></data>
+  <data name="GameCopier_CopyIsoFileAsync3" xml:space="preserve"><value>La copia de este juego en la copia de seguridad no coincide con la original. El juego no se grabó; la copia de seguridad sigue en la carpeta {0}.</value></data>
+  <data name="SourceChangedException_Text" xml:space="preserve"><value>El archivo del juego cambió después de ser leído. Quita el juego de la lista, elige el archivo de nuevo y copia.</value></data>
+  <data name="StickConverter_MismatchMessage" xml:space="preserve"><value>La conversión no coincidió con el original; no cambió nada en la memoria USB. Inténtalo de nuevo; si se repite, copia el juego de nuevo.</value></data>
+  <data name="StickConverter_OldFileKeptWarning" xml:space="preserve"><value>El juego se convirtió, pero no pude borrar el archivo antiguo. Cierra los programas que estén usando la memoria USB y borra el archivo antiguo a mano; el nuevo está listo para usar.</value></data>
+  <data name="StickConverter_Plan" xml:space="preserve"><value>Falta espacio: la conversión necesita {0} GB libres y la memoria USB tiene {1} GB. Libera espacio o elige otra memoria USB.</value></data>
+  <data name="StickConverter_WhyNeverConverts" xml:space="preserve"><value>Los juegos de PS1 no se pueden convertir: se quedan como están (el OPL lee PS1 en un formato que no tiene versión comprimida).</value></data>
+  <data name="StickConverter_WhyNeverConverts2" xml:space="preserve"><value>Este archivo no es una ISO ni un ZSO, así que no se puede convertir.</value></data>
+  <data name="StickConverter_WhyNeverConverts3" xml:space="preserve"><value>Este juego no está en la memoria USB elegida, así que no se puede convertir.</value></data>
+  <data name="StickConverter_WhyNeverConverts4" xml:space="preserve"><value>No se encontró el archivo del juego en la memoria USB. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickConverter_WhyNeverConverts5" xml:space="preserve"><value>Ya existe un archivo llamado {0} en la misma carpeta. Borra o cambia el nombre de ese archivo antes de convertir.</value></data>
+  <data name="StickConverter_WhyNeverConverts6" xml:space="preserve"><value>No pude leer este juego. Cierra los programas que estén usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickConverter_WhyNeverConverts7" xml:space="preserve"><value>Este juego descomprimido pasa de 4 GB y la memoria USB es FAT32, que no acepta archivos de ese tamaño. Mantén el juego como ZSO o usa una memoria USB exFAT.</value></data>
+  <data name="StickConverter_Unpacking" xml:space="preserve"><value>Descomprimiendo el juego</value></data>
+  <data name="StickConverter_WriteIsoAsync" xml:space="preserve"><value>El archivo cambió durante la conversión. Cierra los programas que puedan estar usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickConverter_Md5OfIsoAsync" xml:space="preserve"><value>Comprobando el juego</value></data>
+  <data name="CsoFormat_DamagedText" xml:space="preserve"><value>Este archivo .cso está dañado o no es de un juego de PS2. Usa la ISO original.</value></data>
+  <data name="CsoFormat_UnsupportedText" xml:space="preserve"><value>Este archivo .cso usa un tipo de compresión que PS2 Kit no lee. Conviértelo a ISO en el programa en que se creó e inténtalo de nuevo.</value></data>
+  <data name="CsoReadStream_CsoReadStream" xml:space="preserve"><value>El archivo debe permitir lectura y búsqueda.</value></data>
+  <data name="CsoReadStream_Seek" xml:space="preserve"><value>Posición antes del inicio del archivo.</value></data>
+  <data name="AddGamesService_BootFileMissingWarning" xml:space="preserve"><value>No se encontró el archivo de arranque del juego en la ISO; puede estar corrupta.</value></data>
+  <data name="AddGamesService_AudioTracksWarning" xml:space="preserve"><value>Las pistas de música de este juego no van a la memoria USB (el OPL no las reproduce).</value></data>
+  <data name="AddGamesService_ChdNrgText" xml:space="preserve"><value>PS2 Kit no lee .chd ni .nrg. Convierte el archivo a ISO y elige la ISO.</value></data>
+  <data name="AddGamesService_Prepare" xml:space="preserve"><value>Este archivo no es una ISO.</value></data>
+  <data name="AddGamesService_Prepare2" xml:space="preserve"><value>No pude leer esta ISO. Comprueba que el archivo no esté abierto en otro programa y que tengas acceso a él.</value></data>
+  <data name="AddGamesService_Prepare3" xml:space="preserve"><value>No pude leer esta ISO.</value></data>
+  <data name="AddGamesService_Expand" xml:space="preserve"><value>La ruta de este archivo no es válida. Comprueba el nombre e inténtalo de nuevo.</value></data>
+  <data name="AddGamesService_AddAsync" xml:space="preserve"><value>Esta ISO no se puede agregar.</value></data>
+  <data name="AddGamesService_AddAsync2" xml:space="preserve"><value>Ponle un nombre al juego antes de copiar.</value></data>
+  <data name="BinCueSource_CutBinMessage" xml:space="preserve"><value>El archivo .bin está incompleto: le falta el final. Copia el .bin de nuevo desde el origen (o rehaz la imagen del disco) e inténtalo otra vez.</value></data>
+  <data name="BinCueSource_MissingBinMessage" xml:space="preserve"><value>El .cue no apunta a un .bin que exista en la misma carpeta. Deja los dos juntos e inténtalo de nuevo.</value></data>
+  <data name="BinCueSource_NeedsCueMessage" xml:space="preserve"><value>Este .bin tiene pistas de música y necesita el archivo .cue para ser leído. Deja el .cue en la misma carpeta, con el mismo nombre, y elige el .cue.</value></data>
+  <data name="BinCueSource_FromCue" xml:space="preserve"><value>Esta imagen no tiene pista de datos.</value></data>
+  <data name="DiscInspector_InspectCore" xml:space="preserve"><value>No encontré el SYSTEM.CNF: esta ISO no parece ser de un juego de PS2.</value></data>
+  <data name="DiscInspector_InspectCore2" xml:space="preserve"><value>Este archivo es un juego de PS1, no de PS2. Los juegos de PS1 entran por la pantalla Actualizar USB.</value></data>
+  <data name="DiscInspector_InspectCore3" xml:space="preserve"><value>El SYSTEM.CNF de esta ISO no tiene una línea BOOT2 con el código del juego (como SLUS_203.12). Comprueba que la ISO sea de PS2 y no esté corrupta; si lo es, cambia el nombre del archivo con el código manualmente.</value></data>
+  <data name="GameHasher_FilesOf" xml:space="preserve"><value>La comprobación por MD5 no existe para los juegos de PS1.</value></data>
+  <data name="GameHasher_FilesOf2" xml:space="preserve"><value>Faltan partes de este juego en la memoria USB, así que no se puede comprobar. Copia el juego de nuevo.</value></data>
+  <data name="GameHasher_Md5Async" xml:space="preserve"><value>Ningún archivo para comprobar.</value></data>
+  <data name="GameSource_OpenIso" xml:space="preserve"><value>Este tipo de archivo todavía no se puede leer como juego.</value></data>
+  <data name="SectorAlignedStream_DiscReadException" xml:space="preserve"><value>No pude leer el disco de la unidad {0}. Limpia el disco e inténtalo de nuevo, o usa una ISO.</value></data>
+  <data name="SectorAlignedStream_Seek" xml:space="preserve"><value>Posición no válida en el disco.</value></data>
+  <data name="Iso9660Reader_InvalidIsoException" xml:space="preserve"><value>El archivo no es una imagen ISO válida.</value></data>
+  <data name="Iso9660Reader_Open" xml:space="preserve"><value>La imagen ISO tiene un tamaño de bloque no válido.</value></data>
+  <data name="Iso9660Reader_ReadDirectory" xml:space="preserve"><value>La imagen ISO tiene una carpeta con tamaño no válido.</value></data>
+  <data name="Iso9660Reader_ReadDirectory2" xml:space="preserve"><value>La imagen ISO tiene una carpeta corrupta.</value></data>
+  <data name="Iso9660Reader_ParseRecord" xml:space="preserve"><value>La imagen ISO tiene una carpeta corrupta.</value></data>
+  <data name="Iso9660Reader_ReadExtent" xml:space="preserve"><value>El archivo dentro de la ISO es demasiado grande para ser leído.</value></data>
+  <data name="Iso9660Reader_ReadBytes" xml:space="preserve"><value>La imagen del juego está incompleta o corrupta. Copia el archivo de nuevo desde el origen (o rehaz la imagen del disco) e inténtalo otra vez.</value></data>
+  <data name="PackageException_TextOf" xml:space="preserve"><value>Este paquete no tiene ninguna ISO dentro. Comprueba que sea el archivo correcto.</value></data>
+  <data name="PackageException_TextOf2" xml:space="preserve"><value>Este paquete tiene un juego, pero no en .iso. Extrae el paquete en una carpeta y elige el archivo de dentro. Si es un juego de PS1, usa la pantalla Actualizar USB.</value></data>
+  <data name="PackageException_TextOf3" xml:space="preserve"><value>Este paquete tiene {0} ISOs, y PS2 Kit solo lee paquetes con una. Extrae el paquete en una carpeta y elige la carpeta.</value></data>
+  <data name="PackageException_TextOf4" xml:space="preserve"><value>Este paquete tiene contraseña. Extráelo con la contraseña y elige la ISO.</value></data>
+  <data name="PackageException_TextOf5" xml:space="preserve"><value>Este paquete está dañado o incompleto. Cópialo de nuevo desde el origen e inténtalo otra vez.</value></data>
+  <data name="PackageException_TextOf6" xml:space="preserve"><value>Este paquete se comprimió de una forma que PS2 Kit no lee. Extráelo y elige la ISO.</value></data>
+  <data name="PackageException_TextOf7" xml:space="preserve"><value>Este paquete necesita más memoria de la que esta computadora tiene libre. Extráelo y elige la ISO.</value></data>
+  <data name="PackageException_TextOf8" xml:space="preserve"><value>La ISO dentro de este paquete no tiene el tamaño de un disco de PS2. Comprueba que sea el archivo correcto.</value></data>
+  <data name="PackageIsoStream_Seek" xml:space="preserve"><value>Posición antes del inicio del archivo.</value></data>
+  <data name="RedumpList_NotAListText" xml:space="preserve"><value>Este archivo no es una lista de discos o cartuchos. Usa el botón Descargar la lista o elige el archivo de la lista correcta.</value></data>
+  <data name="RedumpList_OtherConsoleText" xml:space="preserve"><value>Esta lista es de otra consola ({0}). Elige la lista de {1}.</value></data>
+  <data name="RedumpList_SavedUnreadableText" xml:space="preserve"><value>No pude leer la lista guardada. Descarga la lista de nuevo o elige su archivo.</value></data>
+  <data name="RedumpStore_DownloadFailed" xml:space="preserve"><value>No pude descargar la lista (respuesta {0} de GitHub). Comprueba internet e inténtalo de nuevo, o elige un archivo de lista que ya tengas.</value></data>
+  <data name="UlCfgFile_UnlistedPartsTextFor" xml:space="preserve"><value>Hay partes de este juego en la memoria USB fuera de la lista (ul.cfg), y una reparación de la lista se detuvo a la mitad. Abre Verificar memoria USB y usa "Devolver el ul.cfg antiguo…" antes de grabar este juego.</value></data>
+  <data name="UlCfgFile_UnlistedPartsText" xml:space="preserve"><value>Hay partes de este juego en la memoria USB fuera de la lista (ul.cfg). En la pantalla Juegos, usa Recuperar juegos… para traerlo de vuelta. Si las partes no forman un juego completo, Borrar restos… las borra, y así se puede grabar de nuevo.</value></data>
+  <data name="UlCfgFile_Rename" xml:space="preserve"><value>Este juego no está en el ul.cfg de la memoria USB, así que no se puede cambiar el nombre. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="UlCfgFile_WriteAll" xml:space="preserve"><value>El ul.cfg grabado no quedó igual a lo esperado.</value></data>
+  <data name="UlEntry_UlEntry" xml:space="preserve"><value>El nombre para el ul.cfg debe ser ASCII y tener como máximo {0} caracteres: "{1}".</value></data>
+  <data name="UlEntry_UlEntry2" xml:space="preserve"><value>Código de juego no válido para el ul.cfg.</value></data>
+  <data name="UlEntry_FromBytes" xml:space="preserve"><value>Registro del ul.cfg menor de 64 bytes.</value></data>
+  <data name="UlEntry_FromBytes2" xml:space="preserve"><value>Código de juego no válido en el registro del ul.cfg.</value></data>
+  <data name="UlPartsCopier_CopyAsync" xml:space="preserve"><value>La lista de sumas no tiene una suma por cada parte del juego.</value></data>
+  <data name="UlPartsCopier_CopyAsync2" xml:space="preserve"><value>Ya existe un juego con este código grabado en partes (ul.cfg) en la memoria USB. Quítalo antes de grabar de nuevo.</value></data>
+  <data name="UlPartsCopier_CopyAsync3" xml:space="preserve"><value>Falta la parte {0} de {1} del juego: {2}. Comprueba la carpeta de la copia de seguridad.</value></data>
+  <data name="UlPartsCopier_CopyAsync4" xml:space="preserve"><value>Ya existe un juego con este código en la memoria USB. Quítalo antes de grabar de nuevo.</value></data>
+  <data name="UlPartsCopier_CopyAsync5" xml:space="preserve"><value>Copiando el juego</value></data>
+  <data name="UlPartsCopier_CopyAsync6" xml:space="preserve"><value>La copia de este juego en la copia de seguridad no coincide con la original. El juego no se grabó; la copia de seguridad sigue en la carpeta {0}.</value></data>
+  <data name="UlPartsStream_ChangedPart" xml:space="preserve"><value>Una parte del juego se hizo más pequeña mientras se leía. Cierra los programas que estén usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="UlRepair_Apply_ChangedText" xml:space="preserve"><value>La memoria USB cambió después de armar esta lista. No se grabó nada; abre Recuperar juegos de nuevo.</value></data>
+  <data name="UlRepair_Apply_BackupFailedText" xml:space="preserve"><value>No pude guardar el ul.cfg antiguo, así que no cambié nada. Comprueba el espacio libre de la memoria USB y si está protegida contra escritura.</value></data>
+  <data name="UlRepair_Apply_RolledBackText" xml:space="preserve"><value>No pude grabar la lista. Todo volvió a ser como era. Comprueba que la memoria USB esté bien conectada e inténtalo de nuevo.</value></data>
+  <data name="UlRepair_Apply_StoppedText" xml:space="preserve"><value>La grabación se detuvo a la mitad. Vuelve a conectar la memoria USB, abre Verificar memoria USB y usa "Devolver el ul.cfg antiguo…".</value></data>
+  <data name="UlRepair_Apply_Apply" xml:space="preserve"><value>La copia del ul.cfg no coincidió.</value></data>
+  <data name="UlRepair_Apply_Apply2" xml:space="preserve"><value>El registro de la reparación no coincidió.</value></data>
+  <data name="UlRepair_CfgUnreadableText" xml:space="preserve"><value>No pude leer el ul.cfg. Cierra los programas que estén usando la memoria USB e inténtalo de nuevo. No se cambió nada.</value></data>
+  <data name="UlRepair_NameEmptyText" xml:space="preserve"><value>Escribe un nombre para el juego.</value></data>
+  <data name="UlRepair_NameTakenText" xml:space="preserve"><value>Ya existe un juego con este nombre en la lista. Escribe otro.</value></data>
+  <data name="UlRepair_PartTakenText" xml:space="preserve"><value>Ya existe un archivo con el nombre nuevo de las partes ({0}). Elige otro nombre para el juego.</value></data>
+  <data name="UlRepair_InterruptedText" xml:space="preserve"><value>Una reparación anterior se detuvo a la mitad. Usa "Devolver el ul.cfg antiguo…" en Verificar memoria USB antes de reparar de nuevo.</value></data>
+  <data name="UlRepair_UpdateInterruptedText" xml:space="preserve"><value>Una reparación de la lista de juegos en partes se detuvo a la mitad en esta memoria USB. Antes de actualizar, abre Verificar memoria USB en la pantalla Juegos y usa "Devolver el ul.cfg antiguo…". No se cambió nada.</value></data>
+  <data name="UlRepair_FixRowsText" xml:space="preserve"><value>Hay líneas que no se pueden grabar como están. Corrige lo que dicen o desmarca esas líneas.</value></data>
+  <data name="UlRepair_OtherCopyText" xml:space="preserve"><value>Ya hay otra copia de este juego ({0}) en la lista. Quédate con una: borra la de la lista en la pantalla Juegos y recupera esta después, o borra los archivos ul.{1:X8}.{0} con el Explorador de archivos de Windows.</value></data>
+  <data name="UlRepair_OtherLooseCopyText" xml:space="preserve"><value>Hay otra copia de este juego ({0}) fuera de la lista, y solo una puede entrar: entra la otra, porque su nombre coincide con las partes o es más grande. Para quedarte con esta, borra con el Explorador de archivos de Windows los archivos ul.{1:X8}.{0} y abre Recuperar juegos de nuevo.</value></data>
+  <data name="UlRepair_BrokenWithFilesText" xml:space="preserve"><value>El código {0} de este registro no es de un juego de PS2, pero hay archivos con él. No toqué nada.</value></data>
+  <data name="UlRepair_SeveralCopiesText" xml:space="preserve"><value>El nombre de este juego no coincide con ninguna de las {0} copias sueltas de {1} en la memoria USB, y no hay forma de saber cuál es la suya. Borra con el Explorador de archivos de Windows los archivos de la copia que sobra (empiezan con ul. y tienen {1} en el nombre) y verifica de nuevo.</value></data>
+  <data name="UlRepair_MissingLastText" xml:space="preserve"><value>Falta la parte {0}. Sin ella el juego no abre: bórralo y agrega el juego de nuevo.</value></data>
+  <data name="UlRepair_Display" xml:space="preserve"><value>(registro sin nombre)</value></data>
+  <data name="UlRepairUndo_UndoFailedText" xml:space="preserve"><value>No pude devolver todo. Vuelve a conectar la memoria USB, abre Verificar memoria USB y usa "Devolver el ul.cfg antiguo…" de nuevo.</value></data>
+  <data name="UlRepairUndo_ListChangedText" xml:space="preserve"><value>La lista cambió después de la reparación (un juego entró, salió o cambió de nombre), así que no se puede devolver sin perder ese cambio. La copia antigua está en {0}.</value></data>
+  <data name="UlRepairUndo_FinishedText" xml:space="preserve"><value>Los juegos que la lista actual ya usa con el nombre nuevo se quedaron con el nombre nuevo, con todas sus partes; el resto volvió al nombre antiguo. El ul.cfg quedó como está. Abre Verificar memoria USB para comprobar la lista.</value></data>
+  <data name="UlRepairUndo_CfgKeptText" xml:space="preserve"><value>Las partes volvieron al nombre antiguo. El ul.cfg quedó como está, porque cambió después de que la reparación se detuvo (un juego entró, salió o cambió de nombre). Abre Verificar memoria USB para comprobar la lista.</value></data>
+  <data name="UlRepairUndo_PartsChangedText" xml:space="preserve"><value>Las partes renombradas ya no están como las dejó la reparación (hay una parte con los dos nombres, o sin ninguno). No se cambió nada y no se borró ninguna parte. No borres la carpeta de la reparación: comprueba que la memoria USB esté bien conectada e inténtalo de nuevo; la copia antigua de la lista está en {0}.</value></data>
+  <data name="UlSetInspector_TooManyText" xml:space="preserve"><value>Hay más de 255 partes, y la lista no acepta tantas. Agrega el juego de nuevo.</value></data>
+  <data name="UlSetInspector_MissingEndText" xml:space="preserve"><value>Falta el final del juego: el disco es más grande que la suma de las partes. Agrega el juego de nuevo.</value></data>
+  <data name="UlSetInspector_UnreadableText" xml:space="preserve"><value>No pude leer el disco dentro de las partes. Pueden estar dañadas o no ser de un juego de PS2. Agrega el juego de nuevo.</value></data>
+  <data name="UlSetInspector_MissingText" xml:space="preserve"><value>Falta la parte {0}. Sin ella el juego no abre: bórralo y agrega el juego de nuevo.</value></data>
+  <data name="UlSetInspector_WrongSizeText" xml:space="preserve"><value>La parte {0} tiene un tamaño incorrecto, señal de una copia cortada. Agrega el juego de nuevo.</value></data>
+  <data name="UlSplitter_SplitAsync" xml:space="preserve"><value>La ISO está vacía (0 bytes). Comprueba el archivo del juego e inténtalo de nuevo.</value></data>
+  <data name="UlSplitter_SplitAsync2" xml:space="preserve"><value>El juego no cabe en partes del ul.cfg (máximo de 255 partes de 1 GiB). Usa la copia en .iso entera, si la memoria USB es exFAT/NTFS.</value></data>
+  <data name="UlSplitter_SplitAsync3" xml:space="preserve"><value>Ya existe un juego con este código en la memoria USB. Quítalo antes de grabar de nuevo.</value></data>
+  <data name="UlSplitter_SplitAsync4" xml:space="preserve"><value>El archivo ISO terminó antes de lo esperado. Comprueba que la ISO no esté corrupta ni se esté copiando todavía.</value></data>
+  <data name="UlSplitter_SplitAsync5" xml:space="preserve"><value>Partiendo el juego</value></data>
+  <data name="UlSplitter_JoinAsync" xml:space="preserve"><value>Ya existe un archivo con el nombre elegido para la ISO. Elige otro nombre o borra el archivo antes.</value></data>
+  <data name="UlSplitter_JoinAsync2" xml:space="preserve"><value>Falta la parte {0} de {1} del juego en la memoria USB: {2}. El juego no se puede juntar.</value></data>
+  <data name="UlSplitter_JoinAsync3" xml:space="preserve"><value>La parte {0} ({1}) tiene {2} bytes, pero debería tener {3}. Está incompleta o corrupta; el juego no se puede juntar.</value></data>
+  <data name="UlSplitter_JoinAsync4" xml:space="preserve"><value>Juntando el juego</value></data>
+  <data name="UlToIso_NoPartsText" xml:space="preserve"><value>No encontré todas las partes de este juego en la memoria USB. Abre Verificar memoria USB para ver qué falta.</value></data>
+  <data name="UlToIso_TwoRecordsText" xml:space="preserve"><value>La lista tiene dos juegos en partes con este código. Abre Verificar memoria USB y resuélvelo antes.</value></data>
+  <data name="UlToIso_MismatchText" xml:space="preserve"><value>La ISO no quedó igual a las partes; no cambió nada en la memoria USB. Inténtalo de nuevo; si se repite, la memoria USB puede estar defectuosa.</value></data>
+  <data name="UlToIso_RecordKeptText" xml:space="preserve"><value>La ISO está lista y comprobada, pero no pude quitar el juego de la lista antigua, así que aparece dos veces. Cierra los programas que usan la memoria USB y borra la copia en partes en la pantalla Juegos.</value></data>
+  <data name="UlToIso_PartsKeptText" xml:space="preserve"><value>La ISO está lista y comprobada, pero sobraron partes antiguas de este juego. Borra con el Explorador de archivos de Windows los archivos que empiezan con ul.{0:X8}.{1}.</value></data>
+  <data name="UlToIso_JoiningStage" xml:space="preserve"><value>Juntando el juego</value></data>
+  <data name="UlToIso_Plan" xml:space="preserve"><value>Falta espacio: para juntar las partes se necesitan {0} GB libres y la memoria USB tiene {1} GB. Las partes solo se quitan después de comprobar la ISO. Libera espacio e inténtalo de nuevo.</value></data>
+  <data name="UlToIso_WhyNotOn" xml:space="preserve"><value>Este juego pesa {0} GB y la memoria USB es FAT32, que no acepta archivos de 4 GB o más. Déjalo en partes, o usa una memoria USB exFAT (OPL 1.2 o más nuevo).</value></data>
+  <data name="UlToIso_Resolve" xml:space="preserve"><value>No pude leer el ul.cfg. Cierra los programas que estén usando la memoria USB e inténtalo de nuevo. No se cambió nada.</value></data>
+  <data name="UlToIso_Resolve2" xml:space="preserve"><value>La lista dice que este juego tiene {0} partes, pero hay {1} en la memoria USB. Abre Verificar memoria USB y usa Corregir antes.</value></data>
+  <data name="UlToIso_Resolve3" xml:space="preserve"><value>Ya existe un archivo llamado {0} en la memoria USB. Borra o cambia el nombre de ese archivo antes.</value></data>
+  <data name="ZsoFormat_BaseMessage" xml:space="preserve"><value>Este archivo .zso está dañado o no es de un juego de PS2. Usa la ISO original.</value></data>
+  <data name="ZsoFormat_ZsoTooLargeException" xml:space="preserve"><value>Este juego comprimido todavía pasa de 4 GB y la memoria USB es FAT32. Grábalo como ISO con "En partes (OPL antiguo)" o usa una memoria USB exFAT.</value></data>
+  <data name="ZsoReadStream_ZsoReadStream" xml:space="preserve"><value>El archivo debe permitir lectura y búsqueda.</value></data>
+  <data name="ZsoReadStream_ZsoReadStream2" xml:space="preserve"><value>Este archivo .zso tiene un encabezado que el OPL no lee. Usa la ISO original o comprime de nuevo con PS2 Kit.</value></data>
+  <data name="ZsoReadStream_ZsoReadStream3" xml:space="preserve"><value>Este archivo .zso se comprimió con bloques que el OPL no lee (solo funcionan los bloques de 2048 bytes). Usa la ISO original o comprime de nuevo con PS2 Kit.</value></data>
+  <data name="ZsoReadStream_Seek" xml:space="preserve"><value>Posición antes del inicio del archivo.</value></data>
+  <data name="ZsoWriter_WriteAsync" xml:space="preserve"><value>La ISO tiene un tamaño que no es múltiplo de 2048 bytes; puede estar cortada. Usa otra copia del juego.</value></data>
+  <data name="UlCfgFile_PartFilesOne" xml:space="preserve"><value>{0} (1 archivo)</value></data>
+  <data name="UlCfgFile_PartFilesMany" xml:space="preserve"><value>{0} ({1} archivos)</value></data>
+  <data name="ArtInstaller_InstallLocalAsync" xml:space="preserve"><value>La imagen debe ser .jpg o .png. Convierte el archivo e inténtalo de nuevo.</value></data>
+  <data name="ArtRepair_Apply" xml:space="preserve"><value>La memoria USB ya no está conectada. Conéctala de nuevo y verifica otra vez.</value></data>
+  <data name="ArtRepair_Apply2" xml:space="preserve"><value>La corrección apuntaba fuera de la carpeta de imágenes de la memoria USB. No se cambió nada.</value></data>
+  <data name="ArtRepair_Apply3" xml:space="preserve"><value>La memoria USB se quedó sin espacio. Convertí {0} de {1} imágenes; las otras quedaron como estaban. Libera espacio y haz clic en Corregir de nuevo.</value></data>
+  <data name="ArtRepair_Apply4" xml:space="preserve"><value>La memoria USB se desconectó. Convertí {0} de {1} imágenes. Conéctala de nuevo y verifica otra vez.</value></data>
+  <data name="ArtRepair_Apply5" xml:space="preserve"><value>Convertí {0} de {1} imágenes. No pude convertir estas, que quedaron como estaban: </value></data>
+  <data name="ArtRepair_Apply6" xml:space="preserve"><value>. Elige esas imágenes de nuevo en "Cambiar imágenes…".</value></data>
+  <data name="ArtRepair_KeepOriginal" xml:space="preserve"><value>La copia del arte original quedó incompleta.</value></data>
+  <data name="ArtSourceConfig_ForPs1" xml:space="preserve"><value>art-sources.json sin el patrón de PS1: reinstala PS2 Kit.</value></data>
+  <data name="ArtSourceConfig_LoadDefault" xml:space="preserve"><value>Falta el recurso art-sources.json: reinstala PS2 Kit.</value></data>
+  <data name="ArtSourceConfig_LoadDefault2" xml:space="preserve"><value>art-sources.json no válido: reinstala PS2 Kit.</value></data>
+  <data name="PaletteReducer_Reduce" xml:space="preserve"><value>El tamaño debe ser múltiplo de 4 (B, G, R y A).</value></data>
+  <data name="PaletteReducer_Reduce2" xml:space="preserve"><value>El número de colores va de 1 a 256.</value></data>
+  <data name="DriveCheckFixer_Apply" xml:space="preserve"><value>La memoria USB ya no está conectada. Conéctala de nuevo y verifica otra vez.</value></data>
+  <data name="DriveCheckFixer_Apply2" xml:space="preserve"><value>Ya existe "{0}". No se cambió nada; verifica de nuevo.</value></data>
+  <data name="DriveCheckFixer_Apply3" xml:space="preserve"><value>"{0}" ya no existe. Verifica de nuevo.</value></data>
+  <data name="DriveCheckFixer_Apply4" xml:space="preserve"><value>La carpeta "{0}" ya no existe. Verifica de nuevo.</value></data>
+  <data name="DriveCheckFixer_Apply5" xml:space="preserve"><value>No se puede mover una carpeta dentro de sí misma.</value></data>
+  <data name="DriveCheckFixer_Apply6" xml:space="preserve"><value>Corrección desconocida. No se cambió nada.</value></data>
+  <data name="DriveCheckFixer_Inside" xml:space="preserve"><value>Corrección sin ruta. No se cambió nada.</value></data>
+  <data name="DriveCheckFixer_Inside2" xml:space="preserve"><value>La corrección apuntaba fuera de la memoria USB verificada. No se cambió nada.</value></data>
+  <data name="DriveChecker_Check" xml:space="preserve"><value>No encontré la unidad o la carpeta.</value></data>
+  <data name="DriveChecker_Check2" xml:space="preserve"><value>Comprueba que la memoria USB esté conectada y elige la unidad de nuevo.</value></data>
+  <data name="DriveChecker_CheckFileSystem" xml:space="preserve"><value>Memoria USB en FAT32 con bloques de {0} KB.</value></data>
+  <data name="DriveChecker_CheckFileSystem2" xml:space="preserve"><value>Funciona, pero lo recomendado para el OPL es FAT32 con bloques (clúster) de 32 KB: los juegos cargan con menos trabas. Solo se puede cambiar formateando (pantalla Formatear), lo que borra la memoria USB; copia los juegos antes.</value></data>
+  <data name="DriveChecker_CheckFileSystem3" xml:space="preserve"><value>Memoria USB en exFAT.</value></data>
+  <data name="DriveChecker_CheckFileSystem4" xml:space="preserve"><value>Solo el OPL 1.2 o más nuevo lee una memoria USB en exFAT. Si tu OPL es más antiguo, no aparecerá ningún juego: actualiza el OPL (pestaña Apps) o formatea en FAT32 (pestaña Formatear).</value></data>
+  <data name="DriveChecker_CheckFileSystem5" xml:space="preserve"><value>El OPL solo lee memorias USB y discos duros externos en FAT32 o exFAT. Copia los juegos a la computadora y formatea en la pantalla Formatear.</value></data>
+  <data name="DriveChecker_CheckFolders" xml:space="preserve"><value>La carpeta "{0}" parece ser la {1}.</value></data>
+  <data name="DriveChecker_CheckFolders2" xml:space="preserve"><value>El OPL no mira la carpeta "{0}". Ya existe una carpeta {1}: mueve a ella lo que haya en "{0}".</value></data>
+  <data name="DriveChecker_CheckFolders3" xml:space="preserve"><value>La carpeta "{0}" debería llamarse {1}.</value></data>
+  <data name="DriveChecker_CheckFolders4" xml:space="preserve"><value>El OPL solo busca la carpeta {0}; lo que está en "{1}" no aparece en la PS2.</value></data>
+  <data name="DriveChecker_CheckFix" xml:space="preserve"><value>Cambiar el nombre de la carpeta "{0}" a {1}</value></data>
+  <data name="DriveChecker_CheckFix2" xml:space="preserve"><value>Mover la carpeta "{0}" a la raíz como {1}</value></data>
+  <data name="DriveChecker_CheckFix3" xml:space="preserve"><value>Carpeta {0} dentro de "{1}".</value></data>
+  <data name="DriveChecker_CheckFix4" xml:space="preserve"><value>El OPL solo busca la carpeta {0} en la raíz de la memoria USB.</value></data>
+  <data name="DriveChecker_CheckFix5" xml:space="preserve"><value> Ya existe {0} en la raíz: mueve los juegos a ella.</value></data>
+  <data name="DriveChecker_CheckFix6" xml:space="preserve"><value>Es donde van los juegos de DVD.</value></data>
+  <data name="DriveChecker_CheckFix7" xml:space="preserve"><value>Es donde van los juegos de CD.</value></data>
+  <data name="DriveChecker_CheckFix8" xml:space="preserve"><value>Es donde van las carátulas e imágenes.</value></data>
+  <data name="DriveChecker_CheckFix9" xml:space="preserve"><value>Es donde el OPL guarda la configuración de cada juego.</value></data>
+  <data name="DriveChecker_CheckFix10" xml:space="preserve"><value>Es donde van las memory cards virtuales.</value></data>
+  <data name="DriveChecker_CheckFix11" xml:space="preserve"><value>Es donde van los trucos.</value></data>
+  <data name="DriveChecker_CheckFix12" xml:space="preserve"><value>Es donde van los temas del OPL.</value></data>
+  <data name="DriveChecker_CheckFix13" xml:space="preserve"><value>Es donde van las aplicaciones que el OPL lista.</value></data>
+  <data name="DriveChecker_CheckFix14" xml:space="preserve"><value>Falta la carpeta {0}.</value></data>
+  <data name="DriveChecker_CheckFix15" xml:space="preserve"><value> No es un error si no usas esto, pero crear la carpeta vacía evita confusiones.</value></data>
+  <data name="DriveChecker_CheckFix16" xml:space="preserve"><value>Crear la carpeta {0} vacía</value></data>
+  <data name="DriveChecker_CheckGames" xml:space="preserve"><value>"{0}" no es una ISO.</value></data>
+  <data name="DriveChecker_CheckGames2" xml:space="preserve"><value>El OPL solo lee .iso (y .zso en las versiones nuevas). Para .bin/.cue usa "Agregar juegos" de PS2 Kit, que convierte; otros formatos necesitan convertirse a ISO antes.</value></data>
+  <data name="DriveChecker_CheckGames3" xml:space="preserve"><value>"{0}" está comprimido.</value></data>
+  <data name="DriveChecker_CheckGames4" xml:space="preserve"><value>El OPL no abre archivos comprimidos. Extráelo en la computadora y agrega la ISO con PS2 Kit; después borra el archivo comprimido.</value></data>
+  <data name="DriveChecker_CheckOneGame" xml:space="preserve"><value>No pude leer "{0}".</value></data>
+  <data name="DriveChecker_CheckOneGame2" xml:space="preserve"><value> Si el archivo está corrupto, cópialo de nuevo a partir del original.</value></data>
+  <data name="DriveChecker_CheckOneGame3" xml:space="preserve"><value>"{0}" pesa 4 GB o más.</value></data>
+  <data name="DriveChecker_CheckOneGame4" xml:space="preserve"><value>Un archivo de ese tamaño no cabe en una memoria USB en FAT32. Usa una memoria USB en exFAT (OPL 1.2 o más nuevo) o elige "En partes (OPL antiguo)" al agregar, que divide el juego en partes.</value></data>
+  <data name="DriveChecker_CheckOneGame5" xml:space="preserve"><value>en la raíz de la memoria USB</value></data>
+  <data name="DriveChecker_CheckOneGame6" xml:space="preserve"><value>en una subcarpeta de {0}</value></data>
+  <data name="DriveChecker_CheckOneGame7" xml:space="preserve"><value>El OPL solo lista juegos directamente dentro de las carpetas DVD y CD. Por el tamaño, este es de {0} y va en la carpeta {1}.</value></data>
+  <data name="DriveChecker_CheckOneGame8" xml:space="preserve"><value>"{0}" está en {1}, pero es un juego de {2}.</value></data>
+  <data name="DriveChecker_CheckOneGame9" xml:space="preserve"><value>Un juego de {0} en la carpeta {1} puede no abrir o trabarse en el OPL. El lugar correcto es la carpeta {2}.</value></data>
+  <data name="DriveChecker_NameFix" xml:space="preserve"><value>"{0}" no tiene el código del juego en el nombre.</value></data>
+  <data name="DriveChecker_NameFix2" xml:space="preserve"><value>El OPL necesita el nombre como SLUS_203.12.Nombre.iso para mostrar el juego en todas las versiones. No pude leer el código desde dentro del archivo para corregirlo.</value></data>
+  <data name="DriveChecker_NameFix3" xml:space="preserve"><value>Código incorrecto en el nombre de "{0}".</value></data>
+  <data name="DriveChecker_NameFix4" xml:space="preserve"><value>El nombre dice {0}, pero el disco es {1}. El OPL usa el código del nombre para la configuración, el arte y la memory card: con el código equivocado el juego puede no abrir o tomar la carátula y la partida guardada de otro.</value></data>
+  <data name="DriveChecker_NameFix5" xml:space="preserve"><value>Sin el código en el nombre, el juego no aparece en el OPL más nuevo (1.2.0 Beta 2271) ni en los anteriores a 0.9.3. Con el nombre {0}.Nombre{1} aparece en todas las versiones que leen este tipo de archivo. El código sale del propio disco.</value></data>
+  <data name="DriveChecker_NameFix6" xml:space="preserve"><value>Nombre con caracteres que el OPL no acepta bien: "{0}".</value></data>
+  <data name="DriveChecker_NameFix7" xml:space="preserve"><value>El OPL 0.9 a 1.1 solo acepta hasta {0} letras en el nombre; si es más largo, el juego desaparece de la lista o el nombre se corta.</value></data>
+  <data name="DriveChecker_NameFix8" xml:space="preserve"><value>Espacios de más, un punto al final o símbolos en el nombre pueden hacer que el OPL no encuentre el juego o la carátula.</value></data>
+  <data name="DriveChecker_CheckUl" xml:space="preserve"><value>No pude leer el ul.cfg.</value></data>
+  <data name="DriveChecker_CheckUl2" xml:space="preserve"><value>Cierra los programas que puedan estar usando la memoria USB y verifica de nuevo.</value></data>
+  <data name="DriveChecker_CheckUl3" xml:space="preserve"><value>Reparar la lista de juegos en partes</value></data>
+  <data name="DriveChecker_CheckUl4" xml:space="preserve"><value>Una reparación de la lista de juegos en partes se detuvo a la mitad.</value></data>
+  <data name="DriveChecker_CheckUl5" xml:space="preserve"><value>El PS2 Kit estaba guardando la lista (ul.cfg) y se detuvo antes de terminar. Usa "Devolver el ul.cfg antiguo…", abajo, para dejar todo como estaba; después verifica de nuevo y se comprueba el resto de la lista.</value></data>
+  <data name="DriveChecker_CheckUl6" xml:space="preserve"><value>Un registro del ul.cfg está dañado.</value></data>
+  <data name="DriveChecker_CheckUl7" xml:space="preserve"><value>{0} registros del ul.cfg están dañados.</value></data>
+  <data name="DriveChecker_CheckUl8" xml:space="preserve"><value>El OPL no muestra estos juegos. Corregir quita de la lista los registros dañados que no tienen ningún archivo.</value></data>
+  <data name="DriveChecker_CheckUl9" xml:space="preserve"><value>El ul.cfg tiene un pedazo de más al final.</value></data>
+  <data name="DriveChecker_CheckUl10" xml:space="preserve"><value>El archivo de los juegos divididos parece cortado (¿copia interrumpida?). Los juegos completos siguen apareciendo; Corregir vuelve a guardar la lista sin el pedazo (queda guardado en la copia).</value></data>
+  <data name="DriveChecker_CheckUl11" xml:space="preserve"><value>"{0}" ({1}) está en la lista, pero las partes no están en la memoria USB.</value></data>
+  <data name="DriveChecker_CheckUl12" xml:space="preserve"><value>El OPL muestra el nombre, pero el juego no abre. Corregir lo quita de la lista; no se borra ningún archivo.</value></data>
+  <data name="DriveChecker_CheckUl13" xml:space="preserve"><value>No encontré las partes correctas de "{0}" ({1}).</value></data>
+  <data name="DriveChecker_CheckUl14" xml:space="preserve"><value>El nombre de "{0}" no coincide con el de las partes.</value></data>
+  <data name="DriveChecker_CheckUl15" xml:space="preserve"><value>El OPL busca las partes por el nombre del juego y no las va a encontrar. Corregir hace que los dos coincidan.</value></data>
+  <data name="DriveChecker_CheckUl16" xml:space="preserve"><value>"{0}" ({1}) dice tener {2} partes, pero son {3}.</value></data>
+  <data name="DriveChecker_CheckUl17" xml:space="preserve"><value>El OPL busca las partes según la cantidad de la lista y el juego no abre. Corregir arregla el número; ningún archivo cambia.</value></data>
+  <data name="DriveChecker_CheckUl18" xml:space="preserve"><value>"{0}" ({1}) está marcado como {2}, pero es de {3}.</value></data>
+  <data name="DriveChecker_CheckUl19" xml:space="preserve"><value>Por el tamaño es CD, pero existen DVD pequeños. Corrige solo si estás seguro de que el disco es un CD.</value></data>
+  <data name="DriveChecker_CheckUl20" xml:space="preserve"><value>El OPL usa el medio de la lista para leer el juego. Corregir arregla el medio; ningún archivo cambia.</value></data>
+  <data name="DriveChecker_CheckUl21" xml:space="preserve"><value>"{0}" ({1}) está en el ul.cfg sin ninguna parte.</value></data>
+  <data name="DriveChecker_CheckUl22" xml:space="preserve"><value>El registro dice que el juego tiene cero partes; el OPL no puede abrirlo. Agrega el juego de nuevo.</value></data>
+  <data name="DriveChecker_CheckUl23" xml:space="preserve"><value>Faltan partes de "{0}" ({1}).</value></data>
+  <data name="DriveChecker_CheckUl24" xml:space="preserve"><value>Falta: parte {0} de {1}. Así el juego no abre. Agrégalo de nuevo con el PS2 Kit (borra el juego antes, si te lo pide).</value></data>
+  <data name="DriveChecker_CheckUl25" xml:space="preserve"><value>Partes de "{0}" ({1}) con tamaño incorrecto.</value></data>
+  <data name="DriveChecker_CheckUl26" xml:space="preserve"><value>Parte {0}: tamaño distinto del esperado, señal de una copia cortada o de un archivo dañado. El juego puede trabarse. Bórralo y agrégalo de nuevo con el PS2 Kit.</value></data>
+  <data name="DriveChecker_CheckUl27" xml:space="preserve"><value>Falta el final de "{0}" ({1}).</value></data>
+  <data name="DriveChecker_CheckUl28" xml:space="preserve"><value>El disco guardado dentro de las partes es mayor que la suma de ellas: falta la última parte, y eso no tiene arreglo. Agrega el juego de nuevo.</value></data>
+  <data name="DriveChecker_CheckUl29" xml:space="preserve"><value>No pude leer el disco de "{0}" ({1}).</value></data>
+  <data name="DriveChecker_CheckUl30" xml:space="preserve"><value>"{0}" está en partes sin necesidad.</value></data>
+  <data name="DriveChecker_CheckUl31" xml:space="preserve"><value>Esta memoria USB acepta archivos grandes, así que el juego puede quedar en un solo archivo, que el resto del programa maneja mejor. Corregir junta las partes en una ISO y la comprueba antes de borrar las partes.</value></data>
+  <data name="DriveChecker_CheckFix17" xml:space="preserve"><value>Juntar las partes de "{0}" en una ISO</value></data>
+  <data name="DriveChecker_CheckFix18" xml:space="preserve"><value>"{0}" ({1}) aparece {2} veces en la lista.</value></data>
+  <data name="DriveChecker_CheckFix19" xml:space="preserve"><value>El OPL muestra el juego repetido. Corregir deja solo el primero; no se borra ningún archivo.</value></data>
+  <data name="DriveChecker_CheckFix20" xml:space="preserve"><value>La lista de los juegos en partes (ul.cfg) desapareció o está vacía.</value></data>
+  <data name="DriveChecker_CheckFix21" xml:space="preserve"><value>Los archivos de los juegos siguen en la memoria USB y pueden estar completos, pero el OPL no muestra ninguno. No borres nada: usa Corregir aquí o "Recuperar juegos…" en la pantalla Juegos, que arman la lista de nuevo a partir de las partes. Juegos: </value></data>
+  <data name="DriveChecker_CheckFix22" xml:space="preserve"><value>"{0}" está en la memoria USB, pero no en la lista (ul.cfg).</value></data>
+  <data name="DriveChecker_CheckFix23" xml:space="preserve"><value>Las partes están completas. Corregir devuelve el juego a la lista.</value></data>
+  <data name="DriveChecker_CheckFix24" xml:space="preserve"><value>Partes de {0} sin registro en el ul.cfg.</value></data>
+  <data name="DriveChecker_CheckFix25" xml:space="preserve"><value>Las partes no forman un juego completo: </value></data>
+  <data name="DriveChecker_MediaName" xml:space="preserve"><value>un valor desconocido</value></data>
+  <data name="DriveChecker_CheckDuplicates" xml:space="preserve"><value>El juego {0} aparece {1} veces.</value></data>
+  <data name="DriveChecker_CheckDuplicates2" xml:space="preserve"><value>Las copias del mismo juego comparten la misma configuración, carátula y memory card, y ocupan espacio para nada. Quédate con una: </value></data>
+  <data name="DriveChecker_CheckArt" xml:space="preserve"><value>Arte con nombre fuera del estándar: "{0}".</value></data>
+  <data name="DriveChecker_CheckArt2" xml:space="preserve"><value>El OPL solo encuentra el arte con el nombre exacto {0} (código con _ y punto, tipo en mayúsculas).</value></data>
+  <data name="DriveChecker_CheckArt3" xml:space="preserve"><value> Ya existe una imagen con el nombre correcto; borra esta si está repetida.</value></data>
+  <data name="DriveChecker_CheckArt4" xml:space="preserve"><value>Imagen que el OPL no reconoce: "{0}".</value></data>
+  <data name="DriveChecker_CheckArt5" xml:space="preserve"><value>Las imágenes necesitan el nombre CÓDIGO_TIPO.png, como SLUS_203.12_COV.png. Tipos: COV (carátula), COV2 (reverso), LAB (lomo), ICO, LGO, SCR, SCR2 y BG. Cámbiales el nombre o usa "Cambiar imágenes…".</value></data>
+  <data name="DriveChecker_CheckArt6" xml:space="preserve"><value>Una imagen que el OPL actual no muestra.</value></data>
+  <data name="DriveChecker_CheckArt7" xml:space="preserve"><value>{0} imágenes que el OPL actual no muestra.</value></data>
+  <data name="DriveChecker_CheckArt8" xml:space="preserve"><value>El OPL nuevo solo abre imágenes PNG a color de hasta 1024 píxeles por lado. Corregir las convierte a PNG del tamaño correcto y guarda las originales en {0}, en la propia memoria USB. </value></data>
+  <data name="DriveChecker_CheckFix26" xml:space="preserve"><value> a PNG y guardar las originales en {0}</value></data>
+  <data name="DriveChecker_CheckFix27" xml:space="preserve"><value>Una imagen que no pude leer.</value></data>
+  <data name="DriveChecker_CheckFix28" xml:space="preserve"><value>{0} imágenes que no pude leer.</value></data>
+  <data name="DriveChecker_CheckFix29" xml:space="preserve"><value>Archivo dañado, o que no es una imagen PNG ni JPG. Elige la imagen de nuevo en "Cambiar imágenes…". </value></data>
+  <data name="DriveChecker_CheckFix30" xml:space="preserve"><value>Una imagen de un juego que no está en la memoria USB.</value></data>
+  <data name="DriveChecker_CheckFix31" xml:space="preserve"><value>{0} imágenes de juegos que no están en la memoria USB.</value></data>
+  <data name="DriveChecker_CheckFix32" xml:space="preserve"><value>No estorban al OPL, solo ocupan espacio. Para borrarlas, usa "Limpiar restos…" en la pantalla Juegos. </value></data>
+  <data name="DriveChecker_CheckFix33" xml:space="preserve"><value>El juego {0} no tiene carátula.</value></data>
+  <data name="DriveChecker_CheckFix34" xml:space="preserve"><value>{0} juegos sin carátula.</value></data>
+  <data name="DriveChecker_CheckFix35" xml:space="preserve"><value>El juego funciona, solo aparece sin imagen en el OPL. Usa "Descargar carátulas que faltan" en la pestaña Juegos. </value></data>
+  <data name="DriveChecker_StickIn" xml:space="preserve"><value>Memoria USB en {0}.</value></data>
+  <data name="DriveChecker_UnknownFormat" xml:space="preserve"><value>formato desconocido</value></data>
+  <data name="DriveChecker_GameIsWhere" xml:space="preserve"><value>"{0}" está {1}.</value></data>
+  <data name="DriveChecker_MoveTo" xml:space="preserve"><value>Mover "{0}" a {1}\{2}</value></data>
+  <data name="DriveChecker_RenameTo" xml:space="preserve"><value>Cambiar el nombre de "{0}" a "{1}"</value></data>
+  <data name="DriveChecker_NameTooLong" xml:space="preserve"><value>Nombre demasiado largo: "{0}".</value></data>
+  <data name="DriveChecker_ConvertOneArt" xml:space="preserve"><value>Convertir 1 imagen</value></data>
+  <data name="DriveChecker_ConvertArts" xml:space="preserve"><value>Convertir {0} imágenes</value></data>
+  <data name="ArtByTitle_OriginText" xml:space="preserve"><value>carátulas de {0} ({1})</value></data>
+  <data name="ArtByTitle_MadeForText" xml:space="preserve"><value>carátulas hechas para {0}, por {1}</value></data>
+  <data name="ArtByTitle_MadeForAndOriginalText" xml:space="preserve"><value>carátulas hechas para {0}, por {1}, y las que faltaban de {2} ({3})</value></data>
+  <data name="ArtByTitle_OtherConsoleText" xml:space="preserve"><value>carátula del juego de {0} ({1}), de la base libretro-thumbnails</value></data>
+  <data name="ArtByTitle_MissingFromText" xml:space="preserve"><value>las que faltaban de {0} ({1})</value></data>
+  <data name="ArtByTitle_AndText" xml:space="preserve"><value>, y </value></data>
+  <data name="BackupDrivePolicy_SameStickText" xml:space="preserve"><value>Esta unidad está en la misma memoria USB que se va a actualizar. Elige otra unidad para la copia de seguridad.</value></data>
+  <data name="BackupDrivePolicy_UnknownDiskText" xml:space="preserve"><value>No pude confirmar que esta unidad esté en un disco distinto al de la memoria USB. Elige otra unidad.</value></data>
+  <data name="BackupDrivePolicy_Fat32BigFileText" xml:space="preserve"><value>Esta unidad es FAT32 y no guarda archivos de más de 4 GB. Elige otra unidad.</value></data>
+  <data name="BackupDrivePolicy_UnknownFsBigFileText" xml:space="preserve"><value>No pude confirmar que esta unidad guarde archivos de más de 4 GB. Elige otra unidad (NTFS o exFAT).</value></data>
+  <data name="BackupDrivePolicy_WhyNotEnough" xml:space="preserve"><value>No cabe: faltan {0} GB en la unidad {1}. Libera espacio o elige otra unidad.</value></data>
+  <data name="BackupRegistry_Delete" xml:space="preserve"><value>Esta copia de seguridad ya no está en la lista del programa y no se borró. Actualiza la lista.</value></data>
+  <data name="BackupRegistry_Delete2" xml:space="preserve"><value>No pude borrar esta carpeta de copia de seguridad. Cierra lo que esté usando sus archivos, comprueba que la unidad no esté protegida e inténtalo de nuevo.</value></data>
+  <data name="BackupRegistry_Check" xml:space="preserve"><value>La ubicación de esta copia de seguridad cambió desde que se armó la lista. Actualiza la lista.</value></data>
+  <data name="BackupRegistry_Check2" xml:space="preserve"><value>Esta copia de seguridad todavía es de un trabajo en curso y se conservó.</value></data>
+  <data name="BackupRegistry_Check3" xml:space="preserve"><value>Esta copia de seguridad guarda juegos o archivos que no volvieron a la memoria USB y se conservó.</value></data>
+  <data name="BackupRegistry_Check4" xml:space="preserve"><value>Esta copia de seguridad tiene menos de un día y se conservó.</value></data>
+  <data name="BackupRegistry_Check5" xml:space="preserve"><value>La ubicación de esta copia de seguridad no es válida y se conservó.</value></data>
+  <data name="BackupRegistry_Check6" xml:space="preserve"><value>Esta carpeta no está dentro de "{0}" y no se borró.</value></data>
+  <data name="BackupRegistry_Check7" xml:space="preserve"><value>La carpeta de esta copia de seguridad no está accesible (la unidad puede estar desconectada).</value></data>
+  <data name="BackupRegistry_Check8" xml:space="preserve"><value>Esta carpeta es un acceso directo y no se borró.</value></data>
+  <data name="BackupRegistry_Check9" xml:space="preserve"><value>No pude verificar la carpeta de esta copia de seguridad (la unidad puede haberse retirado). Se conservó; conecta la unidad e inténtalo de nuevo.</value></data>
+  <data name="BackupRegistry_Check10" xml:space="preserve"><value>Esta carpeta no tiene el registro del PS2 Kit de esta copia de seguridad y no se borró.</value></data>
+  <data name="BackupWriter_CopyStage" xml:space="preserve"><value>Guardando la copia de seguridad</value></data>
+  <data name="BackupWriter_VerifyStage" xml:space="preserve"><value>Comprobando la copia de seguridad</value></data>
+  <data name="BackupWriter_CopyGameAsync" xml:space="preserve"><value>Este juego no tiene código y no entra en la copia de seguridad.</value></data>
+  <data name="BackupWriter_CopyGameAsync2" xml:space="preserve"><value>Este juego no está en el ul.cfg de la memoria USB.</value></data>
+  <data name="BackupWriter_CopyGameAsync3" xml:space="preserve"><value>Este juego ya está en la copia de seguridad (dos juegos con el mismo código cuentan como uno solo).</value></data>
+  <data name="BackupWriter_CopyTreeAsync" xml:space="preserve"><value>no encontré "{0}"</value></data>
+  <data name="BackupWriter_CopyFilesAsync" xml:space="preserve"><value>falta el archivo "{0}"</value></data>
+  <data name="BackupWriter_RelativeUnder" xml:space="preserve"><value>Esta ruta no está dentro de la memoria USB, así que no entra en la copia de seguridad.</value></data>
+  <data name="ClientJobRunner_NoJobText" xml:space="preserve"><value>No hay trabajo a medias.</value></data>
+  <data name="ClientJobRunner_JobPendingText" xml:space="preserve"><value>Hay un trabajo a medias. Haz clic en Continuar para terminarlo o en Descartar antes de empezar otro.</value></data>
+  <data name="ClientJobRunner_NoBackupDriveText" xml:space="preserve"><value>Elige la unidad donde se guardará la copia de seguridad y haz clic en Empezar de nuevo.</value></data>
+  <data name="ClientJobRunner_StickChangedText" xml:space="preserve"><value>La memoria USB cambió desde la lectura. Vuelve al paso 1.</value></data>
+  <data name="ClientJobRunner_OtherStickText" xml:space="preserve"><value>Esta no es la memoria USB del trabajo. Conecta la memoria USB {0} y elígela arriba.</value></data>
+  <data name="ClientJobRunner_UnprovenStickText" xml:space="preserve"><value>No pude confirmar que esta sea la memoria USB del trabajo. Conecta la memoria USB {0}, elígela arriba y haz clic en Continuar; si no funciona, haz clic en Descartar y empieza de nuevo.</value></data>
+  <data name="ClientJobRunner_BackupFailedText" xml:space="preserve"><value>No pude guardar la copia de seguridad en {0}: {1}. La memoria USB no se modificó. Comprueba la unidad de la copia de seguridad y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_MismatchText" xml:space="preserve"><value>La copia de {0} en la copia de seguridad no coincide. No se formateó nada. Haz clic en Continuar para copiarla de nuevo.</value></data>
+  <data name="ClientJobRunner_IncompleteText" xml:space="preserve"><value>La copia de seguridad en {0} no tiene todo lo que debería. No se formateó nada. Haz clic en Continuar para copiar lo que falta.</value></data>
+  <data name="ClientJobRunner_ReadyToFormatText" xml:space="preserve"><value>La copia de seguridad está guardada y comprobada en {0}. Haz clic en Formatear cuando quieras.</value></data>
+  <data name="ClientJobRunner_NotFormattedText" xml:space="preserve"><value>El formateo no se realizó y la memoria USB no se modificó. La copia de seguridad está guardada. Haz clic en Formatear cuando quieras.</value></data>
+  <data name="ClientJobRunner_FormatAgainText" xml:space="preserve"><value>La copia de seguridad está guardada y comprobada en {0}. Elige la memoria USB arriba y haz clic en Formatear de nuevo.</value></data>
+  <data name="ClientJobRunner_InterruptedText" xml:space="preserve"><value>El formateo no terminó.</value></data>
+  <data name="ClientJobRunner_BackupMissingText" xml:space="preserve"><value>No encontré la carpeta de la copia de seguridad ({0}). Conecta la unidad de la copia de seguridad y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_BackupBrokenText" xml:space="preserve"><value>La copia de seguridad en {0} está incompleta o fue modificada, y el trabajo se detuvo aquí. No borres esa carpeta: comprueba la unidad de la copia de seguridad y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_BackupReadFailedText" xml:space="preserve"><value>No pude leer {0} de la memoria USB: {1}. La memoria USB no se modificó. Comprueba que esté bien conectada y haz clic en Continuar. Si el error se repite, haz clic en Descartar, lee la memoria USB de nuevo y desmarca {0}.</value></data>
+  <data name="ClientJobRunner_BackupRefusedText" xml:space="preserve"><value>No pude guardar {0} en la copia de seguridad. {1} La memoria USB no se modificó. Haz clic en Descartar, lee la memoria USB de nuevo y desmarca {0}.</value></data>
+  <data name="ClientJobRunner_OutsideBackupText" xml:space="preserve"><value>{0} no está dentro de la memoria USB y no puede ir a la copia de seguridad. La memoria USB no se modificó. Haz clic en Descartar y lee la memoria USB de nuevo.</value></data>
+  <data name="ClientJobRunner_StickUnreadableText" xml:space="preserve"><value>No pude leer la memoria USB: {0}. Comprueba que esté conectada e inténtalo de nuevo.</value></data>
+  <data name="ClientJobRunner_DrivesUnreadableText" xml:space="preserve"><value>No pude leer la memoria USB ni la unidad de la copia de seguridad: {0}. Comprueba que las dos estén conectadas e inténtalo de nuevo.</value></data>
+  <data name="ClientJobRunner_StickNotPreparedText" xml:space="preserve"><value>No pude preparar la memoria USB: {0}. Comprueba la memoria USB y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_BackupListBusyText" xml:space="preserve"><value>No pude abrir la lista de copias de seguridad del programa. La memoria USB no se modificó. Cierra otras ventanas del PS2 Kit, espera un momento y haz clic en Empezar de nuevo.</value></data>
+  <data name="ClientJobRunner_FormattedUnreadableText" xml:space="preserve"><value>La memoria USB se formateó, pero no pude leerla: {0}. La copia de seguridad está guardada y comprobada en {1}. Comprueba que la memoria USB esté conectada y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_CopyingText" xml:space="preserve"><value>Guardando en la copia de seguridad: {0}</value></data>
+  <data name="ClientJobRunner_VerifyingText" xml:space="preserve"><value>Comprobando la copia de seguridad</value></data>
+  <data name="ClientJobRunner_DiscardText" xml:space="preserve"><value>El trabajo a medias se olvidará y no se hará nada más en la memoria USB.</value></data>
+  <data name="ClientJobRunner_DiscardText2" xml:space="preserve"><value>El trabajo a medias se olvidará. La copia incompleta de la copia de seguridad queda en {0}; el programa no la va a borrar, así que borra la carpeta a mano cuando ya no la necesites.</value></data>
+  <data name="ClientJobRunner_DiscardText3" xml:space="preserve"><value>El trabajo se olvidará y la memoria USB queda como está. La copia de seguridad queda guardada en {0} y entra en la limpieza de copias de seguridad después de 1 día.</value></data>
+  <data name="ClientJobRunner_DiscardText4" xml:space="preserve"><value>Los juegos de la memoria USB pueden estar solo en la copia de seguridad, en {0}. El trabajo se olvidará y la copia de seguridad queda guardada; la limpieza de copias de seguridad nunca la va a ofrecer. Cuando los juegos estén de vuelta en la memoria USB, borra esa carpeta a mano.</value></data>
+  <data name="ClientJobRunner_Ps1ArtName" xml:space="preserve"><value>imágenes de los juegos de PS1</value></data>
+  <data name="ClientJobRunner_StickGoneText" xml:space="preserve"><value>La memoria USB se desconectó. Los juegos están en la copia de seguridad en {0}. Conecta la memoria USB y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_StickGoneAddOnlyText" xml:space="preserve"><value>La memoria USB se desconectó. Conecta la memoria USB y haz clic en Continuar.</value></data>
+  <data name="ClientJobRunner_NotInLibraryText" xml:space="preserve"><value>No encontré {0} en la colección. Conecta la unidad de la colección y agrega el juego desde la pantalla Juegos.</value></data>
+  <data name="ClientJobRunner_RestoreMismatchText" xml:space="preserve"><value>La copia de {0} en la copia de seguridad no coincide con la original, así que no volvió a la memoria USB.</value></data>
+  <data name="ClientJobRunner_RestoreBrokenRecordText" xml:space="preserve"><value>El registro de la copia de seguridad no tiene los datos correctos de {0} ({1}), así que no volvió a la memoria USB.</value></data>
+  <data name="ClientJobRunner_RestoreFailedText" xml:space="preserve"><value>No pude devolver {0} a la memoria USB: {1}.</value></data>
+  <data name="ClientJobRunner_IsoAdviceText" xml:space="preserve"><value>La copia de seguridad sigue en {0}: no borres esa carpeta y graba el juego desde ella en la pantalla Juegos.</value></data>
+  <data name="ClientJobRunner_UlAdviceText" xml:space="preserve"><value>El juego sigue en la carpeta de la copia de seguridad {0}: no borres esa carpeta. Para devolverlo, copia a la memoria USB sus partes (los archivos que empiezan con ul. y tienen el código {1}) y su registro en el ul.cfg, o haz el trabajo de nuevo con "Conservar algunos".</value></data>
+  <data name="ClientJobRunner_Ps1ArtAdviceText" xml:space="preserve"><value>Siguen en la carpeta ART dentro de la copia de seguridad, en {0}: no borres esa carpeta y copia desde allí a la carpeta ART de la memoria USB los archivos que tienen ".ELF_" en el nombre.</value></data>
+  <data name="ClientJobRunner_FileAdviceText" xml:space="preserve"><value>La copia de seguridad sigue en {0}: no borres esa carpeta y copia {1} desde allí a la memoria USB.</value></data>
+  <data name="ClientJobRunner_OutsideStickText" xml:space="preserve"><value>{0} no está dentro de la memoria USB, así que no se tocó. Comprueba la memoria USB y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_UncheckedText" xml:space="preserve"><value>No pude leer la memoria USB al final para comprobar el resultado ({0}). El trabajo terminó; conecta la memoria USB y comprueba los juegos en la pantalla Juegos.</value></data>
+  <data name="ClientJobRunner_AddFailedText" xml:space="preserve"><value>No pude guardar {0}: {1}. Comprueba la memoria USB y agrega el juego desde la pantalla Juegos.</value></data>
+  <data name="ClientJobRunner_SameCodeText" xml:space="preserve"><value>{0} no se guardó porque ya existe en la memoria USB un juego con el mismo código ({1}), y solo uno de los dos puede quedarse. Si quieres cambiarlo, borra el otro y agrega este desde la pantalla Juegos.</value></data>
+  <data name="ClientJobRunner_DeleteFailedText" xml:space="preserve"><value>No pude borrar {0}: {1}. Cierra los programas que puedan estar usando la memoria USB y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_RenameFailedText" xml:space="preserve"><value>No pude cambiar el nombre de {0}: {1}. Cierra los programas que puedan estar usando la memoria USB y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_ArtFailedText" xml:space="preserve"><value>No pude guardar las imágenes de {0}: {1}. Haz doble clic en el juego en la pantalla Juegos para intentarlo de nuevo.</value></data>
+  <data name="ClientJobRunner_ArtTypesFailedText" xml:space="preserve"><value>No pude guardar estas imágenes de {0}: {1}. Haz doble clic en el juego en la pantalla Juegos para intentarlo de nuevo.</value></data>
+  <data name="ClientJobRunner_BackupArtFailedText" xml:space="preserve"><value>No pude devolver las imágenes de la copia de seguridad a la memoria USB: {0}. Siguen en la carpeta ART dentro de la copia de seguridad, en {1}: no borres esa carpeta y copia sus archivos a la carpeta ART de la memoria USB.</value></data>
+  <data name="ClientJobRunner_ArtText" xml:space="preserve"><value>Guardando las imágenes: {0}</value></data>
+  <data name="ClientJobRunner_RenamingText" xml:space="preserve"><value>Cambiando el nombre: {0}</value></data>
+  <data name="ClientJobRunner_CheckingText" xml:space="preserve"><value>Comprobando la memoria USB</value></data>
+  <data name="ClientJobRunner_CheckingBackupText" xml:space="preserve"><value>Comprobando la copia de {0} en la copia de seguridad</value></data>
+  <data name="ClientJobRunner_RestoreAsync" xml:space="preserve"><value>el juego no está en la lista de la copia de seguridad</value></data>
+  <data name="ClientJobRunner_RestoreAsync2" xml:space="preserve"><value>la ruta no está dentro de la memoria USB</value></data>
+  <data name="ClientJobRunner_RestoreGameAsync" xml:space="preserve"><value>falta el código del juego</value></data>
+  <data name="ClientJobRunner_RestoreGameAsync2" xml:space="preserve"><value>el juego debería tener un solo archivo</value></data>
+  <data name="ClientJobRunner_RestoreGameAsync3" xml:space="preserve"><value>la ISO de la copia de seguridad no coincide</value></data>
+  <data name="ClientJobRunner_RestoreGameAsync4" xml:space="preserve"><value>las partes guardadas no coinciden con la ISO de la copia de seguridad</value></data>
+  <data name="ClientJobRunner_RestoreGameAsync5" xml:space="preserve"><value>el nombre final del juego no es válido</value></data>
+  <data name="ClientJobRunner_SourceEntryOf" xml:space="preserve"><value>falta el nombre del juego en partes</value></data>
+  <data name="ClientJobRunner_SourceEntryOf2" xml:space="preserve"><value>el nombre del juego en partes no es válido</value></data>
+  <data name="ClientJobRunner_SourceEntryOf3" xml:space="preserve"><value>el juego en partes no es válido</value></data>
+  <data name="ClientJobRunner_SourceEntryOf4" xml:space="preserve"><value>los archivos de las partes no coinciden con la lista</value></data>
+  <data name="ClientJobRunner_DeleteAndRename" xml:space="preserve"><value>Un elemento sin nombre</value></data>
+  <data name="ClientJobRunner_Ps1AssetsFailedSuffix" xml:space="preserve"><value> Los juegos de PS2 ya se guardaron.</value></data>
+  <data name="ClientJobRunner_Ps1AssetsRetrySuffix" xml:space="preserve"><value> Después, hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_Ps1AssetsLocalText" xml:space="preserve"><value>No pude guardar los archivos de PS1 en esta computadora: {0}. Comprueba que haya espacio en el disco de la computadora.</value></data>
+  <data name="ClientJobRunner_Ps1NotInLibraryText" xml:space="preserve"><value>No encontré {0} en la colección. Conecta la unidad de la colección y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_Ps1WriteFailedText" xml:space="preserve"><value>No pude guardar {0}: {1}. Comprueba la memoria USB y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_Ps1BadGameText" xml:space="preserve"><value>No pude guardar {0}. {1}</value></data>
+  <data name="ClientJobRunner_Ps1UnsupportedText" xml:space="preserve"><value>Esta versión del PS2 Kit no guarda juegos de PS1. Actualiza el programa y hazlo de nuevo con "Solo agregar".</value></data>
+  <data name="ClientJobRunner_Ps1ArtFailedText" xml:space="preserve"><value>No pude guardar las imágenes de {0}: {1}. El juego abre normalmente sin ellas.</value></data>
+  <data name="ClientJobRunner_Ps1ArtTypesFailedText" xml:space="preserve"><value>No pude guardar estas imágenes de {0}: {1}. El juego abre normalmente sin ellas.</value></data>
+  <data name="ClientJobRunner_Ps1Text" xml:space="preserve"><value>Convirtiendo {0} para la PS2…</value></data>
+  <data name="ClientJobRunner_Ps1AllText" xml:space="preserve"><value>los juegos de PS1</value></data>
+  <data name="ClientJobRunner_Check" xml:space="preserve"><value>la memoria USB se cambió por otra</value></data>
+  <data name="ClientJobRunner_Check2" xml:space="preserve"><value>no se pudo confirmar que sea la misma memoria USB</value></data>
+  <data name="ClientJobRunner_Check3" xml:space="preserve"><value>la memoria USB se desconectó</value></data>
+  <data name="ClientJobRunner_CheckStick" xml:space="preserve"><value>la memoria USB se desconectó</value></data>
+  <data name="ClientPlanner_FragmentationWarning" xml:space="preserve"><value>{0} juego(s) de la memoria USB está(n) guardado(s) en pedazos ({1}{2}) y el OPL puede trabarse o no encontrarlo(s). Para arreglarlo, elige "Conservar algunos": la memoria USB se formatea y los juegos vuelven completos.</value></data>
+  <data name="ClientPlanner_NoCode" xml:space="preserve"><value> no tiene código y no se puede partir para FAT32. Desmarca el juego o elige el perfil exFAT.</value></data>
+  <data name="ClientPlanner_KeepNoCode" xml:space="preserve"><value> no tiene código y no puede ir a la copia de seguridad. Desmarca el juego (se borrará al formatear) o usa Solo agregar.</value></data>
+  <data name="ClientPlanner_ZsoBig" xml:space="preserve"><value> es un archivo .zso y no se puede partir para FAT32. Desmarca el juego o elige el perfil exFAT.</value></data>
+  <data name="ClientPlanner_Build" xml:space="preserve"><value>No cabe: se pasa {0} GB del espacio. Desmarca juegos o usa una memoria USB más grande.</value></data>
+  <data name="ClientPlanner_Build2" xml:space="preserve"><value>Dos juegos quedarían con el nombre {0}. Edita el nombre de uno de ellos en el paso Arreglar.</value></data>
+  <data name="ClientPlanner_Build3" xml:space="preserve"><value>{0} son el mismo juego (código {1}) y tendrían el mismo nombre. Desmarca uno de los dos.</value></data>
+  <data name="ClientPlanner_Build4" xml:space="preserve"><value>Ya existe {0} en esta memoria USB. Cambia el nombre de uno de los dos.</value></data>
+  <data name="ClientPlanner_Build5" xml:space="preserve"><value>{0} tiene el mismo código que {1}, que ya está en la memoria USB en formato ul, y solo uno de los dos puede guardarse. Desmarca uno de ellos.</value></data>
+  <data name="ClientPlanner_Build6" xml:space="preserve"><value>{0} son el mismo juego (código {1}) y solo uno de ellos puede guardarse en esta memoria USB FAT32. Desmarca uno de los dos.</value></data>
+  <data name="ClientPlanner_Build7" xml:space="preserve"><value>{0} son el mismo juego (código {1}). {2} ocupan espacio y comparten las mismas imágenes en el OPL.</value></data>
+  <data name="ClientPlanner_Build8" xml:space="preserve"><value>Dos juegos de PS1 elegidos quedan con el mismo nombre en la memoria USB: {0}. Desmarca uno de ellos.</value></data>
+  <data name="GameListCsv_Header" xml:space="preserve"><value>Título;Código;Tipo;Tamaño (GB)</value></data>
+  <data name="IoReason_Unknown" xml:space="preserve"><value>Windows rechazó la operación; inténtalo de nuevo y, si se repite, mira el registro de errores en Configuración</value></data>
+  <data name="IoReason_Unexpected" xml:space="preserve"><value>Ocurrió un error que el programa no esperaba. Inténtalo de nuevo; si se repite, mira el registro de errores en Configuración.</value></data>
+  <data name="IoReason_Of" xml:space="preserve"><value>la unidad se quedó sin espacio</value></data>
+  <data name="IoReason_Of2" xml:space="preserve"><value>el archivo está en uso por otro programa</value></data>
+  <data name="IoReason_Of3" xml:space="preserve"><value>la unidad está protegida contra escritura</value></data>
+  <data name="IoReason_Of4" xml:space="preserve"><value>la unidad se desconectó o no está lista</value></data>
+  <data name="IoReason_Of5" xml:space="preserve"><value>la unidad dio error al leer o escribir (puede estar defectuosa)</value></data>
+  <data name="IoReason_Of6" xml:space="preserve"><value>la ruta del archivo es demasiado larga para Windows</value></data>
+  <data name="IoReason_Of7" xml:space="preserve"><value>Windows no dio permiso (la unidad puede estar protegida contra escritura)</value></data>
+  <data name="IoReason_Of8" xml:space="preserve"><value>no se encontró la carpeta (la unidad puede haberse desconectado)</value></data>
+  <data name="IoReason_Of9" xml:space="preserve"><value>no se encontró el archivo</value></data>
+  <data name="IoReason_Of10" xml:space="preserve"><value>no pude descargar de internet</value></data>
+  <data name="JobState_Load" xml:space="preserve"><value>Trabajo con datos no válidos.</value></data>
+  <data name="StickArtFiller_NoCode" xml:space="preserve"><value>no encontré el código del juego</value></data>
+  <data name="StickArtFiller_NotInDatabase" xml:space="preserve"><value>la base de carátulas no tiene este juego</value></data>
+  <data name="StickArtFiller_Offline" xml:space="preserve"><value>no pude descargar; comprueba internet</value></data>
+  <data name="StickExam_FinalName" xml:space="preserve"><value>Un juego sin código no tiene nombre final.</value></data>
+  <data name="StickExam_ReasonFor" xml:space="preserve"><value>El nombre tiene letras con acento o símbolos que el OPL antiguo no lee.</value></data>
+  <data name="StickExam_ReasonFor2" xml:space="preserve"><value>El nombre es demasiado largo para el OPL antiguo.</value></data>
+  <data name="StickExam_ReasonFor3" xml:space="preserve"><value>El nombre del juego está fuera del estándar del OPL antiguo.</value></data>
+  <data name="StickExam_ReasonFor4" xml:space="preserve"><value>El nombre tiene caracteres que el OPL no acepta.</value></data>
+  <data name="StickExam_ReasonFor5" xml:space="preserve"><value>El nombre es demasiado largo para el OPL (más de 64 letras).</value></data>
+  <data name="StickExam_ReasonFor6" xml:space="preserve"><value>El nombre del archivo está fuera del estándar CÓDIGO.Nombre.iso.</value></data>
+  <data name="StickExam_ReasonFor7" xml:space="preserve"><value>El nombre no tiene el código del juego al principio. Sin él, el juego puede no aparecer en la lista del OPL.</value></data>
+  <data name="StickExam_FindStrays" xml:space="preserve"><value>Copias de seguridad hechas por el PS2 Kit.</value></data>
+  <data name="StickExam_FindStrays2" xml:space="preserve"><value>Carpeta que no es del OPL ni de un juego.</value></data>
+  <data name="StickExam_FindStrays3" xml:space="preserve"><value>Parte de un juego que no está en la lista (ul.cfg). Mira Recuperar juegos en la pantalla Juegos.</value></data>
+  <data name="StickExam_FindStrays4" xml:space="preserve"><value>Archivo que no es de un juego ni del OPL.</value></data>
+  <data name="StickExam_FindStrays5" xml:space="preserve"><value>Carpeta dentro de </value></data>
+  <data name="StickExam_FindStrays6" xml:space="preserve"><value>, donde solo van juegos.</value></data>
+  <data name="StickExam_FindStrays7" xml:space="preserve"><value>Archivo que no es un juego, dentro de </value></data>
+  <data name="StickExam_FindRootFiles" xml:space="preserve"><value>Archivo del OPL o de una app, suelto en la memoria USB.</value></data>
+  <data name="StickGameEdits_MissingGameText" xml:space="preserve"><value>No encontré este juego en la memoria USB. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="StickGameEdits_BadUlNameText" xml:space="preserve"><value>Este nombre no sirve para un juego en partes. Usa hasta 32 letras, sin acentos.</value></data>
+  <data name="StickGameEdits_NameTakenText" xml:space="preserve"><value>Ya existe un juego con este nombre en la memoria USB. Elige otro nombre.</value></data>
+  <data name="StickGameEdits_OutsideText" xml:space="preserve"><value>Este juego no está dentro de la memoria USB elegida, así que no lo toqué. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickGameEdits_BadNameText" xml:space="preserve"><value>Este nombre no se puede usar en un archivo. Elige otro nombre, sin los símbolos \ / : * ? " &lt; &gt; |.</value></data>
+  <data name="StickGameEdits_Ps1RenameText" xml:space="preserve"><value>Los juegos de PS1 no se pueden renombrar desde aquí.</value></data>
+  <data name="StickGameEdits_NoCodeText" xml:space="preserve"><value>Este juego no tiene código, así que no se puede modificar desde aquí.</value></data>
+  <data name="StickGameEdits_StickMissingText" xml:space="preserve"><value>No se encontró la memoria USB. Vuelve a conectar la memoria USB, haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickGameEdits_FailureSuffix" xml:space="preserve"><value>Cierra lo que esté usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickGameEdits_RenameIso" xml:space="preserve"><value>No encontré el archivo del juego en la memoria USB.</value></data>
+  <data name="StickGameEdits_RenameIso2" xml:space="preserve"><value>Ya existe un archivo llamado {0} en la misma carpeta.</value></data>
+  <data name="StickGameEdits_Delete" xml:space="preserve"><value>está fuera de la memoria USB</value></data>
+  <data name="StickGameEdits_Delete2" xml:space="preserve"><value>no pude actualizar la lista de juegos</value></data>
+  <data name="StickGameEdits_DeleteFile" xml:space="preserve"><value>está fuera de la memoria USB</value></data>
+  <data name="StickGameEdits_DeleteFolder" xml:space="preserve"><value>está fuera de la memoria USB</value></data>
+  <data name="StickGameEdits_ReasonOf" xml:space="preserve"><value>Windows no permitió borrarlo</value></data>
+  <data name="StickGameEdits_ReasonOf2" xml:space="preserve"><value>está en uso o no se pudo borrar</value></data>
+  <data name="StickLeftovers_FailureSuffix" xml:space="preserve"><value>Cierra los programas que puedan estar usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickLeftovers_NoCodeText" xml:space="preserve"><value>No pude leer el código de algunos juegos de la memoria USB ({0}). Sin el código podría borrar sus carátulas y configuraciones, así que no busqué restos. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickLeftovers_UlCfgText" xml:space="preserve"><value>No pude leer el ul.cfg de la memoria USB, así que no busqué restos. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickLeftovers_WrongPlaceText" xml:space="preserve"><value>no está en la carpeta correcta de la memoria USB, así que no lo toqué. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="StickLeftovers_Delete" xml:space="preserve"><value>{0}: no pude borrarlo. {1}</value></data>
+  <data name="WindowsVolumeReader_Read" xml:space="preserve"><value>La ruta {0} no es válida. Elige una letra de unidad o una carpeta válida.</value></data>
+  <data name="WindowsVolumeReader_Read2" xml:space="preserve"><value>La unidad {0} no es una unidad local accesible. Conecta la memoria USB o elige una carpeta de una unidad local.</value></data>
+  <data name="WindowsVolumeReader_Read3" xml:space="preserve"><value>La unidad {0} no está lista. Comprueba que la memoria USB esté conectada e inténtalo de nuevo.</value></data>
+  <data name="WindowsVolumeReader_Read4" xml:space="preserve"><value>No encontré la carpeta {0}. Comprueba que exista y elígela de nuevo.</value></data>
+  <data name="ClientJobRunner_ArtsOf" xml:space="preserve"><value>imágenes de {0}</value></data>
+  <data name="ClientJobRunner_FolderNamed" xml:space="preserve"><value>carpeta {0}</value></data>
+  <data name="ClientJobRunner_ArtsItem" xml:space="preserve"><value>imágenes</value></data>
+  <data name="ClientJobRunner_StickItem" xml:space="preserve"><value>memoria USB</value></data>
+  <data name="ClientJobRunner_ArtFront" xml:space="preserve"><value>frente</value></data>
+  <data name="ClientJobRunner_ArtBack" xml:space="preserve"><value>reverso</value></data>
+  <data name="ClientJobRunner_ArtSpine" xml:space="preserve"><value>lomo</value></data>
+  <data name="ClientJobRunner_ArtIcon" xml:space="preserve"><value>ícono</value></data>
+  <data name="ClientJobRunner_ArtLogo" xml:space="preserve"><value>logo</value></data>
+  <data name="ClientJobRunner_ArtScreen1" xml:space="preserve"><value>pantalla 1</value></data>
+  <data name="ClientJobRunner_ArtScreen2" xml:space="preserve"><value>pantalla 2</value></data>
+  <data name="ClientJobRunner_ArtBackground" xml:space="preserve"><value>fondo</value></data>
+  <data name="ClientPlanner_BothOf" xml:space="preserve"><value>Los dos</value></data>
+  <data name="ClientPlanner_AllOf" xml:space="preserve"><value>Todos</value></data>
+  <data name="ClientPlanner_And" xml:space="preserve"><value> y </value></data>
+  <data name="JobState_Incomplete" xml:space="preserve"><value>Trabajo incompleto.</value></data>
+  <data name="StickLeftovers_AndOthers" xml:space="preserve"><value> y otros</value></data>
+  <data name="StickStats_OneGame" xml:space="preserve"><value>1 juego</value></data>
+  <data name="StickStats_Games" xml:space="preserve"><value>{0} juegos</value></data>
+  <data name="CapacityTester_RefuseUserFiles" xml:space="preserve"><value>La prueba de capacidad solo se puede hacer en una memoria USB vacía, y esta tiene archivos (o carpetas que no pude leer). No se grabó nada, y ninguno de tus archivos fue borrado. Qué hacer: copia a la computadora lo que sea importante, formatea la memoria USB y haz la prueba de nuevo.</value></data>
+  <data name="CapacityTester_Prepare" xml:space="preserve"><value>No pude identificar la memoria USB (número de serie del volumen), así que la prueba no empezó. No se grabó nada. Qué hacer: desconecta y vuelve a conectar la memoria USB; si sigue igual, formatea la memoria USB y repite la prueba.</value></data>
+  <data name="CapacityTester_Prepare2" xml:space="preserve"><value>No pude saber el tamaño total de la memoria USB, así que la prueba no empezó. No se grabó nada. Qué hacer: formatea la memoria USB y repite la prueba.</value></data>
+  <data name="CapacityTester_Prepare3" xml:space="preserve"><value>La memoria USB tiene poco espacio libre para una prueba confiable: necesita estar casi toda libre, o una memoria USB mala podría pasar por buena. No se grabó nada. Qué hacer: formatea la memoria USB y repite la prueba. Detalles técnicos: {0} bytes libres de {1}.</value></data>
+  <data name="CapacityTester_RequireSameVolume" xml:space="preserve"><value>Número de serie del volumen: {0:X8} al inicio, {1} ahora.</value></data>
+  <data name="CapacityTester_Clean" xml:space="preserve"><value>No pude borrar los archivos de la prueba (carpeta _teste_ps2kit en la memoria USB). Qué hacer: conecta la memoria USB y repite la prueba, que borra esos restos, o borra la carpeta desde el Explorador de archivos. Detalles técnicos: {0}</value></data>
+  <data name="CapacityTester_NoVerdict" xml:space="preserve"><value>el espacio libre se acabó antes de tiempo</value></data>
+  <data name="CapacityTester_NoVerdict2" xml:space="preserve"><value>cierra otros programas que usen la memoria USB, formatéala y haz la prueba de nuevo.</value></data>
+  <data name="CapacityTester_NoVerdict3" xml:space="preserve"><value>la memoria USB fue cambiada o dejó de ser identificada durante la prueba</value></data>
+  <data name="CapacityTester_NoVerdict4" xml:space="preserve"><value>conecta solo la memoria USB que quieres probar y repite la prueba.</value></data>
+  <data name="CapacityTester_NoVerdict5" xml:space="preserve"><value>Windows dejó de reconocer la memoria USB</value></data>
+  <data name="CapacityTester_NoVerdict6" xml:space="preserve"><value>desconecta y vuelve a conectar la memoria USB; si Windows lo pide, formatéala, y repite la prueba.</value></data>
+  <data name="CapacityTester_NoVerdict7" xml:space="preserve"><value>la memoria USB fue desconectada o dejó de responder</value></data>
+  <data name="CapacityTester_NoVerdict8" xml:space="preserve"><value>vuelve a conectar la memoria USB, de preferencia en otro puerto USB, y repite la prueba.</value></data>
+  <data name="CapacityTester_NoVerdict9" xml:space="preserve"><value>Windows no permitió continuar</value></data>
+  <data name="CapacityTester_NoVerdict10" xml:space="preserve"><value>cierra otros programas que usen la memoria USB, comprueba que no esté protegida contra escritura y repite la prueba.</value></data>
+  <data name="CapacityTester_NoVerdict11" xml:space="preserve"><value>La prueba terminó sin veredicto: {0}. Esto no dice si la memoria USB es buena o mala. La computadora no fue afectado, y en la memoria USB PS2 Kit solo tocó los archivos de la propia prueba. Qué hacer: {1} Detalles técnicos: {2} (0x{3:X8})</value></data>
+  <data name="FolderTestStore_RequireDriveRoot" xml:space="preserve"><value>La prueba de capacidad solo funciona en la raíz de una unidad, como G:\.</value></data>
+  <data name="FolderTestStore_RefuseLink" xml:space="preserve"><value>La carpeta "{0}" es un acceso directo a otro lugar, así que PS2 Kit no la tocó. Qué hacer: borra ese acceso directo desde el Explorador de archivos e inténtalo de nuevo.</value></data>
+  <data name="UncachedReadStream_Read" xml:space="preserve"><value>{0} (error de Windows {1})</value></data>
+  <data name="DiskPolicy_Over2Tb" xml:space="preserve"><value>Este disco tiene más de 2 TB, y el formato que usa la PS2 en memorias USB y discos duros externos solo llega hasta 2 TB. Usa un disco de hasta 2 TB.</value></data>
+  <data name="DiskPolicy_Over16Tb" xml:space="preserve"><value>Este disco tiene más de 16 TB, y PS2 Kit no prepara discos de ese tamaño. Usa un disco más pequeño.</value></data>
+  <data name="DiskPolicy_WhyNot" xml:space="preserve"><value>Por seguridad, ningún disco se puede formatear ahora: no pude confirmar en qué disco está "{0}". Si PS2 Kit se abrió desde una carpeta de red, copia la carpeta de PS2 Kit al PC y ábrelo desde ahí. Si ya está en el PC, reinicia la computadora e inténtalo de nuevo.</value></data>
+  <data name="DiskPolicy_WhyNot2" xml:space="preserve"><value>Este disco no está conectado por USB, así que PS2 Kit no lo formatea. Saca el disco duro del PC y conéctalo mediante un adaptador USB. Si ya está en un adaptador, prueba con otro adaptador: este hace que el disco duro parezca un disco interno.</value></data>
+  <data name="DiskPolicy_WhyNot3" xml:space="preserve"><value>Este disco no es una memoria USB, un disco duro externo USB ni una tarjeta de memoria. PS2 Kit nunca formatea discos internos. Conecta la memoria USB y elígela en la lista.</value></data>
+  <data name="DiskPolicy_WhyNot4" xml:space="preserve"><value>Windows no permitió leer las particiones de este disco, así que no se puede saber qué hay en él. Desconéctalo, vuelve a conectarlo y actualiza la lista. Si el aviso continúa, reinicia la computadora o prueba con otro puerto USB.</value></data>
+  <data name="DiskPolicy_WhyNot5" xml:space="preserve"><value>Windows usa este disco para encender la computadora, o no informó si lo usa. Elige otra memoria USB.</value></data>
+  <data name="DiskPolicy_WhyNot6" xml:space="preserve"><value>Aquí no hay ninguna tarjeta ni memoria USB con espacio legible. Pon la tarjeta en el lector, o desconecta y vuelve a conectar la memoria USB, y actualiza la lista.</value></data>
+  <data name="DiskPolicy_WhyNot7" xml:space="preserve"><value>Este disco tiene más de 16 TB, y PS2 Kit no prepara discos de ese tamaño. Usa un disco más pequeño.</value></data>
+  <data name="DiskPolicy_WhyNot8" xml:space="preserve"><value>Este disco está protegido contra escritura, o Windows no informó si lo está. Si la tarjeta o la memoria USB tiene un seguro, desbloquéalo, vuelve a conectarla y actualiza la lista.</value></data>
+  <data name="DiskPolicy_WhyNot9" xml:space="preserve"><value>Este disco no informa ninguna identificación, así que no se puede garantizar que sea el mismo a la hora de formatear. Conéctalo en otro puerto USB o usa otra memoria USB.</value></data>
+  <data name="DiskPolicy_WhyNot10" xml:space="preserve"><value>Este disco usa un tamaño de sector que PS2 Kit no conoce, o Windows no informó cuál es. Desconéctalo, vuelve a conectarlo y actualiza la lista. Si el aviso continúa, usa otra memoria USB.</value></data>
+  <data name="DiskPolicy_UserData" xml:space="preserve"><value>Este disco guarda tu carpeta de juegos (o una copia de seguridad de una memoria USB que aún no ha vuelto). Si de verdad quieres formatearlo, cambia antes la carpeta en Configuración.</value></data>
+  <data name="DiskPolicy_WhyNotVolumes" xml:space="preserve"><value>No pude leer todas las particiones de este disco, así que no se puede saber si Windows lo está usando. Desconéctalo, vuelve a conectarlo y actualiza la lista. Si no se resuelve, desconecta también los otros discos duros externos y memorias USB. Si aparece como "Offline" en Administración de discos, ponlo "Online" antes.</value></data>
+  <data name="DiskPolicy_WhyNotVolumes2" xml:space="preserve"><value>Por seguridad, ningún disco se puede formatear ahora: no pude confirmar en qué disco están Windows y PS2 Kit. Reinicia la computadora e inténtalo de nuevo.</value></data>
+  <data name="DiskPolicy_WhyNotVolumes3" xml:space="preserve"><value>Este disco está montado dentro de la carpeta {0}. En Administración de discos, quita esa ruta y actualiza la lista.</value></data>
+  <data name="DiskPolicy_WhyNotVolumes4" xml:space="preserve"><value>Este disco guarda el propio PS2 Kit o algo que Windows está usando. Copia la carpeta de PS2 Kit al PC, abre el programa desde ahí e inténtalo de nuevo. Si el aviso continúa, usa otra memoria USB.</value></data>
+  <data name="OneReadingCatalog_TooLate" xml:space="preserve"><value>Windows tardó demasiado en listar los discos. Espera un poco e inténtalo de nuevo. Si se repite, reinicia la computadora.</value></data>
+  <data name="ProtectedPaths_Build" xml:space="preserve"><value>carpeta de Windows o de PS2 Kit</value></data>
+  <data name="ProtectedPaths_Build2" xml:space="preserve"><value>archivo de paginación de Windows</value></data>
+  <data name="WmiDiskCatalog_List" xml:space="preserve"><value>Windows no pudo listar los discos. Reinicia la computadora e inténtalo de nuevo.</value></data>
+  <data name="ApaHeader_Mark" xml:space="preserve"><value>El inicio del disco vino con menos de 512 bytes.</value></data>
+  <data name="DiskDevice_ReadFacts" xml:space="preserve"><value>leer el tamaño del disco</value></data>
+  <data name="DiskDevice_ReadFacts2" xml:space="preserve"><value>Windows no informó el tamaño del disco.</value></data>
+  <data name="DiskDevice_ReadDescriptor" xml:space="preserve"><value>leer la descripción del disco</value></data>
+  <data name="DiskDevice_ReadTable" xml:space="preserve"><value>leer la tabla de particiones</value></data>
+  <data name="DiskDevice_RequireWritable" xml:space="preserve"><value>confirmar que el disco acepta escritura</value></data>
+  <data name="DiskDevice_CreateDisk" xml:space="preserve"><value>iniciar la tabla de particiones</value></data>
+  <data name="DiskDevice_SetLayout" xml:space="preserve"><value>grabar la tabla de particiones</value></data>
+  <data name="DiskDevice_UpdateProperties" xml:space="preserve"><value>avisar a Windows de la nueva tabla</value></data>
+  <data name="DiskDevice_DeleteTable" xml:space="preserve"><value>borrar la tabla de particiones antigua</value></data>
+  <data name="DiskDevice_WriteAt" xml:space="preserve"><value>grabar en el disco</value></data>
+  <data name="DiskDevice_WriteAt2" xml:space="preserve"><value>El disco grabó solo {0} de {1} bytes.</value></data>
+  <data name="DiskDevice_ReadAt" xml:space="preserve"><value>leer el disco</value></data>
+  <data name="DiskDevice_ReadAt2" xml:space="preserve"><value>El disco devolvió solo {0} de {1} bytes.</value></data>
+  <data name="DiskDevice_Flush" xml:space="preserve"><value>vaciar la escritura al disco</value></data>
+  <data name="DiskDevice_ReadExtents" xml:space="preserve"><value>descubrir en qué disco está la partición</value></data>
+  <data name="DiskDevice_TryLock" xml:space="preserve"><value>reservar la partición</value></data>
+  <data name="DiskDevice_Dismount" xml:space="preserve"><value>desmontar la partición</value></data>
+  <data name="DiskDevice_VolumesOnDisk" xml:space="preserve"><value>consultar una partición</value></data>
+  <data name="DiskDevice_AllVolumes" xml:space="preserve"><value>listar las particiones</value></data>
+  <data name="DiskDevice_WindowsDisks" xml:space="preserve"><value>No pude descubrir en qué partición está Windows.</value></data>
+  <data name="DiskDevice_WindowsDisks2" xml:space="preserve"><value>No pude descubrir en qué disco está Windows.</value></data>
+  <data name="DiskDevice_ProcessesUsing" xml:space="preserve"><value>Windows no dijo quién usa la partición (0x{0:X8}).</value></data>
+  <data name="DiskDevice_ReadFileSystem" xml:space="preserve"><value>leer el sistema de archivos</value></data>
+  <data name="DiskDevice_LetterOf" xml:space="preserve"><value>leer la letra de la unidad</value></data>
+  <data name="DiskDevice_TrySetLetter" xml:space="preserve"><value>asignar una letra a la unidad</value></data>
+  <data name="DiskDevice_Open" xml:space="preserve"><value>abrir el disco</value></data>
+  <data name="DiskDevice_Error" xml:space="preserve"><value>No pude {0}: {1} (error de Windows {2})</value></data>
+  <data name="DiskFormatter_PcSafe" xml:space="preserve"><value>Tu PC no fue afectado.</value></data>
+  <data name="DiskFormatter_Intact" xml:space="preserve"><value>No se borró nada: la memoria USB sigue como estaba. </value></data>
+  <data name="DiskFormatter_Gone" xml:space="preserve"><value>Lo que había en el disco debe considerarse borrado, y hay que formatearlo de nuevo. </value></data>
+  <data name="DiskFormatter_FormatAgain" xml:space="preserve"><value>Desconecta el disco, vuelve a conectarlo, actualiza la lista y formatea otra vez. Si se repite, prueba con otro puerto USB u otro disco.</value></data>
+  <data name="DiskFormatter_Run" xml:space="preserve"><value>El disco ya no está en la lista, o cambió.</value></data>
+  <data name="DiskFormatter_Run2" xml:space="preserve"><value>Resuelve lo descrito arriba, actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="DiskFormatter_Run3" xml:space="preserve"><value>Reservando la memoria USB</value></data>
+  <data name="DiskFormatter_Run4" xml:space="preserve"><value>El disco cambió entre la primera y la segunda comprobación.</value></data>
+  <data name="DiskFormatter_Run5" xml:space="preserve"><value>Borrando y grabando el FAT32</value></data>
+  <data name="DiskFormatter_Run6" xml:space="preserve"><value>Grabando la nueva tabla de particiones</value></data>
+  <data name="DiskFormatter_Run7" xml:space="preserve"><value>Esperando que Windows abra la memoria USB</value></data>
+  <data name="DiskFormatter_Run8" xml:space="preserve"><value>Creando las carpetas</value></data>
+  <data name="DiskFormatter_Run9" xml:space="preserve"><value>Comprobando el resultado</value></data>
+  <data name="DiskFormatter_RequireNoApa" xml:space="preserve"><value>El primer sector vino con {0} bytes.</value></data>
+  <data name="DiskFormatter_RequireNoApa2" xml:space="preserve"><value>No pude leer el inicio de este {0} para saber si ya tiene juegos de la PS2.</value></data>
+  <data name="DiskFormatter_RequireNoApa3" xml:space="preserve"><value>Desconéctalo, vuelve a conectarlo e inténtalo otra vez. Si se repite, el {0} o el adaptador pueden estar defectuosos.</value></data>
+  <data name="DiskFormatter_RequireNoApa4" xml:space="preserve"><value>Este {0} está en el formato clásico de la PS2 y puede tener juegos y partidas guardadas. PS2 Kit se detuvo sin borrar nada.</value></data>
+  <data name="DiskFormatter_RequireNoApa5" xml:space="preserve"><value>Si de verdad quieres empezar desde cero, marca la casilla Borrar también el formato clásico de la PS2 e inténtalo de nuevo.</value></data>
+  <data name="DiskFormatter_RequireNoApa6" xml:space="preserve"><value>Bloque 0 con la marca APA.</value></data>
+  <data name="DiskFormatter_RequireNoApa7" xml:space="preserve"><value>Bloque 0 con la marca APA. La marca del bloque 0 no es la autorizada: este puede ser otro disco.</value></data>
+  <data name="DiskFormatter_HddIntact" xml:space="preserve"><value>No se borró nada: el disco duro sigue como estaba. </value></data>
+  <data name="DiskFormatter_DiskIntact" xml:space="preserve"><value>No se borró nada: el disco sigue como estaba. </value></data>
+  <data name="DiskFormatter_Profile" xml:space="preserve"><value>El objetivo elegido no existe en esta versión de PS2 Kit.</value></data>
+  <data name="DiskFormatter_Profile2" xml:space="preserve"><value>Elige un objetivo de la lista.</value></data>
+  <data name="DiskFormatter_Plan" xml:space="preserve"><value>Elige otra memoria USB u otro objetivo.</value></data>
+  <data name="DiskFormatter_RequireSameDisk" xml:space="preserve"><value>Apareció otro disco en su lugar después de la nueva tabla.</value></data>
+  <data name="DiskFormatter_RequireSameDisk2" xml:space="preserve"><value>El disco no volvió a la lista después de la nueva tabla.</value></data>
+  <data name="DiskFormatter_Verify" xml:space="preserve"><value>tabla de particiones</value></data>
+  <data name="DiskFormatter_Verify2" xml:space="preserve"><value>cantidad de particiones</value></data>
+  <data name="DiskFormatter_Verify3" xml:space="preserve"><value>tipo de partición</value></data>
+  <data name="DiskFormatter_Verify4" xml:space="preserve"><value>partición activa</value></data>
+  <data name="DiskFormatter_Verify5" xml:space="preserve"><value>inicio de la partición</value></data>
+  <data name="DiskFormatter_Verify6" xml:space="preserve"><value>sistema de archivos</value></data>
+  <data name="DiskFormatter_Verify7" xml:space="preserve"><value>tamaño del clúster</value></data>
+  <data name="DiskFormatter_Verify8" xml:space="preserve"><value>nombre del disco</value></data>
+  <data name="DiskFormatter_Verify9" xml:space="preserve"><value>letra de la unidad</value></data>
+  <data name="DiskFormatter_Check" xml:space="preserve"><value>El disco fue formateado, pero la comprobación no coincidió en: {0}.</value></data>
+  <data name="DiskFormatter_TryTestFile" xml:space="preserve"><value>El disco fue formateado, pero el archivo de prueba volvió distinto de lo que se grabó.</value></data>
+  <data name="DiskFormatter_TryTestFile2" xml:space="preserve"><value>Usa otro disco: este puede estar defectuoso.</value></data>
+  <data name="DiskFormatter_TryTestFile3" xml:space="preserve"><value>El archivo de prueba de 1 MiB no es igual al grabado.</value></data>
+  <data name="DiskFormatter_Explain" xml:space="preserve"><value>No pude confirmar lo que grabé en el disco. Puede haber sido cambiado o desconectado durante el formateo, y me detuve.</value></data>
+  <data name="DiskFormatter_Explain2" xml:space="preserve"><value> Si se puso en su lugar otra memoria USB, tarjeta o disco duro, comprueba también sus archivos. Si nadie lo tocó, el disco puede ser falso o estar defectuoso: usa otro y no confíes en él para guardar archivos.</value></data>
+  <data name="DiskFormatter_Explain3" xml:space="preserve"><value>Windows no dejó terminar el formateo. Otro programa puede estar usando el disco.</value></data>
+  <data name="DiskFormatter_Explain4" xml:space="preserve"><value>Cierra los programas que muestran temperatura, salud o espacio de los discos y las ventanas del Explorador de archivos abiertas en el disco</value></data>
+  <data name="DiskFormatter_Explain5" xml:space="preserve"><value>Cierra {0}, incluido el ícono junto al reloj,</value></data>
+  <data name="DiskFormatter_Explain6" xml:space="preserve"><value> y formatea otra vez. Si se repite, reinicia el PC, formatea antes de abrir otros programas y comprueba si el antivirus avisó de algún bloqueo.</value></data>
+  <data name="DiskFormatter_Explain7" xml:space="preserve"><value>Falló la grabación de la nueva tabla de particiones. Puede que el disco se haya desconectado.</value></data>
+  <data name="DiskFormatter_Explain8" xml:space="preserve"><value>El formateo se detuvo a la mitad. Puede que el disco se haya desconectado.</value></data>
+  <data name="DiskFormatter_Explain9" xml:space="preserve"><value>El disco fue formateado, pero no pude crear las carpetas en él.</value></data>
+  <data name="DiskFormatter_Explain10" xml:space="preserve"><value>El disco fue formateado, pero no pude comprobar el resultado.</value></data>
+  <data name="DiskFormatter_Explain11" xml:space="preserve"><value>Me detuve antes de grabar: no pude confirmar que esta es la memoria USB elegida.</value></data>
+  <data name="DiskFormatter_Explain12" xml:space="preserve"><value>Desconecta la memoria USB, vuelve a conectarla, actualiza la lista y elígela otra vez.</value></data>
+  <data name="DiskFormatter_Explain13" xml:space="preserve"><value>La memoria USB está en uso por otro programa.</value></data>
+  <data name="DiskFormatter_Explain14" xml:space="preserve"><value>Cierra los archivos y programas que usan la memoria USB y las ventanas del Explorador de archivos abiertas en ella, e inténtalo de nuevo.</value></data>
+  <data name="DiskFormatter_Explain15" xml:space="preserve"><value>No pude leer ni abrir la memoria USB para reservarla.</value></data>
+  <data name="DiskFormatter_Explain16" xml:space="preserve"><value>Desconecta la memoria USB, vuelve a conectarla, actualiza la lista e inténtalo otra vez. Si se repite, prueba con otro puerto USB.</value></data>
+  <data name="DiskFormatter_Explain17" xml:space="preserve"><value>No pude comprobar la memoria USB antes de formatear.</value></data>
+  <data name="DiskFormatter_Explain18" xml:space="preserve"><value>Desconecta la memoria USB, vuelve a conectarla, actualiza la lista e inténtalo otra vez.</value></data>
+  <data name="DiskFormatter_Swapped" xml:space="preserve"><value>La memoria USB conectada ahora no es la misma que se eligió, o fue desconectada.</value></data>
+  <data name="DiskFormatter_Swapped2" xml:space="preserve"><value>Actualiza la lista, comprueba la memoria USB y elígela de nuevo.</value></data>
+  <data name="DiskNative_ParseDescriptor" xml:space="preserve"><value>la descripción del disco</value></data>
+  <data name="DiskNative_ParseDescriptor2" xml:space="preserve"><value>el número de serie del disco</value></data>
+  <data name="DiskNative_ParseTable" xml:space="preserve"><value>la tabla de particiones</value></data>
+  <data name="DiskNative_ParseExtents" xml:space="preserve"><value>la posición de la partición</value></data>
+  <data name="DiskNative_BuildCreateGpt" xml:space="preserve"><value>La GPT necesita un identificador de disco.</value></data>
+  <data name="DiskNative_BuildGptLayout" xml:space="preserve"><value>La GPT necesita dos identificadores distintos y no vacíos.</value></data>
+  <data name="DiskNative_BuildGptLayout2" xml:space="preserve"><value>La GPT de PS2 Kit solo se graba en discos con sectores de 512 bytes.</value></data>
+  <data name="DiskNative_BuildGptLayout3" xml:space="preserve"><value>La partición del plan no cabe en el área utilizable de la GPT de este disco.</value></data>
+  <data name="DiskNative_WhyDifferent" xml:space="preserve"><value>el disco no es USB ni tarjeta (tipo de conexión {0})</value></data>
+  <data name="DiskNative_WhyDifferent2" xml:space="preserve"><value>el tipo de conexión es {0} y no {1}</value></data>
+  <data name="DiskNative_WhyDifferent3" xml:space="preserve"><value>el número de serie es otro</value></data>
+  <data name="DiskNative_WhyDifferent4" xml:space="preserve"><value>el tamaño es {0} y no {1}</value></data>
+  <data name="DiskNative_WhyDifferent5" xml:space="preserve"><value>la tabla de particiones es {0} y no {1}</value></data>
+  <data name="DiskNative_ParseProcessIds" xml:space="preserve"><value>quién usa la partición</value></data>
+  <data name="DiskNative_Unreadable" xml:space="preserve"><value>Windows devolvió una respuesta que no se puede leer sobre {0}.</value></data>
+  <data name="Fat32Layout_Compute" xml:space="preserve"><value>El tamaño informado para la partición FAT32 no es válido. Desconecta el disco, vuelve a conectarlo e inténtalo otra vez.</value></data>
+  <data name="Fat32Layout_Compute2" xml:space="preserve"><value>Esta partición es demasiado grande para FAT32 (límite de 2 TB). Usa un disco de hasta 2 TB, o elige exFAT.</value></data>
+  <data name="Fat32Layout_Compute3" xml:space="preserve"><value>El tamaño de clúster pedido no existe en FAT32. Elige un perfil de formateo de la lista.</value></data>
+  <data name="Fat32Layout_TooSmall" xml:space="preserve"><value>Esta partición es demasiado pequeña para FAT32 con este tamaño de clúster. Usa un disco más grande, un clúster más pequeño, o elige exFAT.</value></data>
+  <data name="Fat32Layout_ClusterTooSmall" xml:space="preserve"><value>Esta partición es demasiado grande para FAT32 con este tamaño de clúster. Usa un clúster más grande, o elige exFAT.</value></data>
+  <data name="Fat32Writer_Check" xml:space="preserve"><value>Las medidas del FAT32 no coinciden con el tamaño de la partición. No se grabó nada.</value></data>
+  <data name="Fat32Writer_Check2" xml:space="preserve"><value>El inicio de la partición no sirve para este FAT32. No se grabó nada.</value></data>
+  <data name="Fat32Writer_LabelEntry" xml:space="preserve"><value>El nombre de la memoria USB solo puede tener letras mayúsculas sin acento, números, espacio y _, con hasta 11 caracteres. No se grabó nada.</value></data>
+  <data name="FormatPlan_Create" xml:space="preserve"><value>No pude identificar el tamaño de sector de este disco. Desconéctalo y vuelve a conectarlo, o usa otro.</value></data>
+  <data name="FormatPlan_Create2" xml:space="preserve"><value>Este adaptador muestra el disco duro en bloques de 4 KB, y la PS2 lee el disco duro en bloques de 512 bytes: no encontraría los juegos. Usa otro adaptador USB y actualiza la lista.</value></data>
+  <data name="FormatPlan_Create3" xml:space="preserve"><value>El disco es demasiado pequeño para formatear. Usa una memoria USB o tarjeta más grande.</value></data>
+  <data name="FormatPlan_Create4" xml:space="preserve"><value>Este disco es demasiado grande para el formato que entiende la PS2 (límite de 2 TB). Usa un disco de hasta 2 TB.</value></data>
+  <data name="FormatPlan_Create5" xml:space="preserve"><value>Esta memoria USB es demasiado pequeña para exFAT. Usa una memoria USB de al menos 512 MB, o elige FAT32.</value></data>
+  <data name="FormatPlan_Create6" xml:space="preserve"><value>Este disco usa sectores de 4 KB y el FAT32 por encima de 32 GB solo funciona con sectores de 512 bytes. Elige exFAT o usa un disco más pequeño, de hasta 32 GB.</value></data>
+  <data name="FormatPlan_Create7" xml:space="preserve"><value>Esta memoria USB es demasiado pequeña para FAT32. Usa una memoria USB de al menos {0} MB, o elige exFAT.</value></data>
+  <data name="FormatProfile_Of" xml:space="preserve"><value>Objetivo de formateo desconocido.</value></data>
+  <data name="FormatProfile_All" xml:space="preserve"><value>PS2 con exFAT (juegos de más de 4 GB)</value></data>
+  <data name="FormatProfile_All2" xml:space="preserve"><value>PS2 con FAT32 (para OPL antiguo)</value></data>
+  <data name="FormatProfile_All3" xml:space="preserve"><value>PS3 con FAT32</value></data>
+  <data name="FormatProfile_All4" xml:space="preserve"><value>Disco duro interno de la PS2 (exFAT)</value></data>
+  <data name="TableWriter_Write" xml:space="preserve"><value>Los identificadores de la GPT no corresponden al plan.</value></data>
+  <data name="TableWriter_Write2" xml:space="preserve"><value>Este objetivo no graba GPT.</value></data>
+  <data name="TableWriter_Write3" xml:space="preserve"><value>La tabla de particiones leída de vuelta no es la que se grabó.</value></data>
+  <data name="TableWriter_RequireMark" xml:space="preserve"><value>No pude volver a leer la marca grabada en el disco. </value></data>
+  <data name="TableWriter_RequireMark2" xml:space="preserve"><value>La marca grabada en el disco ya no está ahí.</value></data>
+  <data name="TableWriter_RequireMarkAndNoTable" xml:space="preserve"><value>Windows todavía ve particiones después de borrar la tabla antigua.</value></data>
+  <data name="TableWriter_RequireNotLost" xml:space="preserve"><value>El disco ya no fue confirmado en una comprobación anterior.</value></data>
+  <data name="TableWriter_Write4" xml:space="preserve"><value>Se rechazó una escritura fuera de la partición.</value></data>
+  <data name="WindowsDiskOps_LockVolumes" xml:space="preserve"><value>Esta instancia ya está en uso por otro formateo.</value></data>
+  <data name="WindowsDiskOps_LockVolumes2" xml:space="preserve"><value>La partición {0} no está completa en el disco {1}.</value></data>
+  <data name="WindowsDiskOps_LockVolumes3" xml:space="preserve"><value>Las particiones del disco cambiaron mientras se reservaban.</value></data>
+  <data name="WindowsDiskOps_ReadFirstSector" xml:space="preserve"><value>Las particiones de este disco no están reservadas.</value></data>
+  <data name="WindowsDiskOps_ReadFirstSector2" xml:space="preserve"><value>No se conoce el tamaño de sector de este disco.</value></data>
+  <data name="WindowsDiskOps_WriteSinglePartition" xml:space="preserve"><value>Las particiones de este disco no están reservadas.</value></data>
+  <data name="WindowsDiskOps_WriteSinglePartition2" xml:space="preserve"><value>Las medidas de la partición no caben en este disco.</value></data>
+  <data name="WindowsDiskOps_WriteSinglePartition3" xml:space="preserve"><value>Las medidas del FAT32 no caben en la partición.</value></data>
+  <data name="WindowsDiskOps_WriteSinglePartition4" xml:space="preserve"><value>El plan no sirve para este objetivo.</value></data>
+  <data name="WindowsDiskOps_Target" xml:space="preserve"><value>Rechazado antes de la primera escritura. </value></data>
+  <data name="WindowsDiskOps_Target2" xml:space="preserve"><value>Windows no permitió escribir en el disco.</value></data>
+  <data name="WindowsDiskOps_ReadBack" xml:space="preserve"><value>El disco leído no tiene la tabla que se escribió.</value></data>
+  <data name="WindowsDiskOps_ReadBack2" xml:space="preserve"><value>Windows no montó la partición formateada.</value></data>
+  <data name="WindowsDiskOps_RequireChosen" xml:space="preserve"><value>Windows está en este disco</value></data>
+  <data name="WindowsDiskOps_RequireChosen2" xml:space="preserve"><value>No se confirmó que el disco {0} sea el elegido: {1}.</value></data>
+  <data name="WindowsDiskOps_RequireWritten" xml:space="preserve"><value>Este formateo no particionó este disco.</value></data>
+  <data name="WindowsDiskOps_RequirePartition" xml:space="preserve"><value>El volumen abierto no es la partición que acaba de crearse.</value></data>
+  <data name="WindowsDiskOps_RequireListed" xml:space="preserve"><value>No se encontró la partición {0} en el disco {1}.</value></data>
+  <data name="WindowsDiskOps_OpenToLock" xml:space="preserve"><value>Otro programa abrió la partición sin compartirla.</value></data>
+  <data name="WindowsDiskOps_text" xml:space="preserve"><value>Windows no permitió reservar la partición.</value></data>
+  <data name="WindowsDiskOps_WaitForVolume" xml:space="preserve"><value>Windows no mostró la nueva partición.</value></data>
+  <data name="WindowsDiskOps_WaitForFat32" xml:space="preserve"><value>Windows no montó el FAT32 escrito en la partición.</value></data>
+  <data name="WindowsDiskOps_WaitForFormatted" xml:space="preserve"><value>Windows dijo que formateó, pero no mostró el {0}.</value></data>
+  <data name="WindowsDiskOps_FormatWithWindows" xml:space="preserve"><value>El FAT32 provisional ya no está en la partición. No se llamó a Format.</value></data>
+  <data name="WindowsDiskOps_FormatWithWindows2" xml:space="preserve"><value>Windows no permitió comprobar la partición antes de formatear.</value></data>
+  <data name="WindowsDiskOps_FormatWithWindows3" xml:space="preserve"><value>Windows no mostró la partición para formatear.</value></data>
+  <data name="WindowsDiskOps_FormatWithWindows4" xml:space="preserve"><value>Windows no pudo formatear la partición: </value></data>
+  <data name="WindowsDiskOps_EnsureLetter" xml:space="preserve"><value>La memoria USB se quedó sin letra de unidad.</value></data>
+  <data name="WindowsDiskOps_EnsureLetter2" xml:space="preserve"><value>La letra {0} no apunta a la partición formateada.</value></data>
+  <data name="CapacityTester_Unreadable" xml:space="preserve"><value>ilegible</value></data>
+  <data name="DiskFormatter_ThingHdd" xml:space="preserve"><value>disco duro</value></data>
+  <data name="DiskFormatter_ThingDisk" xml:space="preserve"><value>disco</value></data>
+  <data name="DiskFormatter_OtherTable" xml:space="preserve"><value>otra</value></data>
+  <data name="DiskFormatter_NoPartitionType" xml:space="preserve"><value>ninguno</value></data>
+  <data name="DiskFormatter_CheckDetails" xml:space="preserve"><value>{0}: se esperaba {1}, se encontró {2}</value></data>
+  <data name="DiskFormatter_MayBe" xml:space="preserve"><value> Puede ser: {0}.</value></data>
+  <data name="DiskNative_EmptyLayout" xml:space="preserve"><value>vacía</value></data>
+  <data name="DiskNative_StorageError" xml:space="preserve"><value>código {0} {1}</value></data>
+  <data name="DiskNative_NoCode" xml:space="preserve"><value>ausente</value></data>
+  <data name="WindowsDiskOps_NoLetter" xml:space="preserve"><value>sin letra</value></data>
+  <data name="DiskFormatter_Checking" xml:space="preserve"><value>Comprobando la memoria USB</value></data>
+  <data name="Credits_UnknownLicense" xml:space="preserve"><value>licencia no comprobada</value></data>
+  <data name="Credits_Downloaded" xml:space="preserve"><value>art-sources.json: crédito sin dirección ({0}).</value></data>
+  <data name="Credits_Downloaded2" xml:space="preserve"><value>ps1-sources.json: crédito sin dirección ({0}).</value></data>
+  <data name="Credits_Downloaded3" xml:space="preserve"><value>Temas del OPL</value></data>
+  <data name="Credits_Downloaded4" xml:space="preserve"><value>ThemeLab PS; cada tema muestra a su autor</value></data>
+  <data name="Credits_Downloaded5" xml:space="preserve"><value>CC BY 4.0 en los temas del sitio; no informada en los temas de fans</value></data>
+  <data name="Credits_RomLists" xml:space="preserve"><value>Listas de los discos y cartuchos originales (PS2, PS1 y Super Nintendo)</value></data>
+  <data name="Credits_RomListsOwner" xml:space="preserve"><value>libretro-database, con los datos de Redump y No-Intro</value></data>
+  <data name="Credits_CheatCredit" xml:space="preserve"><value>cheat-sources.json: crédito sin dirección.</value></data>
+  <data name="Credits_Bundled" xml:space="preserve"><value>FatFs (formateo FAT32 de más de 32 GB, traducida a C#)</value></data>
+  <data name="Credits_Bundled2" xml:space="preserve"><value>github.com/abbrev/fatfs</value></data>
+  <data name="Credits_Bundled3" xml:space="preserve"><value>licencia propia (solo pide mantener el aviso)</value></data>
+  <data name="Credits_Bundled4" xml:space="preserve"><value>CommunityToolkit.Mvvm (base de la pantalla)</value></data>
+  <data name="Credits_Bundled5" xml:space="preserve"><value>github.com/CommunityToolkit/dotnet</value></data>
+  <data name="Credits_Bundled6" xml:space="preserve"><value>SharpCompress (abre los archivos .7z de las apps y de los juegos)</value></data>
+  <data name="Credits_Bundled7" xml:space="preserve"><value>github.com/adamhathcock/sharpcompress</value></data>
+  <data name="Credits_Bundled8" xml:space="preserve"><value>System.Management (lee los discos de Windows)</value></data>
+  <data name="Credits_Bundled9" xml:space="preserve"><value>github.com/dotnet/dotnet</value></data>
+  <data name="Credits_Bundled10" xml:space="preserve"><value>.NET (base del programa)</value></data>
+  <data name="Credits_Bundled11" xml:space="preserve"><value>WPF (ventanas del programa)</value></data>
+  <data name="Credits_Bundled12" xml:space="preserve"><value>github.com/dotnet/wpf</value></data>
+  <data name="AppArchive_Extract" xml:space="preserve"><value>La receta de {0} está mal: reinstala PS2 Kit.</value></data>
+  <data name="AppArchive_Extract2" xml:space="preserve"><value>El paquete de {0} no trae {1}. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppArchive_Extract3" xml:space="preserve"><value>El paquete de {0} tiene {1} repetido y no se usó. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppArchive_ExtractSingle" xml:space="preserve"><value>El paquete de {0} no tiene el archivo {1} esperado. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppArchive_TooBig" xml:space="preserve"><value>{0} dentro del paquete de {1} pasa de 64 MB y no se usó. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppArchive_Open" xml:space="preserve"><value>El paquete descargado está dañado y no se usó. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppCenter_WriteFailText" xml:space="preserve"><value>No pude escribir en la memoria USB. Comprueba que no esté protegida contra escritura ni llena e inténtalo de nuevo.</value></data>
+  <data name="AppCenter_RemoveFailText" xml:space="preserve"><value>No pude borrar la app de la memoria USB. Cierra las ventanas abiertas en ella, comprueba que no esté protegida contra escritura e inténtalo de nuevo.</value></data>
+  <data name="AppCenter_CacheFailText" xml:space="preserve"><value>No pude guardar el archivo descargado en esta computadora. Comprueba que haya espacio en el disco e inténtalo de nuevo.</value></data>
+  <data name="AppCenter_LanguageSuffix" xml:space="preserve"><value> En el OPL, elige el idioma en Display Settings (Configuración de pantalla) &gt; Language (Idioma).</value></data>
+  <data name="AppCenter_NoTestedText" xml:space="preserve"><value>PS2 Kit todavía no tiene una versión probada de este app: instalé la más nueva que publicó el proyecto.</value></data>
+  <data name="AppCenter_NewerThanTestedText" xml:space="preserve"><value>Salió una versión más nueva de: {0}. PS2 Kit sigue instalando la versión probada; para instalar la más nueva, marca "{1}" en Configuración &gt; Apps.</value></data>
+  <data name="AppCenter_NewestInsteadText" xml:space="preserve"><value>Es la versión más nueva que publicó el proyecto, todavía no probada con PS2 Kit.</value></data>
+  <data name="AppCenter_InstallAsync" xml:space="preserve"><value>{0} no es una app del catálogo: reinstala PS2 Kit.</value></data>
+  <data name="AppCenter_InstallAsync2" xml:space="preserve"><value>La receta de {0} está mal: reinstala PS2 Kit.</value></data>
+  <data name="AppCenter_InstallAsync3" xml:space="preserve"><value>Instalé {0} ({1}) en la memoria USB.</value></data>
+  <data name="AppCenter_InstallAsync4" xml:space="preserve"><value> {0} ({1}) fue junto, en la misma carpeta.</value></data>
+  <data name="AppCenter_InstallAsync5" xml:space="preserve"><value> El idioma vino de la copia ya descargada{0}, porque {1}.</value></data>
+  <data name="AppCenter_InstallLocalAsync" xml:space="preserve"><value>Instalé {0} en la memoria USB.</value></data>
+  <data name="AppCenter_LeftoverFailText" xml:space="preserve"><value>No pude borrar la carpeta que la app dejó en la memoria USB. Cierra las ventanas abiertas en ella y bórrala desde Windows.</value></data>
+  <data name="AppCenter_BuildKitAsync" xml:space="preserve"><value>Kit del OPL guardado en la carpeta {0} de la memoria USB. La guía paso a paso está en el archivo LEIA-ME-ATUALIZAR.txt.</value></data>
+  <data name="AppCenter_KitNewestText" xml:space="preserve"><value>Fue con la versión más nueva, todavía no probada con PS2 Kit, de: {0}.</value></data>
+  <data name="AppCenter_CauseText" xml:space="preserve"><value>GitHub limitó las consultas por ahora</value></data>
+  <data name="AppCenter_CauseText2" xml:space="preserve"><value>no hay internet</value></data>
+  <data name="AppCenter_FromCacheText" xml:space="preserve"><value>GitHub limitó las consultas por ahora: instalé la versión que ya estaba descargada{0}.</value></data>
+  <data name="AppCenter_FromCacheText2" xml:space="preserve"><value>{0}: instalé la versión que ya estaba descargada{1}.</value></data>
+  <data name="AppCenter_FromCacheText3" xml:space="preserve"><value>Sin internet: instalé la versión que ya estaba descargada{0}.</value></data>
+  <data name="AppDownloader_EnsureAsync" xml:space="preserve"><value>El paquete de {0} no trae {1}. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppDownloader_EnsureAsync2" xml:space="preserve"><value>GitHub no informó la suma de comprobación de {0}, así que no usé el archivo. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppDownloader_EnsureAsync3" xml:space="preserve"><value>El archivo {0} descargado no es un programa de la PS2 y se borró. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppDownloader_NotExpected" xml:space="preserve"><value>El archivo {0} descargado no es el de la versión probada y se borró.</value></data>
+  <data name="AppDownloader_NotExpected2" xml:space="preserve"><value>El archivo {0} descargado no es el esperado y se borró. {1}</value></data>
+  <data name="AppDownloader_NotExpected3" xml:space="preserve"><value>El archivo {0} descargado no es el esperado y se borró. Inténtalo de nuevo dentro de unos minutos.</value></data>
+  <data name="AppDownloader_NewestOptionName" xml:space="preserve"><value>Instalar la versión más nueva del OPL y de wLaunchELF</value></data>
+  <data name="AppDownloader_TestedGoneText" xml:space="preserve"><value>Lo más probable es que el proyecto de {0} haya publicado otra versión en lugar de la probada ({1}). Para instalar la que está publicada ahora, marca "{2}" en Configuración &gt; Apps e inténtalo de nuevo; o busca una versión más nueva de PS2 Kit, que trae otra versión probada.</value></data>
+  <data name="AppDownloader_FixedSourceGoneText" xml:space="preserve"><value>El archivo de {0} ya no está en la dirección de donde PS2 Kit descarga. Busca una versión más nueva de PS2 Kit.</value></data>
+  <data name="AppDownloader_FixedSourceChangedText" xml:space="preserve"><value>Si el internet de esta computadora está funcionando, la fuente cambió el archivo: busca una versión más nueva de PS2 Kit.</value></data>
+  <data name="AppDownloader_Build" xml:space="preserve"><value>La receta de {0} está mal: un archivo suelto solo puede tener un nombre, reinstala PS2 Kit.</value></data>
+  <data name="AppDownloader_Offline" xml:space="preserve"><value> Usé la versión guardada en esta computadora.</value></data>
+  <data name="AppDownloader_Offline2" xml:space="preserve"><value>Sin internet: usé la versión guardada en esta computadora.</value></data>
+  <data name="AppDownloader_Offline3" xml:space="preserve"><value>No pude descargar {0}. Comprueba el internet de esta computadora e inténtalo de nuevo.</value></data>
+  <data name="AppDownloader_Offline4" xml:space="preserve"><value>La versión probada de {0} ya no está en la dirección de donde PS2 Kit descarga.</value></data>
+  <data name="AppInstaller_OutsideAppsText" xml:space="preserve"><value>Este app no está en la carpeta APPS de la memoria USB elegida, así que no lo toqué. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="AppInstaller_InstallAsync" xml:space="preserve"><value>La receta de {0} está mal: reinstala PS2 Kit.</value></data>
+  <data name="AppInstaller_InstallAsync2" xml:space="preserve"><value>El paquete de {0} está incompleto y no se usó. Inténtalo de nuevo más tarde.</value></data>
+  <data name="AppInstaller_InstallLocalAsync" xml:space="preserve"><value>Este archivo no es un programa de la PS2 (ELF). Elige otro archivo.</value></data>
+  <data name="AppInstaller_LeftoverKeptText" xml:space="preserve"><value>No borré la carpeta {0} de la memoria USB: tiene un programa dentro o es un acceso directo a otro lugar. Si no la necesitas, bórrala desde Windows.</value></data>
+  <data name="AppNames_Check" xml:space="preserve"><value>Usa un nombre con letras o números.</value></data>
+  <data name="AppNames_CheckRecipePath" xml:space="preserve"><value>más de una carpeta</value></data>
+  <data name="AppNames_CheckRecipePath2" xml:space="preserve"><value>parte que termina en punto</value></data>
+  <data name="AppNames_CheckRecipePath3" xml:space="preserve"><value>carácter que no sea letra, número, punto, guion bajo o guion</value></data>
+  <data name="AppNames_CheckRecipePath4" xml:space="preserve"><value>nombre reservado de Windows</value></data>
+  <data name="AppRecipe_LoadDefault" xml:space="preserve"><value>Falta el recurso apps-sources.json: reinstala PS2 Kit.</value></data>
+  <data name="AppRecipe_LoadDefault2" xml:space="preserve"><value>apps-sources.json no es válido: reinstala PS2 Kit.</value></data>
+  <data name="AppRecipe_Get" xml:space="preserve"><value>apps-sources.json no trae {0}: reinstala PS2 Kit.</value></data>
+  <data name="OplKit_OutsideText" xml:space="preserve"><value>La carpeta del kit no está dentro de la memoria USB elegida, así que no escribí nada. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="OplKit_WriteFailText" xml:space="preserve"><value>No pude escribir KIT-OPL. Cierra las ventanas que estén abiertas en la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="OplKit_WriteAsync" xml:space="preserve"><value>idioma español</value></data>
+  <data name="OplKit_ReadmeLanguage" xml:space="preserve"><value>Para el OPL en español: en el OPL, entra en Display Settings (Configuración de pantalla) &gt; Language (Idioma).</value></data>
+  <data name="OplKit_Need" xml:space="preserve"><value>El paquete de {0} está incompleto y no se usó. Inténtalo de nuevo más tarde.</value></data>
+  <data name="ReleaseClient_LimitedText" xml:space="preserve"><value>GitHub limitó las consultas por ahora. Inténtalo dentro de una hora.</value></data>
+  <data name="ReleaseClient_GitHubTrouble" xml:space="preserve"><value>GitHub no respondió bien ahora (error {0}).</value></data>
+  <data name="ReleaseClient_GitHubTrouble2" xml:space="preserve"><value>GitHub respondió de una forma que PS2 Kit no entendió.</value></data>
+  <data name="ReleaseClient_GitHubErrorText" xml:space="preserve"><value> Inténtalo de nuevo más tarde.</value></data>
+  <data name="ReleaseClient_OfflineText" xml:space="preserve"><value>Sin internet ahora: no se pudieron buscar versiones nuevas. Comprueba el internet y haz clic en Buscar versiones nuevas.</value></data>
+  <data name="ReleaseClient_Fixed" xml:space="preserve"><value>apps-sources.json no trae la dirección de {0}: reinstala PS2 Kit.</value></data>
+  <data name="CheatFile_Problem" xml:space="preserve"><value>Son {0} trucos y el OPL acepta como máximo {1}. Quita algunos trucos de la lista.</value></data>
+  <data name="CheatFile_Problem2" xml:space="preserve"><value>{0}: el nombre está vacío. Escribe un nombre para el truco.</value></data>
+  <data name="CheatFile_Problem3" xml:space="preserve"><value>{0}: el nombre no puede tener # ni //. Quita esos signos del nombre.</value></data>
+  <data name="CheatFile_Problem4" xml:space="preserve"><value>{0}: el nombre tiene un salto de línea. Escribe el nombre en una sola línea.</value></data>
+  <data name="CheatFile_Problem5" xml:space="preserve"><value>{0}: el nombre parece un código (16 dígitos de 0 a 9 y de A a F) y el OPL lo leería como código. Escribe un nombre con letras.</value></data>
+  <data name="CheatFile_Problem6" xml:space="preserve"><value>{0}: el nombre tiene {1} letras y el máximo es {2}. Acorta el nombre.</value></data>
+  <data name="CheatFile_Problem7" xml:space="preserve"><value>{0}: no tiene ningún código. Agrega un código o quita el truco.</value></data>
+  <data name="CheatFile_Problem8" xml:space="preserve"><value>{0}: el código "{1}" no es válido. Usa 16 dígitos de 0 a 9 y de A a F, como 10B8DAFA 00003F00.</value></data>
+  <data name="CheatSourceConfig_LoadDefault" xml:space="preserve"><value>Falta el recurso cheat-sources.json: reinstala PS2 Kit.</value></data>
+  <data name="CheatSourceConfig_LoadDefault2" xml:space="preserve"><value>cheat-sources.json no es válido: reinstala PS2 Kit.</value></data>
+  <data name="GameConfigStore_ReadFailedText" xml:space="preserve"><value>No pude leer la configuración de este juego. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="GameConfigStore_WriteFailedText" xml:space="preserve"><value>No se pudo escribir en la memoria USB. Comprueba que esté conectada y sin protección contra escritura e inténtalo de nuevo.</value></data>
+  <data name="GameConfigStore_BackupFailedText" xml:space="preserve"><value>No pude guardar la copia de los trucos antiguos, así que no cambié nada. Comprueba que la memoria USB tenga espacio y no esté bloqueada para escritura.</value></data>
+  <data name="GameSettings_Modes" xml:space="preserve"><value>Lee el disco de forma más cuidadosa; úsalo si el juego se traba o falla al cargar.</value></data>
+  <data name="GameSettings_Modes2" xml:space="preserve"><value>Modo 2 – Modo sincronizado</value></data>
+  <data name="GameSettings_Modes3" xml:space="preserve"><value>Lee el disco paso a paso, más lento y más seguro; úsalo si el juego falla al cargar partes.</value></data>
+  <data name="GameSettings_Modes4" xml:space="preserve"><value>Modo 3 – Desvincula el sistema</value></data>
+  <data name="GameSettings_Modes5" xml:space="preserve"><value>No deja que el juego toque las funciones de la consola; úsalo si se traba justo al abrir.</value></data>
+  <data name="GameSettings_Modes6" xml:space="preserve"><value>Modo 4 – Omite vídeos</value></data>
+  <data name="GameSettings_Modes7" xml:space="preserve"><value>Salta los videos del juego; úsalo si se traba en un video.</value></data>
+  <data name="GameSettings_Modes8" xml:space="preserve"><value>Modo 5 – Emula DVD-DL</value></data>
+  <data name="GameSettings_Modes9" xml:space="preserve"><value>Hace que el juego crea que el disco tiene dos capas; úsalo si se traba a la mitad, aun con la imagen completa.</value></data>
+  <data name="GameSettings_Modes10" xml:space="preserve"><value>Modo 6 – Quita el IGR</value></data>
+  <data name="GameSettings_Modes11" xml:space="preserve"><value>Apaga el atajo del control que vuelve al menú; úsalo si el juego sale solo al menú.</value></data>
+  <data name="VmcStore_FragmentedText" xml:space="preserve"><value>La memoria USB está fragmentada y el OPL no usaría esta memory card. Libera espacio o formatea la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="VmcStore_ExistsText" xml:space="preserve"><value>Ya existe una memory card con este nombre en la memoria USB. Elígela en la lista o usa otro nombre.</value></data>
+  <data name="VmcStore_KeptCopyText" xml:space="preserve"><value>Ya existe en la memoria USB una copia guardada de una memory card con este nombre (un archivo .bin.anterior o .bin.troca en la carpeta VMC). Usa otro nombre.</value></data>
+  <data name="VmcStore_ExFatText" xml:space="preserve"><value>En una memoria USB exFAT la memory card virtual puede no funcionar; si el OPL se queja, usa una memoria USB en FAT32.</value></data>
+  <data name="VmcStore_CreateFailedText" xml:space="preserve"><value>No se pudo crear la memory card. Comprueba que la memoria USB esté conectada y con espacio libre e inténtalo de nuevo.</value></data>
+  <data name="VmcStore_NameProblem" xml:space="preserve"><value>Escribe un nombre para la memory card.</value></data>
+  <data name="VmcStore_NameProblem2" xml:space="preserve"><value>El nombre de la memory card puede tener como máximo 31 caracteres. Usa un nombre más corto.</value></data>
+  <data name="VmcStore_NameProblem3" xml:space="preserve"><value>Usa solo letras sin acento, números y símbolos simples en el nombre de la memory card.</value></data>
+  <data name="VmcStore_NameProblem4" xml:space="preserve"><value>El nombre de la memory card no puede tener los símbolos \ / : * ? " &lt; &gt; |. Elige otro nombre.</value></data>
+  <data name="VmcStore_NameProblem5" xml:space="preserve"><value>El nombre de la memory card no puede empezar ni terminar con espacio.</value></data>
+  <data name="VmcStore_NameProblem6" xml:space="preserve"><value>El nombre de la memory card no puede terminar con punto.</value></data>
+  <data name="VmcStore_NameProblem7" xml:space="preserve"><value>Este nombre está reservado por Windows. Elige otro nombre para la memory card.</value></data>
+  <data name="VmcStore_CreateAsync" xml:space="preserve"><value>Elige uno de estos tamaños: 8, 16, 32 o 64 MB.</value></data>
+  <data name="WideCheatClient_FindAsync" xml:space="preserve"><value>La búsqueda de trucos de pantalla ancha está desactivada.</value></data>
+  <data name="LibraryIndex_MissingFolderMessage" xml:space="preserve"><value>No encontré la carpeta de la colección ({0}). Conecta la unidad de la colección o elige la carpeta de nuevo en Configuración.</value></data>
+  <data name="LibraryCopyCheck_Missing" xml:space="preserve"><value>No encontré el archivo {0}. Puede haberse movido o borrado: abre Actualizar USB de nuevo para leer la colección.</value></data>
+  <data name="LibraryCopyCheck_Changed" xml:space="preserve"><value>El archivo de {0} cambió mientras se leía. Espera a que termine su copia o escritura y comprueba de nuevo.</value></data>
+  <data name="LibraryCopyCheck_Disc" xml:space="preserve"><value>{0} (disco {1})</value></data>
+  <data name="LibraryIndex_Read" xml:space="preserve"><value>No pude abrir esta ISO. Cierra otros programas que puedan estar usando el archivo y actualiza la lista.</value></data>
+  <data name="LibraryIndex_Read2" xml:space="preserve"><value>No pude leer esta ISO. Comprueba que el archivo esté completo o cópialo de nuevo.</value></data>
+  <data name="LibraryNames_Plan" xml:space="preserve"><value>No leí el código de este disco.</value></data>
+  <data name="LibraryNames_Plan2" xml:space="preserve"><value>No encontré un título para este juego.</value></data>
+  <data name="LibraryNames_Plan3" xml:space="preserve"><value>El nombre quedaría demasiado largo para Windows.</value></data>
+  <data name="LibraryNames_Plan4" xml:space="preserve"><value>Dos juegos de esta carpeta quedarían con el mismo nombre.</value></data>
+  <data name="LibraryNames_Plan5" xml:space="preserve"><value>Ya existe un archivo con ese nombre en la carpeta.</value></data>
+  <data name="LibraryNames_ReasonFor" xml:space="preserve"><value>agrega el código</value></data>
+  <data name="LibraryNames_ReasonFor2" xml:space="preserve"><value>el código del nombre no es el del disco</value></data>
+  <data name="LibraryNames_ReasonFor3" xml:space="preserve"><value>agrega el nombre del juego</value></data>
+  <data name="LibraryNames_ReasonFor4" xml:space="preserve"><value>escribe la marca de la forma estándar</value></data>
+  <data name="LibraryNames_ReasonFor5" xml:space="preserve"><value>quita espacios y símbolos</value></data>
+  <data name="LibraryRenamer_Apply" xml:space="preserve"><value>{0}: no cambié el nombre porque el cambio saldría de la carpeta de la colección o no es de un archivo .iso. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="LibraryRenamer_Apply2" xml:space="preserve"><value>No pude guardar el registro que permite deshacer, en la carpeta de datos del programa. Comprueba que el disco del programa tenga espacio libre e inténtalo de nuevo.</value></data>
+  <data name="LibraryRenamer_Apply3" xml:space="preserve"><value>{0}: no cambié el nombre porque no pude anotarlo para deshacer. Los juegos siguientes tampoco se renombraron. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryRenamer_Apply4" xml:space="preserve"><value>No pude actualizar el registro de deshacer. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryRenamer_Undo" xml:space="preserve"><value>{0}: no devolví el nombre porque el archivo cambió después de la organización.</value></data>
+  <data name="LibraryRenamer_Undo2" xml:space="preserve"><value>No pude actualizar el registro de deshacer. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryRenamer_FailureLine" xml:space="preserve"><value>{0}: el archivo desapareció de la carpeta. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="LibraryRenamer_FailureLine2" xml:space="preserve"><value>{0}: Windows no permitió cambiar el nombre. Comprueba que el archivo no sea de solo lectura.</value></data>
+  <data name="LibraryRenamer_FailureLine3" xml:space="preserve"><value>{0}: quedó con el nombre {1}. Vuelve a cambiar el nombre en el Explorador de archivos.</value></data>
+  <data name="LibraryRenamer_FailureLine4" xml:space="preserve"><value>{0}: Windows no aceptó este nombre. Cambia el nombre a mano en el Explorador de archivos.</value></data>
+  <data name="LibraryRenamer_FailureLine5" xml:space="preserve"><value>{0}: el archivo está abierto en otro programa o el nombre nuevo ya existe. Cierra el programa e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_MismatchMessage" xml:space="preserve"><value>La conversión de este juego no salió igual al original. El .zso sigue intacto. Inténtalo de nuevo; si se repite, el disco de la colección puede tener un problema.</value></data>
+  <data name="LibraryZsoConverter_Plan" xml:space="preserve"><value>No pude abrir este .zso. Cierra otros programas que puedan estar usando el archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_Plan2" xml:space="preserve"><value>Este .zso está dañado o no es un ZSO; no se puede convertir. Usa la ISO original del juego.</value></data>
+  <data name="LibraryZsoConverter_Plan3" xml:space="preserve"><value>Ya existe {0}.iso en esta carpeta.</value></data>
+  <data name="LibraryZsoConverter_Plan4" xml:space="preserve"><value>Quedó {0} en esta carpeta, resto de una conversión interrumpida. Usa "Borrar restos" o borra ese archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync" xml:space="preserve"><value>No pude guardar el registro que permite deshacer, en la carpeta de datos del programa. Comprueba que el disco del programa tenga espacio libre e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync2" xml:space="preserve"><value>{0}: no pude anotar la conversión en el registro del programa, así que no convertí. Los juegos siguientes tampoco se convirtieron. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync3" xml:space="preserve"><value>Descomprimiendo el juego</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync4" xml:space="preserve"><value>{0}: apareció un archivo {1} en la carpeta durante la conversión; no lo toqué. Comprueba ese archivo, bórralo si no es de ningún programa abierto e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync5" xml:space="preserve"><value>{0}: la ISO se creó y se comprobó, pero desapareció de la carpeta enseguida. El .zso sigue intacto. Comprueba que el antivirus no haya sacado el archivo de la carpeta e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_ConvertCoreAsync6" xml:space="preserve"><value>{0}: la ISO se creó y se comprobó, pero no pude anotarlo para deshacer. Los juegos siguientes no se convirtieron. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryZsoConverter_WhyNot" xml:space="preserve"><value>este archivo no está en la carpeta de la colección. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_WhyNot2" xml:space="preserve"><value>el .zso desapareció de la carpeta. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_WhyNot3" xml:space="preserve"><value>ya existe {0} en esta carpeta; no escribo encima. Borra o renombra ese archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_WhyNot4" xml:space="preserve"><value>ya existe {0} en esta carpeta, resto de otra conversión. Borra ese archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_WhyNot5" xml:space="preserve"><value>no pude ver el espacio libre del disco de la colección. Comprueba que la unidad esté conectada e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_WhyNot6" xml:space="preserve"><value>Falta espacio: la conversión necesita {0} GB libres y el disco de la colección tiene {1} GB. Libera espacio en el disco de la colección e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_FailureLine" xml:space="preserve"><value>{0}: este .zso está dañado o no es un ZSO; no se puede convertir. Usa la ISO original del juego.</value></data>
+  <data name="LibraryZsoConverter_FailureLine2" xml:space="preserve"><value>{0}: Windows no permitió escribir en la carpeta de la colección. Comprueba que la carpeta no sea de solo lectura e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_FailureLine3" xml:space="preserve"><value>{0}: apareció un archivo {1} en la carpeta durante la conversión; no escribí encima. Comprueba ese archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_FailureLine4" xml:space="preserve"><value>{0}: el .zso terminó antes de lo esperado; puede estar incompleto. Copia el .zso de nuevo e inténtalo otra vez.</value></data>
+  <data name="LibraryZsoConverter_FailureLine5" xml:space="preserve"><value>{0}: no pude escribir la ISO. Comprueba que el disco de la colección tenga espacio y que ningún programa esté usando el archivo, e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_FailureLine6" xml:space="preserve"><value>{0}: no pude leer este .zso. Comprueba que el archivo esté completo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_Recycle" xml:space="preserve"><value>{0}: este .zso no está en la última conversión, así que no lo mandé a la Papelera de reciclaje.</value></data>
+  <data name="LibraryZsoConverter_Recycle2" xml:space="preserve"><value>{0}: la ISO creada ya no está en la carpeta, así que dejé el .zso donde está.</value></data>
+  <data name="LibraryZsoConverter_Recycle3" xml:space="preserve"><value>{0}: el .zso ya no está en la carpeta.</value></data>
+  <data name="LibraryZsoConverter_Recycle4" xml:space="preserve"><value>{0}: no pude mandar el .zso a la Papelera de reciclaje. Cierra los programas que estén usando el archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_Recycle5" xml:space="preserve"><value>No pude actualizar el registro de deshacer. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="LibraryZsoConverter_Undo" xml:space="preserve"><value>{0} ya no está en la carpeta (quizá renombrado); nada que deshacer para este juego.</value></data>
+  <data name="LibraryZsoConverter_Undo2" xml:space="preserve"><value>{0}: la ISO se quedó porque el .zso ya no está en la carpeta; restaura el .zso desde la Papelera de reciclaje antes de deshacer.</value></data>
+  <data name="LibraryZsoConverter_Undo3" xml:space="preserve"><value>{0}: la ISO se quedó porque cambió después de la conversión.</value></data>
+  <data name="LibraryZsoConverter_Undo4" xml:space="preserve"><value>{0}: no pude enviar la ISO a la Papelera de reciclaje. Cierra los programas que estén usando el archivo e inténtalo de nuevo.</value></data>
+  <data name="LibraryZsoConverter_Undo5" xml:space="preserve"><value>No pude actualizar el registro de deshacer. Comprueba que el disco del programa tenga espacio libre.</value></data>
+  <data name="HttpSource_GetCoreAsync" xml:space="preserve"><value>Se agotó el tiempo al descargar de </value></data>
+  <data name="HttpSource_GetCoreAsync2" xml:space="preserve"><value>La conexión con </value></data>
+  <data name="HttpSource_GetCoreAsync3" xml:space="preserve"><value> se cayó en medio de la descarga.</value></data>
+  <data name="HttpSource_SendWithRetryAsync" xml:space="preserve"><value>Se agotó el tiempo al acceder a </value></data>
+  <data name="IHttpSource_HttpTooLargeException" xml:space="preserve"><value> envió un archivo más grande de lo esperado y no se usó.</value></data>
+  <data name="CcdParser_NoTracksText" xml:space="preserve"><value>Este .ccd no dice dónde empieza cada pista. Genera la imagen de nuevo en .cue y .bin.</value></data>
+  <data name="CcdParser_MalformedText" xml:space="preserve"><value>El .ccd está mal formado. Genera la imagen de nuevo en .cue y .bin.</value></data>
+  <data name="CcdParser_MissingImgText" xml:space="preserve"><value>Falta el archivo .img de este juego. Deja el .img junto al .ccd, con el mismo nombre.</value></data>
+  <data name="CcdParser_FirstNotData" xml:space="preserve"><value>La primera pista del .ccd no es de datos, así que no parece un juego de PlayStation. Comprueba el archivo.</value></data>
+  <data name="CueFiles_NoteFor" xml:space="preserve"><value>que está en el .zip</value></data>
+  <data name="CueFiles_NoteFor2" xml:space="preserve"><value>que están en el .zip</value></data>
+  <data name="CueFiles_NoteFor3" xml:space="preserve"><value>que está junto a él</value></data>
+  <data name="CueFiles_NoteFor4" xml:space="preserve"><value>que están junto a él</value></data>
+  <data name="CueFiles_NoteFor5" xml:space="preserve"><value>El .cue apunta a {0} con otro nombre. Usé {1}, {2}; tu .cue no se cambió.</value></data>
+  <data name="CueFiles_UnsureText" xml:space="preserve"><value>El .cue apunta a "{0}", que no está junto a él, y no pude saber cuál .bin es el correcto. </value></data>
+  <data name="CueFiles_UnsureText2" xml:space="preserve"><value>Deja el .bin con el mismo nombre del .cue ("{0}.bin") o genera el .cue de nuevo.</value></data>
+  <data name="CueFiles_UnsureText3" xml:space="preserve"><value>Deja los .bin con el nombre del .cue y el número de la pista, como "{0} (Track 1).bin", o genera el .cue de nuevo.</value></data>
+  <data name="CueFiles_SharedText" xml:space="preserve"><value>El .cue apunta a "{0}", que ya es de otro juego de esta carpeta. Deja cada juego con su propio .bin, con el mismo nombre del .cue, o genera el .cue de nuevo.</value></data>
+  <data name="CueFiles_TooBigSheetText" xml:space="preserve"><value>El {0} de este juego es demasiado grande para ser un {0} de verdad. Comprueba que sea el archivo correcto o genera la imagen de nuevo.</value></data>
+  <data name="CueFiles_MissingText" xml:space="preserve"><value>Falta el archivo "{0}" de este juego. Pon todos los .bin junto al .cue.</value></data>
+  <data name="CueSheet_Malformed" xml:space="preserve"><value>El CUE está mal formado: {0}. Genera el CUE de nuevo.</value></data>
+  <data name="CueSheet_Parse" xml:space="preserve"><value>Este CUE usa PREGAP o POSTGAP, que el programa aún no sabe convertir. Usa un CUE generado con los archivos .bin completos.</value></data>
+  <data name="CueSheet_Parse2" xml:space="preserve"><value>Este CUE apunta a un archivo que no es .bin (BINARY). Usa la imagen en .bin con su .cue correspondiente.</value></data>
+  <data name="CueSheet_Parse3" xml:space="preserve"><value>El CUE está mal formado: una pista aparece antes del archivo .bin. Genera el CUE de nuevo.</value></data>
+  <data name="CueSheet_Parse4" xml:space="preserve"><value>una pista tiene un número fuera de 01 a 99</value></data>
+  <data name="CueSheet_Parse5" xml:space="preserve"><value>tiene demasiadas pistas (un CD tiene como máximo 99)</value></data>
+  <data name="CueSheet_badPosition" xml:space="preserve"><value>una posición (INDEX) tiene minuto, segundo o cuadro no válido</value></data>
+  <data name="CueSheet_Parse6" xml:space="preserve"><value>una posición (INDEX) tiene un número fuera de 00 a 99</value></data>
+  <data name="CueSheet_Parse7" xml:space="preserve"><value>El CUE no tiene ninguna pista. Comprueba que el archivo sea realmente el CUE de un juego.</value></data>
+  <data name="CueSheet_Parse8" xml:space="preserve"><value>La primera pista del CUE no es de datos, así que no parece un juego de PlayStation. Comprueba el archivo.</value></data>
+  <data name="CueSheet_Parse9" xml:space="preserve"><value>La pista {0} del CUE no tiene posición (INDEX 01). Genera el CUE de nuevo.</value></data>
+  <data name="Ps1Assets_LoadDefault" xml:space="preserve"><value>Falta el recurso ps1-sources.json: reinstala PS2 Kit.</value></data>
+  <data name="Ps1Assets_LoadDefault2" xml:space="preserve"><value>ps1-sources.json no es válido: reinstala PS2 Kit.</value></data>
+  <data name="Ps1Assets_Path" xml:space="preserve"><value>ps1-sources.json no trae {0}: reinstala PS2 Kit.</value></data>
+  <data name="Ps1Assets_EnsureOneAsync" xml:space="preserve"><value>No pude descargar {0}. Comprueba la conexión a internet de esta computadora.</value></data>
+  <data name="Ps1Assets_NotExpected" xml:space="preserve"><value>El archivo {0} descargado no es el esperado y se descartó. {1}</value></data>
+  <data name="Ps1CheatsFile_TwoModesText" xml:space="preserve"><value>El archivo tiene más de un modo de sonido o de escena, y POPStarter solo acepta uno. Elige cuál se queda y guarda.</value></data>
+  <data name="Ps1CheatsFile_TypedModeText" xml:space="preserve"><value>El comando {0} ya tiene una opción arriba. Usa la opción y borra la línea.</value></data>
+  <data name="Ps1CheatsStore_ReadFailedText" xml:space="preserve"><value>No pude leer la configuración de este juego. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="Ps1CheatsStore_WriteFailedText" xml:space="preserve"><value>No se pudo grabar en la memoria USB. Comprueba que esté conectada y sin protección contra escritura e inténtalo de nuevo.</value></data>
+  <data name="Ps1CheatsStore_TooBigText" xml:space="preserve"><value>El CHEATS.TXT de este juego es demasiado grande para ser de configuración. Comprueba el archivo en la carpeta {0} de la memoria USB; no cambié nada.</value></data>
+  <data name="Ps1CheatsStore_UnknownTextText" xml:space="preserve"><value>El CHEATS.TXT de este juego (carpeta {0}) no está en un formato de texto que yo entienda. Ábrelo en el Bloc de notas, guárdalo como UTF-8 e inténtalo de nuevo; no cambié nada.</value></data>
+  <data name="Ps1CheatsStore_BackupFailedText" xml:space="preserve"><value>No pude guardar la copia de la configuración anterior, así que no cambié nada. Comprueba que la memoria USB tenga espacio y no esté bloqueada para escritura.</value></data>
+  <data name="Ps1CheatsStore_OneDiscFailedText" xml:space="preserve"><value>Grabé la configuración, menos en el disco {0}. Comprueba la memoria USB y guarda de nuevo.</value></data>
+  <data name="Ps1CheatsStore_SomeDiscsFailedText" xml:space="preserve"><value>Grabé la configuración, menos en los discos {0}. Comprueba la memoria USB y guarda de nuevo.</value></data>
+  <data name="Ps1Installer_Stage" xml:space="preserve"><value>Convirtiendo el juego</value></data>
+  <data name="Ps1Installer_Changed" xml:space="preserve"><value>Los archivos de este juego cambiaron después de leer la lista. Actualiza la lista e inténtalo de nuevo.</value></data>
+  <data name="Ps1Installer_BadZip" xml:space="preserve"><value>No pude abrir este .zip. Comprueba que el archivo esté completo o descárgalo de nuevo.</value></data>
+  <data name="Ps1Installer_InstallAsync" xml:space="preserve"><value>Este juego no tiene ningún disco para grabar.</value></data>
+  <data name="Ps1Library_MissingCue" xml:space="preserve"><value>Falta el archivo .cue de este juego. Pon el .cue junto al .bin.</value></data>
+  <data name="Ps1Library_Packed" xml:space="preserve"><value>Este formato aún no es compatible. Extrae el archivo y deja el .cue y los .bin en la carpeta.</value></data>
+  <data name="Ps1Library_Chd" xml:space="preserve"><value>Este formato (.chd) aún no es compatible. Convierte el juego a .cue y .bin y deja los archivos en la carpeta.</value></data>
+  <data name="Ps1Library_Iso" xml:space="preserve"><value>Las imágenes .iso de PS1 aún no son compatibles. Convierte el juego a .cue y .bin y deja los archivos en la carpeta.</value></data>
+  <data name="Ps1Library_LoneImg" xml:space="preserve"><value>Para usar un .img de PS1, deja junto a él el .ccd o el .cue con el mismo nombre.</value></data>
+  <data name="Ps1Library_BadVcd" xml:space="preserve"><value>Este .vcd no está en el formato que espera la PS2. Convierte el juego de nuevo a partir del .cue y de los .bin.</value></data>
+  <data name="Ps1Library_BadZip" xml:space="preserve"><value>No pude abrir este .zip. Comprueba que el archivo esté completo o descárgalo de nuevo.</value></data>
+  <data name="Ps1Library_Locked" xml:space="preserve"><value>No pude abrir este archivo. Cierra otros programas que puedan estar usando el archivo y actualiza la lista.</value></data>
+  <data name="Ps1Library_Unreadable" xml:space="preserve"><value>No pude leer este archivo. Comprueba que esté completo o cópialo de nuevo.</value></data>
+  <data name="Ps1Library_Load" xml:space="preserve"><value>No encontré la carpeta de los juegos de PS1 ({0}). Conecta la unidad o elige la carpeta de nuevo en Configuración.</value></data>
+  <data name="Ps1Library_GroupProblem" xml:space="preserve"><value>Este juego tiene {0} discos, y la PS2 solo abre juegos de PS1 con hasta {1} discos. No puede ir a la memoria USB.</value></data>
+  <data name="Ps1Library_GroupProblem2" xml:space="preserve"><value>Hay más de un archivo para el disco {0} de este juego. Deja solo uno de ellos en la carpeta.</value></data>
+  <data name="Ps1Library_GroupProblem3" xml:space="preserve"><value>Falta el disco {0} de este juego. Pon todos los discos en la misma carpeta, con "(Disc N)" en el nombre.</value></data>
+  <data name="Ps1Title_Check" xml:space="preserve"><value>Escribe un nombre.</value></data>
+  <data name="Ps1Title_Check2" xml:space="preserve"><value>El nombre pasa del límite del OPL. Usa un nombre más corto.</value></data>
+  <data name="Ps1Title_Write" xml:space="preserve"><value>No encontré el archivo title.cfg del juego.</value></data>
+  <data name="Ps1Zip_WithoutGame" xml:space="preserve"><value>Este .zip no tiene un juego de PS1 en .cue/.bin.</value></data>
+  <data name="RawSectorStream_LoadSector" xml:space="preserve"><value>El archivo no es una imagen con sectores de 2352 bytes.</value></data>
+  <data name="VcdHeader_Build" xml:space="preserve"><value>Faltan archivos .bin para este CUE. Comprueba que todos estén en la misma carpeta.</value></data>
+  <data name="VcdHeader_Build2" xml:space="preserve"><value>El CUE está mal formado: el número de pistas no es el de un CD (1 a 99). Genera el CUE de nuevo.</value></data>
+  <data name="VcdHeader_Build3" xml:space="preserve"><value>El archivo "{0}" no tiene el tamaño de una imagen de PS1 (múltiplo de 2352 bytes). Puede estar incompleto o dañado; descárgalo de nuevo.</value></data>
+  <data name="GameLink_Create" xml:space="preserve"><value>El segundo nombre no quedó igual al original.</value></data>
+  <data name="NetworkLibrary_RootText" xml:space="preserve"><value>Elige una carpeta, y no el disco entero. Crea una carpeta nueva, por ejemplo PS2Rede, y elígela.</value></data>
+  <data name="NetworkLibrary_NetworkText" xml:space="preserve"><value>Esta carpeta está en otra computadora. Elige una carpeta de este PC.</value></data>
+  <data name="NetworkLibrary_ExternalText" xml:space="preserve"><value>Esta carpeta está en una memoria USB o en un disco duro externo. Para eso, usa el cuadro Memoria USB de la pantalla Juegos. Aquí, elige una carpeta del PC.</value></data>
+  <data name="NetworkLibrary_SystemText" xml:space="preserve"><value>Esta carpeta es de Windows o de un programa. Crea una carpeta nueva solo para los juegos de la red.</value></data>
+  <data name="NetworkLibrary_PersonalText" xml:space="preserve"><value>Esta carpeta tiene tus cosas, y toda la red podría leerlas. Crea una carpeta nueva solo para los juegos de la red.</value></data>
+  <data name="NetworkLibrary_GamesText" xml:space="preserve"><value>Esta carpeta es, o contiene, tu carpeta de juegos. Elige otra: así lo que se cambie en la red nunca toca tus originales.</value></data>
+  <data name="NetworkLibrary_CloudText" xml:space="preserve"><value>Esta carpeta está en OneDrive, que copia todo a internet. Elige una carpeta fuera de OneDrive.</value></data>
+  <data name="NetworkLibrary_OtherThingsText" xml:space="preserve"><value>Esta carpeta ya tiene otros archivos. Elige una carpeta vacía, o una que ya tenga las carpetas del OPL (DVD, CD, ART).</value></data>
+  <data name="NetworkLibrary_LinkText" xml:space="preserve"><value>Esta carpeta es un acceso directo a otro lugar. Elige la carpeta verdadera.</value></data>
+  <data name="NetworkLibrary_UnknownText" xml:space="preserve"><value>No pude confirmar dónde está esta carpeta. Elige una carpeta en un disco de este PC.</value></data>
+  <data name="NetworkLibrary_ReadOnlyText" xml:space="preserve"><value>Windows no permite grabar en esta carpeta. Elige otra.</value></data>
+  <data name="NetworkLibrary_MissingText" xml:space="preserve"><value>No encontré la biblioteca de red en {0}. Si la carpeta cambió de lugar, elígela de nuevo en Configuración.</value></data>
+  <data name="NetworkLibrary_MovedText" xml:space="preserve"><value>La biblioteca de red cambió de lugar. Por seguridad, no se hizo nada. Elige la carpeta de nuevo en Configuración.</value></data>
+  <data name="NetworkLibrary_LinkInsideText" xml:space="preserve"><value>Dentro de la biblioteca de red, {0} es un acceso directo a otro lugar. Por seguridad, no se hizo nada. Borra ese acceso directo desde Windows (el lugar al que apunta no se borra) e inténtalo de nuevo.</value></data>
+  <data name="NetworkLibrary_UnreadableInsideText" xml:space="preserve"><value>No pude leer la carpeta {0}, dentro de la biblioteca de red. Por seguridad, no se hizo nada. Comprueba en Windows que se abra e inténtalo de nuevo.</value></data>
+  <data name="NetworkLibrary_OutsideText" xml:space="preserve"><value>Este archivo no está dentro de la biblioteca de red, o la ruta pasa por un acceso directo, así que no lo toqué. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="TargetFiles_NotPartText" xml:space="preserve"><value>En la biblioteca de red PS2 Kit solo borra definitivamente los archivos .part que él mismo dejó. No se borró nada.</value></data>
+  <data name="TargetFiles_NoFolderText" xml:space="preserve"><value>En la biblioteca de red PS2 Kit no borra carpetas. Borra esta carpeta desde Windows, si quieres.</value></data>
+  <data name="StickThemes_WriteFailText" xml:space="preserve"><value>No pude poner el tema en la memoria USB; nada cambió. Cierra los programas que puedan estar usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickThemes_RemoveFailText" xml:space="preserve"><value>No pude quitar el tema. Cierra lo que esté usando la memoria USB e inténtalo de nuevo.</value></data>
+  <data name="StickThemes_Install" xml:space="preserve"><value>Este tema ya está en esta memoria USB.</value></data>
+  <data name="StickThemes_Install2" xml:space="preserve"><value>El tema {0} ya está en la memoria USB. Inténtalo de nuevo y confirma el cambio.</value></data>
+  <data name="StickThemes_ChangePlaces" xml:space="preserve"><value>No pude poner el tema nuevo en la memoria USB. El anterior está completo en {0}: copia esa carpeta de vuelta a {1}.</value></data>
+  <data name="StickThemes_Remove" xml:space="preserve"><value>Este tema ya no está en la memoria USB. Haz clic en Actualizar y comprueba la lista.</value></data>
+  <data name="StickThemes_NoRoomText" xml:space="preserve"><value>La memoria USB no tiene espacio para este tema. Libera {0} MB e inténtalo de nuevo.</value></data>
+  <data name="ThemeLab_UnreadableText" xml:space="preserve"><value>La lista de temas de ThemeLab PS no llegó como se esperaba. Inténtalo de nuevo más tarde.</value></data>
+  <data name="ThemeLab_Parse" xml:space="preserve"><value>La lista de temas cambió de formato. Busca una versión más nueva de PS2 Kit.</value></data>
+  <data name="ThemeLab_NotTheSame" xml:space="preserve"><value>El archivo del tema {0} que llegó no es el que ThemeLab PS publicó, así que no lo usé. Haz clic en Actualizar e inténtalo de nuevo.</value></data>
+  <data name="ThemeLab_GetAsync" xml:space="preserve"><value>No pude comunicarme con ThemeLab PS. Comprueba la conexión a internet e inténtalo de nuevo.</value></data>
+  <data name="ThemeLab_GetAsync2" xml:space="preserve"><value>El sitio de ThemeLab PS no entregó lo que pedí (respuesta {0}). Inténtalo de nuevo más tarde.</value></data>
+  <data name="ThemePackage_BrokenZipText" xml:space="preserve"><value>No pude abrir este zip; puede estar incompleto. Descárgalo de nuevo. Si es .rar o .7z, extráelo y usa "Instalar desde una carpeta…".</value></data>
+  <data name="ThemePackage_HugeFolderText" xml:space="preserve"><value>Esta carpeta tiene demasiadas cosas para que yo busque. Elige directamente la carpeta del tema, que suele empezar con thm_.</value></data>
+  <data name="ThemePackage_Open" xml:space="preserve"><value>No pude leer este archivo. Comprueba que siga en su lugar e inténtalo de nuevo.</value></data>
+  <data name="ThemePackage_OpenZip" xml:space="preserve"><value>Este zip tiene contraseña. Extráelo en Windows y usa "Instalar desde una carpeta…".</value></data>
+  <data name="ThemePackage_OpenFolder" xml:space="preserve"><value>No pude leer esta carpeta. Comprueba que siga en su lugar e inténtalo de nuevo.</value></data>
+  <data name="ThemePackage_CheckedName" xml:space="preserve"><value>Este zip tiene nombres de archivo que intentan salir de la carpeta del tema, así que no usé nada de él. Descarga el tema de otro lugar.</value></data>
+  <data name="ThemePackage_CheckedName2" xml:space="preserve"><value>El tema tiene un archivo con un nombre que Windows no acepta: {0}. Busca otra copia del tema.</value></data>
+  <data name="ThemePackage_Find" xml:space="preserve"><value>El nombre {0} es demasiado largo para el OPL. Cambia el nombre de la carpeta o del zip a un máximo de {1} letras e inténtalo de nuevo.</value></data>
+  <data name="ThemePackage_Find2" xml:space="preserve"><value>El tema {0} tiene más de 1.000 archivos y no se instaló. Comprueba que hayas elegido la carpeta correcta.</value></data>
+  <data name="ThemePackage_Find3" xml:space="preserve"><value>El archivo {0} de {1} no describe un tema del OPL. Descarga el tema de nuevo.</value></data>
+  <data name="ThemePackage_NothingText" xml:space="preserve"><value>Esta carpeta no tiene un tema del OPL: no encontré el archivo {0}. Elige la carpeta del tema, que suele empezar con thm_.</value></data>
+  <data name="ThemePackage_NothingText2" xml:space="preserve"><value>Este zip no es un tema del OPL: no encontré el archivo {0}. Comprueba que hayas descargado el archivo correcto.</value></data>
+  <data name="ThemePackage_NothingText3" xml:space="preserve"><value>Dentro de este zip hay otro paquete ({0}). Extráelo en Windows y elige lo que está dentro.</value></data>
+  <data name="ThemePackage_CopyTo" xml:space="preserve"><value>La carpeta de destino del tema ya existe.</value></data>
+  <data name="ThemePackage_CopyTo2" xml:space="preserve"><value>El archivo del tema saldría de su carpeta.</value></data>
+  <data name="ThemePackage_CopyCapped" xml:space="preserve"><value>El tema {0} tiene un archivo de más de 16 MB y no se instaló. Los temas del OPL suelen tener hasta 10 MB en total; comprueba que hayas elegido el correcto.</value></data>
+  <data name="ThemePackage_CopyCapped2" xml:space="preserve"><value>El tema {0} pasa de 64 MB y no se instaló. Los temas del OPL suelen tener hasta 10 MB; comprueba que hayas elegido el correcto.</value></data>
+  <data name="AppArchive_DefaultTitle" xml:space="preserve"><value>programa</value></data>
+  <data name="AppArchive_TheFile" xml:space="preserve"><value>El archivo {0}</value></data>
+  <data name="AppNames_EmptyName" xml:space="preserve"><value>nombre vacío</value></data>
+  <data name="AppNames_EmptyPart" xml:space="preserve"><value>parte vacía</value></data>
+  <data name="AppNames_DotPart" xml:space="preserve"><value>parte . o ..</value></data>
+  <data name="GameSettings_Mode1" xml:space="preserve"><value>Modo 1 – Lectura precisa</value></data>
+  <data name="HttpSource_Answered" xml:space="preserve"><value>{0} respondió {1}.</value></data>
+  <data name="CueFiles_OneFile" xml:space="preserve"><value>un archivo</value></data>
+  <data name="CueFiles_Files" xml:space="preserve"><value>archivos</value></data>
+  <data name="CueFiles_And" xml:space="preserve"><value> y </value></data>
+  <data name="DiskFormatter_Formatting" xml:space="preserve"><value>Formateando</value></data>
+  <data name="DiskFormatter_Done" xml:space="preserve"><value>Listo</value></data>
+  <data name="SnesRom_TooBig" xml:space="preserve"><value>Este archivo es demasiado grande para ser un juego de Super Nintendo. Comprueba que hayas elegido el archivo correcto.</value></data>
+  <data name="SnesRom_TooSmall" xml:space="preserve"><value>Este archivo es demasiado pequeño para ser un juego de Super Nintendo. Comprueba que esté completo o descárgalo de nuevo.</value></data>
+  <data name="SnesRom_ZipNoRom" xml:space="preserve"><value>Este .zip no tiene ningún juego de Super Nintendo (.sfc, .smc, .fig, .swc o .bin). Elige otro archivo.</value></data>
+  <data name="SnesRom_ZipManyRoms" xml:space="preserve"><value>Este .zip tiene más de un juego de Super Nintendo. Deja solo un juego en cada .zip, o descomprímelo y usa los archivos sueltos.</value></data>
+  <data name="SnesRom_BadZip" xml:space="preserve"><value>No pude abrir este .zip. Comprueba que el archivo esté completo o descárgalo de nuevo.</value></data>
+  <data name="SnesRom_Unreadable" xml:space="preserve"><value>No pude leer este archivo. Cierra el programa que lo tenga abierto e inténtalo de nuevo.</value></data>
+  <data name="SnesRom_Changed" xml:space="preserve"><value>El archivo de este juego cambió después de leer la lista. Elige la carpeta de nuevo y graba otra vez.</value></data>
+  <data name="SnesNames_ArgvTooLong" xml:space="preserve"><value>El nombre de la ROM quedó demasiado largo para el OPL. Cambia el nombre del archivo por uno más corto e inténtalo de nuevo.</value></data>
+  <data name="SnesInstaller_NoStick" xml:space="preserve"><value>No encontré la memoria USB. Conéctala de nuevo y elígela en el cuadro de arriba.</value></data>
+  <data name="SnesInstaller_Full" xml:space="preserve"><value>La memoria USB se llenó. Nada de este juego quedó a medias. Libera al menos {0:N0} MB y graba de nuevo.</value></data>
+  <data name="SnesInstaller_NotOurs" xml:space="preserve"><value>Este juego no fue grabado por PS2 Kit de la forma que él conoce, así que no se tocó. Actualiza la lista y comprueba la memoria USB.</value></data>
+  <data name="SnesSaves_Missing" xml:space="preserve"><value>No encontré la copia de la partida guardada. Elige el archivo de nuevo.</value></data>
+  <data name="SnesSaves_NotASave" xml:space="preserve"><value>Este archivo no parece una partida guardada de Super Nintendo (.srm). Elige otro archivo.</value></data>
+  <data name="SnesSaves_NoRom" xml:space="preserve"><value>El juego de esta partida guardada ya no está en la memoria USB. Graba el juego de nuevo y después devuelve la partida guardada.</value></data>
+  <data name="SnesSaves_CopyDiffers" xml:space="preserve"><value>La copia de la partida guardada en la computadora no quedó igual al original, así que no se borró ni se cambió nada. Comprueba el espacio en la computadora e inténtalo de nuevo.</value></data>
+  <data name="OplArgv_Missing" xml:space="preserve"><value>No encontré el OPL en esta memoria USB. Los juegos de Super Nintendo solo se abren directo desde la lista de Apps del OPL nuevo: instala Open PS2 Loader desde la lista "Instalar" de arriba, o marca "Modo simple".</value></data>
+  <data name="OplArgv_Unknown" xml:space="preserve"><value>El OPL de esta memoria USB es antiguo o no fue instalado por PS2 Kit. Los juegos de Super Nintendo solo se abren directo con el OPL nuevo: actualiza Open PS2 Loader en esta pestaña, o marca "Modo simple".</value></data>
+  <data name="Snes9xConfig_Unreadable" xml:space="preserve"><value>No pude leer los ajustes que ya están en la memoria USB (snes9x\ps2.cfg), así que no cambié nada. Comprueba que la memoria USB esté bien conectada e inténtalo de nuevo.</value></data>
+  <data name="Snes9xConfig_OutOfRange" xml:space="preserve"><value>Valor fuera del rango para el ajuste {0} del emulador. Elige una de las opciones de la lista.</value></data>
+  <data name="RomPatch_OtherVersion" xml:space="preserve"><value>Esta traducción es de otra versión del juego (otro tamaño u otra comprobación). Busca la traducción hecha para esta versión de la ROM o usa la ROM que ella pide.</value></data>
+  <data name="RomPatch_Damaged" xml:space="preserve"><value>Este archivo de traducción está dañado o incompleto. Descarga la traducción de nuevo.</value></data>
+  <data name="RomPatch_UnknownKind" xml:space="preserve"><value>Este archivo no es una traducción en IPS ni en BPS. Elige un archivo .ips o .bps.</value></data>
+  <data name="RomPatch_TooBig" xml:space="preserve"><value>Este archivo de traducción es demasiado grande para un juego de Super Nintendo. Comprueba que hayas elegido el archivo correcto.</value></data>
+  <data name="TranslationCatalog_Unreadable" xml:space="preserve"><value>La lista de traducciones llegó con un defecto y no se usó. Por ahora, usa “Traducción…” con un archivo de la computadora; la lista se busca de nuevo cuando PS2 Kit se abra otra vez.</value></data>
+  <data name="TranslationCatalog_TooNew" xml:space="preserve"><value>La lista de traducciones es de una versión más nueva de PS2 Kit. Actualiza PS2 Kit para ver las traducciones; mientras tanto, usa “Traducción…” con un archivo de la computadora.</value></data>
+  <data name="Translations_NotAllowed" xml:space="preserve"><value>La dirección de esta traducción no está en la lista de sitios que PS2 Kit acepta, así que no se descargó nada. Abre el sitio del grupo y descárgala desde allí, o usa “Traducción…” con el archivo.</value></data>
+  <data name="Translations_Elsewhere" xml:space="preserve"><value>La descarga de esta traducción fue llevada a un sitio fuera de la lista que PS2 Kit acepta, así que el archivo se descartó. Abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_Gone" xml:space="preserve"><value>El archivo de esta traducción ya no está en la dirección del catálogo (respuesta {0}). Inténtalo de nuevo más tarde, o abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_NotTheSame" xml:space="preserve"><value>El archivo descargado de la traducción de {0} no es el que describe el catálogo (tamaño o comprobación distintos), así que no se usó. Inténtalo de nuevo más tarde; si sigue igual, abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_Offline" xml:space="preserve"><value>No pude descargar la traducción. Comprueba la conexión a internet e inténtalo de nuevo.</value></data>
+  <data name="Translations_WrongKind" xml:space="preserve"><value>El archivo descargado no es una traducción en IPS ni en BPS, así que no se usó. Abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_ZipNoPatch" xml:space="preserve"><value>El archivo descargado no tiene ninguna traducción (.ips o .bps), así que no se usó. Abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_ZipManyPatches" xml:space="preserve"><value>El archivo descargado tiene más de una traducción (.ips o .bps) y PS2 Kit no sabe cuál usar. Abre el sitio del grupo, descarga y elige el archivo correcto en “Traducción…”.</value></data>
+  <data name="Translations_ZipPath" xml:space="preserve"><value>El archivo descargado tiene una ruta sospechosa dentro, así que no se usó. Abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_BadZip" xml:space="preserve"><value>No pude abrir el archivo descargado de la traducción. Inténtalo de nuevo; si sigue igual, abre el sitio del grupo y descárgala desde allí.</value></data>
+  <data name="Translations_CacheFailed" xml:space="preserve"><value>No pude guardar la traducción en la carpeta del programa. Comprueba el espacio libre en el disco de la computadora e inténtalo de nuevo.</value></data>
+  <data name="Ps1FixPack_MissingText" xml:space="preserve"><value>No encontré la carpeta del paquete. Elige la carpeta de nuevo.</value></data>
+  <data name="Ps1FixPack_ReadFailedText" xml:space="preserve"><value>No pude leer la carpeta del paquete. Comprueba que todavía exista y elige la carpeta de nuevo.</value></data>
+  <data name="Ps1FixPack_TooManyText" xml:space="preserve"><value>Esa carpeta tiene demasiados elementos (más de {0}). Elige una carpeta más específica: la del paquete o la de un solo juego.</value></data>
+  <data name="Ps1FixPack_TooDeepText" xml:space="preserve"><value>Esa carpeta tiene demasiadas carpetas unas dentro de otras (más de {0} niveles). Elige una carpeta más específica: la del paquete o la de un solo juego.</value></data>
+  <data name="Ps1FixPack_SameNameText" xml:space="preserve"><value>Esta carpeta tiene dos archivos {0}, que solo cambian en las letras mayúsculas y minúsculas. Deja solo uno en el paquete y elige la carpeta de nuevo.</value></data>
+  <data name="Ps1FixPack_BadSizeText" xml:space="preserve"><value>El archivo {0} no tiene el tamaño de una corrección, así que esta carpeta no se puede usar. Comprueba el paquete o elige otra carpeta.</value></data>
+  <data name="Ps1FixPack_BadStartText" xml:space="preserve"><value>El archivo {0} no empieza con su propio nombre, como toda corrección, así que esta carpeta no se puede usar. Comprueba el paquete o elige otra carpeta.</value></data>
+  <data name="Ps1FixPack_UnreadableText" xml:space="preserve"><value>No pude leer el archivo {0} del paquete. Comprueba que no esté abierto en otro programa y elige la carpeta de nuevo.</value></data>
+  <data name="Ps1FixPack_OnlyImageText" xml:space="preserve"><value>Esta carpeta solo tiene archivos que cambian la imagen del juego (.xdelta o .ppf). PS2 Kit no usa esos archivos; elige otra carpeta.</value></data>
+  <data name="Ps1FixPack_CheatsTooBigText" xml:space="preserve"><value>El archivo {0} del paquete es demasiado grande para ser de configuración, así que no se usó. Comprueba el paquete si lo necesitas.</value></data>
+  <data name="Ps1FixPack_CheatsNotTextText" xml:space="preserve"><value>El archivo {0} del paquete no está en un formato de texto que yo entienda, así que no se usó. Comprueba el paquete si lo necesitas.</value></data>
+  <data name="Ps1FixMatcher_OtherRegionText" xml:space="preserve"><value>Esta corrección es de otra región ({0}); tu juego es de {1}. Puede que no sirva: prefiere una de la misma región.</value></data>
+  <data name="Ps1FixMatcher_UnknownRegionText" xml:space="preserve"><value>No sé la región de tu juego. Comprueba que esta corrección sea de la misma región antes de aplicarla.</value></data>
+  <data name="Ps1FixMatcher_SameCodeTwiceText" xml:space="preserve"><value>Hay más de una corrección para el código de este juego: versiones distintas del disco, o variantes (como 16:9 y 4:3). El programa no sabe cuál es la tuya: comprueba antes de aplicar.</value></data>
+  <data name="Ps1FixMatcher_VersionText" xml:space="preserve"><value>Esta corrección es para una versión del disco ({0}). El programa no sabe la versión del tuyo: comprueba antes de aplicar.</value></data>
+  <data name="Ps1FixMatcher_ByTitleText" xml:space="preserve"><value>Encontrada por el nombre: comprueba que sea realmente este juego y esta región antes de aplicar.</value></data>
+  <data name="Ps1FixMatcher_NotFoundText" xml:space="preserve"><value>Esta carpeta no se encontró para este juego, ni por el código ni por el nombre. Comprueba que sea realmente de este juego antes de aplicar.</value></data>
+  <data name="Ps1FixMatcher_Usa" xml:space="preserve"><value>EE. UU.</value></data>
+  <data name="Ps1FixMatcher_Europe" xml:space="preserve"><value>Europa</value></data>
+  <data name="Ps1FixMatcher_Japan" xml:space="preserve"><value>Japón</value></data>
+  <data name="Ps1FixPlan_LinkText" xml:space="preserve"><value>La carpeta {0} de la memoria USB (o un archivo de ella) es un acceso directo, así que no cambié nada. Quita el acceso directo e inténtalo de nuevo.</value></data>
+  <data name="Ps1FixPlan_BadRecordText" xml:space="preserve"><value>El registro de la corrección (correcao-ps2kit.json, en la carpeta {0} de la memoria USB) no está como lo graba PS2 Kit, así que no cambié nada. Comprueba la carpeta del juego; si la corrección se puso a mano, quita el registro de allí.</value></data>
+  <data name="Ps1FixPlan_AsideExistsText" xml:space="preserve"><value>Ya existe {0} en la carpeta {1} de la memoria USB, y no lo puso PS2 Kit. Quita ese archivo de allí e inténtalo de nuevo; no cambié nada.</value></data>
+  <data name="Ps1FixPlan_StickTwoModesText" xml:space="preserve"><value>El CHEATS.TXT de la carpeta {0} de la memoria USB tiene dos modos de sonido. Elige uno en Configurar… e inténtalo de nuevo; no cambié nada.</value></data>
+  <data name="Ps1FixPlan_NothingText" xml:space="preserve"><value>Esta carpeta no tiene nada que falte en la memoria USB. Elige otra corrección, o usa Configurar… para los modos de compatibilidad.</value></data>
+  <data name="Ps1FixPlan_CheatsTooBigText" xml:space="preserve"><value>El CHEATS.TXT de la carpeta {0} de la memoria USB quedaría demasiado grande con esta corrección, así que no cambié nada. Borra líneas que no uses en Configurar… e inténtalo de nuevo.</value></data>
+  <data name="Ps1FixPlan_SpeedText" xml:space="preserve"><value>Esta corrección puede cambiar la velocidad del juego. Antes de aplicarla, guarda una copia de los archivos .VMC de la carpeta del juego en la memoria USB.</value></data>
+  <data name="Ps1FixPlan_LeftText" xml:space="preserve"><value>Se quedan fuera, porque cambian la imagen del juego: {0}.</value></data>
+  <data name="Ps1FixPlan_TwoCheatsText" xml:space="preserve"><value>Dos archivos de configuración del paquete sirven para este juego ({0}), así que no se usó ninguno. Si necesitas uno, copia las líneas en Configurar….</value></data>
+  <data name="Ps1FixPlan_PackTwoModesText" xml:space="preserve"><value>El CHEATS.TXT del paquete tiene dos modos de sonido, así que no se usó. Si lo necesitas, elige el modo en Configurar….</value></data>
+  <data name="Ps1FixPlan_ReplacesText" xml:space="preserve"><value>La corrección puesta antes por PS2 Kit ({0}) se quita primero.</value></data>
+  <data name="Ps1FixStore_ChangedText" xml:space="preserve"><value>El paquete o la memoria USB cambió desde que la ventana mostró la corrección, así que no cambié nada. Elige la corrección de nuevo y comprueba lo que va a cambiar.</value></data>
+  <data name="Ps1FixStore_NoSpaceText" xml:space="preserve"><value>Falta espacio en la memoria USB: la corrección necesita {0}. Libera espacio e inténtalo de nuevo; no cambié nada.</value></data>
+  <data name="Ps1FixStore_FailedText" xml:space="preserve"><value>No pude aplicar la corrección y dejé todo como estaba. Comprueba que la memoria USB esté conectada y sin protección contra escritura e inténtalo de nuevo.</value></data>
+  <data name="Ps1FixStore_CanceledText" xml:space="preserve"><value>Detuve la corrección y dejé todo como estaba.</value></data>
+  <data name="Ps1FixStore_LeftText" xml:space="preserve"><value>No pude aplicar la corrección ni devolver todo a su lugar: {0} Conecta la memoria USB y abre Correcciones listas… de nuevo: si aparece Deshacer corrección, úsalo; si no, comprueba la carpeta del juego.</value></data>
+  <data name="Ps1FixStore_NoRecordText" xml:space="preserve"><value>Este juego no tiene una corrección puesta por PS2 Kit, así que no hay nada que deshacer. Los archivos puestos a mano se quedan como están.</value></data>
+  <data name="Ps1FixStore_UndoFailedText" xml:space="preserve"><value>No pude deshacer la corrección hasta el final. Comprueba que la memoria USB esté conectada y sin protección contra escritura y usa Deshacer corrección de nuevo.</value></data>
+  <data name="Ps1FixStore_ReplaceLeftText" xml:space="preserve"><value>Deshice la corrección anterior, pero no todo volvió: {0} Comprueba la carpeta del juego y elige la corrección de nuevo.</value></data>
+  <data name="Ps1FixStore_FileChangedText" xml:space="preserve"><value>{0} (carpeta {1}) cambió después de la corrección y se quedó como está.</value></data>
+  <data name="Ps1FixStore_NotBackText" xml:space="preserve"><value>{0} (carpeta {1}) no volvió, porque ya existe otro archivo con ese nombre; la copia antigua quedó con la terminación .antes-da-correcao.</value></data>
+  <data name="Ps1FixStore_CheatsChangedText" xml:space="preserve"><value>El CHEATS.TXT (carpeta {0}) cambió después de la corrección y se quedó como está.</value></data>
+  <data name="Ps1FixStore_ReplaceNotWholeText" xml:space="preserve"><value>La corrección puesta antes por PS2 Kit ({0}) no se quita completa, porque algo en la carpeta del juego cambió después de ella. No cambié nada. Haz clic en Deshacer corrección, mira qué quedó y elige la corrección de nuevo.</value></data>
+  <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>Deshice la corrección anterior, pero la nueva no entró: la carpeta del juego no estaba como la mostraba la ventana. Elige la corrección de nuevo y comprueba lo que va a cambiar.</value></data>
+  <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (carpeta {1}) se quedó: es igual al de la corrección, pero la copia de tu archivo antiguo (.antes-da-correcao) ya no está allí. Si no quieres ese archivo, bórralo a mano.</value></data>
+  <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>La carpeta {0} no volvió a lo que era.</value></data>
+</root>
