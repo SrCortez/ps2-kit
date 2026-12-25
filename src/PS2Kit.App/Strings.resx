@@ -974,7 +974,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Apps_AppsNoPendrive" xml:space="preserve"><value>Apps no pendrive</value></data>
   <data name="Apps_Situacao" xml:space="preserve"><value>Situação</value></data>
   <data name="Apps_ComOIdiomaPortugues" xml:space="preserve"><value>Com o idioma português</value></data>
-  <data name="Apps_BaixaTambemOArquivoTip" xml:space="preserve"><value>Baixa também o arquivo de idioma e deixa o OPL pronto para escolher português em Configurações &gt; Idioma</value></data>
+  <data name="Apps_BaixaTambemOArquivoTip" xml:space="preserve"><value>Baixa também o arquivo de idioma e deixa o OPL pronto para escolher português em Configurações de Tela (Display Settings) &gt; Idioma (Language)</value></data>
   <data name="Apps_AppDoComputador" xml:space="preserve"><value>App do computador…</value></data>
   <data name="Apps_EscolheUmProgramaElfTip" xml:space="preserve"><value>Escolhe um programa (.elf) que você já tem neste computador e põe na pasta APPS do pendrive</value></data>
   <data name="Apps_MontarKitDoOpl" xml:space="preserve"><value>Montar Kit do OPL no pendrive…</value></data>
@@ -1620,4 +1620,18 @@ Se você já tem o arquivo da lista, clique em Não para escolher o arquivo.</va
   <data name="Snes_StateNotOriginal" xml:space="preserve"><value>diferente do original</value></data>
   <data name="Snes_ListSummary" xml:space="preserve"><value>Das {0} ROMs, {1} são iguais a um cartucho original (lista do No-Intro).</value></data>
   <data name="Snes_ListDifferent" xml:space="preserve"><value>{0} são diferentes: é normal em tradução ou hack; numa ROM que deveria ser original, pode ser cópia com defeito.</value></data>
+  <data name="AppSummary_opl" xml:space="preserve"><value>Abre os jogos do PS2 pelo pendrive ou HD.</value></data>
+  <data name="AppSummary_wlaunchelf" xml:space="preserve"><value>Gerenciador de arquivos do PS2.</value></data>
+  <data name="AppSummary_wlaunchelf_isr" xml:space="preserve"><value>Gerenciador de arquivos do PS2, na variante que também lê pendrive em exFAT.</value></data>
+  <data name="AppSummary_nhddl" xml:space="preserve"><value>Outra forma de abrir jogos do pendrive: o NHDDL mostra a lista e o Neutrino abre o jogo.</value></data>
+  <data name="AppSummary_neutrino" xml:space="preserve"><value>Abre o jogo que o NHDDL mostra.</value></data>
+  <data name="AppSummary_cheatdevice" xml:space="preserve"><value>Aplica códigos de trapaça nos jogos.</value></data>
+  <data name="AppSummary_snes9x" xml:space="preserve"><value>Abre jogos de Super Nintendo. Instalado sozinho, mostra a lista de jogos da pasta snes9x/roms (o modo simples).</value></data>
+  <data name="AppSource_opl" xml:space="preserve"><value>github.com/ps2homebrew/Open-PS2-Loader (licença AFL-3.0)</value></data>
+  <data name="AppSource_wlaunchelf" xml:space="preserve"><value>github.com/ps2homebrew/wLaunchELF (sem licença declarada)</value></data>
+  <data name="AppSource_wlaunchelf_isr" xml:space="preserve"><value>github.com/israpps/wLaunchELF_ISR (sem licença declarada)</value></data>
+  <data name="AppSource_nhddl" xml:space="preserve"><value>github.com/pcm720/nhddl (licença AFL-3.0)</value></data>
+  <data name="AppSource_neutrino" xml:space="preserve"><value>github.com/ps2max32/neutrino (licença AFL-3.0)</value></data>
+  <data name="AppSource_cheatdevice" xml:space="preserve"><value>github.com/root670/CheatDevicePS2 (licença GPL-3.0)</value></data>
+  <data name="AppSource_snes9x" xml:space="preserve"><value>github.com/MrSlopster/snes9x-ps2 (licença Snes9x, uso não comercial)</value></data>
 </root>

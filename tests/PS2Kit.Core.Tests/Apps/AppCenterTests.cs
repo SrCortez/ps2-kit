@@ -189,7 +189,7 @@ public class AppCenterTests : IDisposable
         var text = await Center(http).InstallAsync(Stick, "opl", true, default);
 
         Assert.StartsWith("Instalei o Open PS2 Loader (03/12/2026) no pendrive.", text);
-        Assert.EndsWith(" No OPL, escolha o idioma em Configurações > Idioma.", text);
+        Assert.EndsWith(" No OPL, escolha o idioma em Configurações de Tela (Display Settings) > Idioma (Language).", text);
         Assert.Equal(elf, File.ReadAllBytes(Path.Combine(Stick, "APPS", "OPL", "OPNPS2LD.ELF")));
         Assert.True(File.Exists(Path.Combine(Stick, "LNG", "lang_Portuguese_BR.lng")));
         Assert.True(File.Exists(Path.Combine(Stick, "LNG", "font_Portuguese_BR.ttf")));
@@ -349,6 +349,22 @@ public class AppCenterTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Stick, "KIT-OPL", "OPL", "font_Portuguese_BR.ttf")));
     }
 
+    [Fact]
+    public async Task Build_kit_without_language_does_not_download_it()
+    {
+        var http = new FakeHttpSource();
+        Publish(http, Elf("v2"), "2026-12-03");
+        http.Respond(LangUrl, 503);   // would fail the kit if it were asked for
+        var reports = new List<double>();
+
+        await Center(http).BuildKitAsync(Stick, default, new Reports(reports.Add), withLanguage: false);
+
+        Assert.True(File.Exists(Path.Combine(Stick, "KIT-OPL", "BOOT", "BOOT2.ELF")));
+        Assert.False(File.Exists(Path.Combine(Stick, "KIT-OPL", "OPL", "font_Portuguese_BR.ttf")));
+        Assert.Equal(reports.OrderBy(r => r), reports);
+        Assert.Equal(1.0, reports[^1]);
+    }
+
     private async Task SeedCacheThenForgetReleases()
     {
         var http = new FakeHttpSource();
@@ -416,7 +432,7 @@ public class AppCenterTests : IDisposable
         Assert.Contains("O idioma veio da cópia já baixada (de 03/12/2026), porque o GitHub não respondeu direito agora (erro 503).", text);
         Assert.DoesNotContain(") (", text);
         Assert.DoesNotContain("Sem internet: instalei", text);
-        Assert.EndsWith(" No OPL, escolha o idioma em Configurações > Idioma.", text);
+        Assert.EndsWith(" No OPL, escolha o idioma em Configurações de Tela (Display Settings) > Idioma (Language).", text);
     }
 
     [Fact]

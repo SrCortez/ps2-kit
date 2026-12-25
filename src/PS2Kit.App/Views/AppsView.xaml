@@ -134,7 +134,7 @@
                                                 <CheckBox Content="{x:Static app:Strings.Apps_ComOIdiomaPortugues}" Margin="0,6,0,0"
                                                           IsChecked="{Binding DataContext.WithLanguage, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                           IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          Visibility="{Binding IsOpl, Converter={StaticResource BoolToVisible}}"
+                                                          Visibility="{Binding OffersLanguage, Converter={StaticResource BoolToVisible}}"
                                                           ToolTip="{x:Static app:Strings.Apps_BaixaTambemOArquivoTip}" />
                                             </StackPanel>
                                         </DockPanel>

@@ -503,7 +503,7 @@ Discard the work anyway?</value></data>
   <data name="Settings_LibraryTitle" xml:space="preserve"><value>PS2 games folder</value></data>
   <data name="Settings_LibraryHint" xml:space="preserve"><value>The folder where your games (ISOs) are.</value></data>
   <data name="Settings_CheckCopiesButton" xml:space="preserve"><value>Check the copies…</value></data>
-  <data name="Settings_CheckCopiesHint" xml:space="preserve"><value>Compares each PS2 game of the library, and each PS1 game of the PS1 folder, with the Redump list, which records the original discs. Only reads the files. The first time it may take hours; after that, only new or changed games are read. A PS1 game in .zip or .vcd is not compared.</value></data>
+  <data name="Settings_CheckCopiesHint" xml:space="preserve"><value>Compares each PS2 game of the collection, and each PS1 game of the PS1 folder, with the Redump list, which records the original discs. Only reads the files. The first time it may take hours; after that, only new or changed games are read. A PS1 game in .zip or .vcd is not compared.</value></data>
   <data name="Copies_Title" xml:space="preserve"><value>Check the copies of the collection</value></data>
   <data name="Copies_Starting" xml:space="preserve"><value>Reading the collection…</value></data>
   <data name="Copies_ProgressTitle" xml:space="preserve"><value>Checking {0} of {1}: {2}</value></data>
@@ -931,7 +931,7 @@ Discard the work anyway?</value></data>
   <data name="Games_AddFilesButton" xml:space="preserve"><value>Choose _ISOs…</value></data>
   <data name="Games_AddFilesTip" xml:space="preserve"><value>Chooses ISOs to put in the list (Ctrl+O)</value></data>
   <data name="Games_AddToDriveButton" xml:space="preserve"><value>Add to _USB drive</value></data>
-  <data name="Apps_UpdateButton" xml:space="preserve"><value>_Refresh</value></data>
+  <data name="Apps_UpdateButton" xml:space="preserve"><value>_Update</value></data>
   <data name="Apps_RemoveButton2" xml:space="preserve"><value>Remove…</value></data>
   <data name="Reason_NoDrive" xml:space="preserve"><value>Choose a USB drive first.</value></data>
   <data name="Reason_Busy" xml:space="preserve"><value>Wait for the operation in progress to finish.</value></data>
@@ -945,7 +945,7 @@ Discard the work anyway?</value></data>
   <data name="Reason_NoGamesToExport" xml:space="preserve"><value>There are no games on the USB drive to list.</value></data>
   <data name="Reason_NotForPs1" xml:space="preserve"><value>This does not apply to PS1 games.</value></data>
   <data name="Reason_NoUpdate" xml:space="preserve"><value>This app is already at the version Install brings, or there is no new version for it.</value></data>
-  <data name="Reason_NewerThanTested" xml:space="preserve"><value>This app is at a version newer than the tested one, and Refresh does not go back a version. To put the tested one, use Reinstall in the list below.</value></data>
+  <data name="Reason_NewerThanTested" xml:space="preserve"><value>This app is at a version newer than the tested one, and Update does not go back a version. To put the tested one, use Reinstall in the list below.</value></data>
   <data name="Reason_ClientReading" xml:space="preserve"><value>Wait for the USB drive to be read.</value></data>
   <data name="Reason_ClientChooseMode" xml:space="preserve"><value>Choose how to update the USB drive.</value></data>
   <data name="Reason_ClientChooseGames" xml:space="preserve"><value>Tick at least one game to put on the USB drive.</value></data>
@@ -1618,4 +1618,18 @@ If you already have the list file, click No to choose the file.</value></data>
   <data name="Snes_StateNotOriginal" xml:space="preserve"><value>different from the original</value></data>
   <data name="Snes_ListSummary" xml:space="preserve"><value>Of the {0} ROMs, {1} are the same as an original cartridge (No-Intro list).</value></data>
   <data name="Snes_ListDifferent" xml:space="preserve"><value>{0} are different: normal for a translation or hack; in a ROM that should be original, it may be a faulty copy.</value></data>
+  <data name="AppSummary_opl" xml:space="preserve"><value>Opens PS2 games from the USB drive or hard drive.</value></data>
+  <data name="AppSummary_wlaunchelf" xml:space="preserve"><value>File manager for the PS2.</value></data>
+  <data name="AppSummary_wlaunchelf_isr" xml:space="preserve"><value>File manager for the PS2, in the variant that also reads exFAT USB drives.</value></data>
+  <data name="AppSummary_nhddl" xml:space="preserve"><value>Another way to open games from the USB drive: NHDDL shows the list and Neutrino opens the game.</value></data>
+  <data name="AppSummary_neutrino" xml:space="preserve"><value>Opens the game that NHDDL shows.</value></data>
+  <data name="AppSummary_cheatdevice" xml:space="preserve"><value>Applies cheat codes to games.</value></data>
+  <data name="AppSummary_snes9x" xml:space="preserve"><value>Opens Super Nintendo games. Installed on its own, it shows the list of games in the snes9x/roms folder (simple mode).</value></data>
+  <data name="AppSource_opl" xml:space="preserve"><value>github.com/ps2homebrew/Open-PS2-Loader (AFL-3.0 license)</value></data>
+  <data name="AppSource_wlaunchelf" xml:space="preserve"><value>github.com/ps2homebrew/wLaunchELF (no license stated)</value></data>
+  <data name="AppSource_wlaunchelf_isr" xml:space="preserve"><value>github.com/israpps/wLaunchELF_ISR (no license stated)</value></data>
+  <data name="AppSource_nhddl" xml:space="preserve"><value>github.com/pcm720/nhddl (AFL-3.0 license)</value></data>
+  <data name="AppSource_neutrino" xml:space="preserve"><value>github.com/ps2max32/neutrino (AFL-3.0 license)</value></data>
+  <data name="AppSource_cheatdevice" xml:space="preserve"><value>github.com/root670/CheatDevicePS2 (GPL-3.0 license)</value></data>
+  <data name="AppSource_snes9x" xml:space="preserve"><value>github.com/MrSlopster/snes9x-ps2 (Snes9x license, non-commercial use)</value></data>
 </root>

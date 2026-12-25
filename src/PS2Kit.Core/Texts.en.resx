@@ -833,7 +833,7 @@
   <data name="VmcStore_CreateAsync" xml:space="preserve"><value>Choose one of these sizes: 8, 16, 32 or 64 MB.</value></data>
   <data name="WideCheatClient_FindAsync" xml:space="preserve"><value>The search for widescreen cheats is turned off.</value></data>
   <data name="LibraryIndex_MissingFolderMessage" xml:space="preserve"><value>Could not find the collection folder ({0}). Connect the collection drive or choose the folder again in Settings.</value></data>
-  <data name="LibraryCopyCheck_Missing" xml:space="preserve"><value>Could not find the file {0}. It may have been moved or deleted: open Update stick again to read the collection.</value></data>
+  <data name="LibraryCopyCheck_Missing" xml:space="preserve"><value>Could not find the file {0}. It may have been moved or deleted: open Update USB drive again to read the collection.</value></data>
   <data name="LibraryCopyCheck_Changed" xml:space="preserve"><value>The file of {0} changed while it was being read. Wait for its copy or writing to end and check again.</value></data>
   <data name="LibraryCopyCheck_Disc" xml:space="preserve"><value>{0} (disc {1})</value></data>
   <data name="LibraryIndex_Read" xml:space="preserve"><value>Could not open this ISO. Close other programs that may be using the file and refresh the list.</value></data>
@@ -1078,7 +1078,7 @@
   <data name="Ps1FixMatcher_Usa" xml:space="preserve"><value>USA</value></data>
   <data name="Ps1FixMatcher_Europe" xml:space="preserve"><value>Europe</value></data>
   <data name="Ps1FixMatcher_Japan" xml:space="preserve"><value>Japan</value></data>
-  <data name="Ps1FixPlan_LinkText" xml:space="preserve"><value>The folder {0} of the stick (or a file in it) is a link, so nothing was changed. Remove the link and try again.</value></data>
+  <data name="Ps1FixPlan_LinkText" xml:space="preserve"><value>The folder {0} of the USB drive (or a file in it) is a link, so nothing was changed. Remove the link and try again.</value></data>
   <data name="Ps1FixPlan_BadRecordText" xml:space="preserve"><value>The fix record (correcao-ps2kit.json, in the folder {0} of the USB drive) is not as PS2 Kit writes it, so nothing was changed. Check the game folder; if the fix was put there by hand, remove the record.</value></data>
   <data name="Ps1FixPlan_AsideExistsText" xml:space="preserve"><value>There is already {0} in the folder {1} of the USB drive, and PS2 Kit did not put it there. Remove that file and try again; nothing was changed.</value></data>
   <data name="Ps1FixPlan_StickTwoModesText" xml:space="preserve"><value>The CHEATS.TXT in the folder {0} of the USB drive has two sound modes. Choose one in Configure… and try again; nothing was changed.</value></data>
@@ -1093,7 +1093,7 @@
   <data name="Ps1FixStore_NoSpaceText" xml:space="preserve"><value>Not enough space on the USB drive: the fix needs {0}. Free some space and try again; nothing was changed.</value></data>
   <data name="Ps1FixStore_FailedText" xml:space="preserve"><value>Could not apply the fix, and everything was left as it was. Check that the USB drive is connected and not write-protected, and try again.</value></data>
   <data name="Ps1FixStore_CanceledText" xml:space="preserve"><value>The fix was stopped and everything was left as it was.</value></data>
-  <data name="Ps1FixStore_LeftText" xml:space="preserve"><value>The fix could not be applied and not everything went back: {0} Connect the stick and open Ready fixes… again: if Undo fix shows, use it; if not, check the game folder.</value></data>
+  <data name="Ps1FixStore_LeftText" xml:space="preserve"><value>The fix could not be applied and not everything went back: {0} Connect the USB drive and open Ready fixes… again: if Undo fix shows, use it; if not, check the game folder.</value></data>
   <data name="Ps1FixStore_NoRecordText" xml:space="preserve"><value>This game has no fix put there by PS2 Kit, so there is nothing to undo. Files put there by hand stay as they are.</value></data>
   <data name="Ps1FixStore_UndoFailedText" xml:space="preserve"><value>Could not undo the fix to the end. Check that the USB drive is connected and not write-protected, and use Undo fix again.</value></data>
   <data name="Ps1FixStore_ReplaceLeftText" xml:space="preserve"><value>The previous fix was undone, but not everything came back: {0} Check the game folder and choose the fix again.</value></data>

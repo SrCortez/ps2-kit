@@ -181,15 +181,16 @@ public class HttpSourceTests
     [Fact]
     public async Task A_slow_body_that_keeps_arriving_is_not_cut_by_the_idle_timeout()
     {
-        // 8 pieces 150 ms apart take longer than the 1 s of silence allowed, and still arrive whole: the clock restarts at each piece.
+        // 6 pieces 800 ms apart take longer than the 4 s of silence allowed, and still arrive whole: the clock restarts at each piece.
+        // The wide gap between 800 ms and 4 s is on purpose: a busy build machine once held a 150 ms wait for over 1 s.
         static Func<CancellationToken, Task<byte[]>> Slow() => async ct =>
         {
-            await Task.Delay(150, ct);
+            await Task.Delay(800, ct);
             return new byte[10];
         };
-        var body = new ScriptedStream(Enumerable.Range(0, 8).Select(_ => Slow()).ToArray());
-        var result = await Source(Always(() => Ok(body)), idle: TimeSpan.FromSeconds(1)).GetAsync(Url, default);
-        Assert.Equal(80, result.Body!.Length);
+        var body = new ScriptedStream(Enumerable.Range(0, 6).Select(_ => Slow()).ToArray());
+        var result = await Source(Always(() => Ok(body)), idle: TimeSpan.FromSeconds(4)).GetAsync(Url, default);
+        Assert.Equal(60, result.Body!.Length);
     }
 
     [Fact]

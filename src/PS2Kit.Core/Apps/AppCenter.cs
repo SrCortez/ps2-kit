@@ -258,21 +258,29 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     }
 
     /// <param name="newestIfTestedGone">Same as in <see cref="InstallAsync"/>: the user's "yes", for this one kit.</param>
-    public async Task<string> BuildKitAsync(string root, CancellationToken ct, IProgress<double>? progress = null, bool newestIfTestedGone = false)
+    /// <param name="withLanguage">
+    /// Whether the language file of the OPL goes in the kit. Null follows the language of the program
+    /// (<see cref="OplLanguage.IsOffered"/>): a program in English builds the kit without one.
+    /// </param>
+    public async Task<string> BuildKitAsync(string root, CancellationToken ct, IProgress<double>? progress = null, bool newestIfTestedGone = false,
+        bool? withLanguage = null)
     {
         RequireStick(root);
+        var wantsLanguage = withLanguage ?? OplLanguage.IsOffered;
         var fetch = new Fetch(this, Newest, newestIfTestedGone, ct);
         var gotOpl = await fetch.GetAsync(_recipes.Get("opl"), Slice(progress, 0, 0.4)).ConfigureAwait(false);
-        var gotWl = await fetch.GetAsync(_recipes.Get("wlaunchelf"), Slice(progress, 0.4, 0.8)).ConfigureAwait(false);
-        var gotLang = await fetch.GetAsync(_recipes.Get(OplLanguage.Current.RecipeId), Slice(progress, 0.8, DownloadShare)).ConfigureAwait(false);
+        var gotWl = await fetch.GetAsync(_recipes.Get("wlaunchelf"), Slice(progress, 0.4, wantsLanguage ? 0.8 : DownloadShare)).ConfigureAwait(false);
+        var gotLang = wantsLanguage
+            ? await fetch.GetAsync(_recipes.Get(OplLanguage.Current.RecipeId), Slice(progress, 0.8, DownloadShare)).ConfigureAwait(false)
+            : null;
         fetch.ThrowIfTestedGone();   // one refusal naming every app, before anything is written
-        var (opl, wl, lang) = (gotOpl!, gotWl!, gotLang!);
+        var (opl, wl, lang) = (gotOpl!, gotWl!, gotLang);
 
         await OplKit.WriteAsync(root, opl, wl, lang, CancellationToken.None).ConfigureAwait(false);
         progress?.Report(1);
 
         var text = TextFormat.With(Texts.AppCenter_BuildKitAsync, OplKit.FolderName);
-        var reason = new[] { opl, wl, lang }.FirstOrDefault(p => p.FromCache)?.FallbackReason;
+        var reason = new[] { opl, wl, lang }.FirstOrDefault(p => p is { FromCache: true })?.FallbackReason;
         if (fetch.UsedNewest) text += " " + string.Format(KitNewestText, string.Join(", ", fetch.NewestTitles));
         return reason is null ? text : text + " " + reason;
     }

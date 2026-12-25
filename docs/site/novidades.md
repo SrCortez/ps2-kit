@@ -1,5 +1,19 @@
 # Novidades do PS2 Kit
 
+## 0.16.1 — 25/12/2026 (versão de testes)
+
+### Acertos no inglês e no espanhol
+- **Aba Apps:** a descrição e a fonte de cada app aparecem no idioma do programa. Antes ficavam em português.
+- **Inglês:** o botão que atualiza um app chama-se **Update** (era "Refresh"), e os textos usam sempre "collection" e
+  "USB drive".
+- **Espanhol:** o subtítulo da janela cabe numa linha.
+- **Programa em inglês:** ao instalar o OPL, a caixa do idioma português não aparece mais, e o **Kit do OPL** sai sem o
+  arquivo de português, porque o OPL já abre em inglês.
+
+### OPL em português
+- Os avisos agora dizem o caminho certo no PS2 para trocar o idioma: **Configurações de Tela (Display Settings) > Idioma
+  (Language)**.
+
 ## 0.16.0 — 23/12/2026 (versão de testes)
 
 ### Programa em inglês e em espanhol

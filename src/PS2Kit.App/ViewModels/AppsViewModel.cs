@@ -455,7 +455,7 @@ public sealed partial class AppsViewModel(IAppsBackend backend, IDialogService d
     private async Task InstallAsync(CatalogRow? row)
     {
         if (Target is not { } t || row is null) return;
-        var withLanguage = WithLanguage && row.IsOpl;
+        var withLanguage = WithLanguage && row.OffersLanguage;
         await WriteAsync(t, Strings.Progress_AppsWorking, true, (progress, ct) =>
             OfferingNewestAsync(newest => backend.InstallAsync(t.Root, row.AppId, withLanguage, progress, ct, newest)));
     }

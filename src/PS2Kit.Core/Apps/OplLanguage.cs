@@ -15,4 +15,10 @@ public sealed record OplLanguage(string RecipeId, string LngFile, string FontFil
 
     /// <param name="code">"pt", "en" or "es", as in <c>Texts.Language_Code</c>.</param>
     public static OplLanguage For(string? code) => string.Equals(code, "es", StringComparison.OrdinalIgnoreCase) ? Spanish : Portuguese;
+
+    /// <summary>Whether the screen offers a language file with the OPL in the language the program is running in.</summary>
+    public static bool IsOffered => Offered(Texts.Language_Code);
+
+    /// <summary>False in English: the OPL already starts in English, so there is no file to offer.</summary>
+    public static bool Offered(string? code) => !string.Equals(code, "en", StringComparison.OrdinalIgnoreCase);
 }

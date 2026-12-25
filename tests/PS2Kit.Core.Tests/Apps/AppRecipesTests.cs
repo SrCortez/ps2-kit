@@ -21,6 +21,9 @@ public class AppRecipesTests
         Assert.Equal(OplLanguage.Spanish, OplLanguage.For("es"));
         Assert.Equal(OplLanguage.Portuguese, OplLanguage.For("pt"));
         Assert.Equal(OplLanguage.Portuguese, OplLanguage.For("en"));
+        Assert.True(OplLanguage.Offered("pt"));
+        Assert.True(OplLanguage.Offered("es"));
+        Assert.False(OplLanguage.Offered("en"));   // the OPL already starts in English
         Assert.Equal("opl-lang", OplLanguage.Current.RecipeId);   // the tests run in Portuguese
         Assert.Equal("mass:APPS/OPL/OPNPS2LD.ELF", cheat.Ini!.Value);
     }

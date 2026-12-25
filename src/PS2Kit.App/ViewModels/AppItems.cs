@@ -45,8 +45,12 @@ public sealed class CatalogRow(CatalogEntry entry, TargetFileSystem? fileSystem 
 
     public string AppId => Entry.Recipe.Id;
     public string Title => Entry.Recipe.Title;
-    public string Summary => Entry.Recipe.Summary;
-    public string Source => Entry.Recipe.Source;
+    // In the language of the program when there is a text for this app; the one of the list of apps (Portuguese) otherwise.
+    public string Summary => Localized("AppSummary_") ?? Entry.Recipe.Summary;
+    public string Source => Localized("AppSource_") ?? Entry.Recipe.Source;
+
+    private string? Localized(string prefix) =>
+        Strings.ResourceManager.GetString(prefix + Entry.Recipe.Id.ToLowerInvariant().Replace('-', '_'), Strings.Culture);
 
     /// <summary>
     /// The version "Instalar" brings ("Versão 1.2.0 Beta 2271 (de 03/12/2026)"), followed by "versão testada" when it is the one
@@ -86,4 +90,7 @@ public sealed class CatalogRow(CatalogEntry entry, TargetFileSystem? fileSystem 
 
     /// <summary>OPL has the "Com o idioma português" box.</summary>
     public bool IsOpl => AppId.Equals("opl", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Shows the language box: only on the OPL line, and not in English (the OPL already starts in English).</summary>
+    public bool OffersLanguage => IsOpl && OplLanguage.IsOffered;
 }

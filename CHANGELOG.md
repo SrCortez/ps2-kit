@@ -7,6 +7,19 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 ## [Ainda não lançado]
 
+## [0.16.1] — 2026-12-25 (versão de testes)
+
+- **Aba Apps em inglês e em espanhol:** a descrição e a fonte de cada app aparecem no idioma do programa (antes
+  ficavam em português).
+- **Textos em inglês:** o botão que atualiza um app chama-se **Update** (era "Refresh"), e saíram as palavras "library"
+  e "stick" que sobravam no lugar de "collection" e "USB drive".
+- **Texto em espanhol:** o subtítulo da janela cabe numa linha ("Juegos y USB para PS2"), e três avisos diziam
+  "la cuadro" em vez de "el cuadro".
+- **Onde fica o idioma do OPL:** os avisos em português agora dizem o caminho certo no PS2, Configurações de Tela
+  (Display Settings) > Idioma (Language), igual aos textos em inglês e em espanhol.
+- **Programa em inglês:** a caixa "With the Portuguese language" não aparece mais ao instalar o OPL, e o kit do OPL
+  para o memory card sai sem o arquivo de português, porque o OPL já abre em inglês.
+
 ## [0.16.0] — 2026-12-23 (versão de testes)
 
 - **Programa em inglês e em espanhol:** o PS2 Kit agora também fala inglês e espanhol. Num Windows em espanhol ele abre

@@ -51,6 +51,20 @@ public class OplKitTests : IDisposable
     }
 
     [Fact]
+    public async Task A_kit_without_language_has_no_language_file_and_no_line_about_it()
+    {
+        var (o, w, _) = Packs();
+        await OplKit.WriteAsync(Stick, o, w, null, default);
+
+        var kit = Path.Combine(Stick, "KIT-OPL");
+        Assert.True(OplKit.IsKit(Stick));
+        Assert.Equal(["conf_apps.cfg"], Directory.GetFiles(Path.Combine(kit, "OPL")).Select(Path.GetFileName));
+        var text = File.ReadAllText(Path.Combine(kit, "LEIA-ME-ATUALIZAR.txt"));
+        Assert.DoesNotContain("Language", text);
+        Assert.EndsWith("o OPL abre normalmente).\r\n", text);
+    }
+
+    [Fact]
     public async Task Kit_has_boot_opl_and_readme()
     {
         var (o, w, l) = Packs();
@@ -71,7 +85,7 @@ public class OplKitTests : IDisposable
         Assert.StartsWith("Como atualizar o OPL do memory card\r\n1. Ligue o PS2 com este pendrive e abra o wLaunchELF.\r\n", text);
         Assert.Contains("2. Entre em mass:/KIT-OPL/.\r\n", text);
         Assert.Contains("Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL).\r\n", text);
-        Assert.EndsWith("Para o OPL em português: no OPL, vá em Configurações > Idioma.\r\n", text);
+        Assert.EndsWith("Para o OPL em português: no OPL, vá em Configurações de Tela (Display Settings) > Idioma (Language).\r\n", text);
         Assert.DoesNotContain("\n", text.Replace("\r\n", ""));
         Assert.Empty(Directory.GetFiles(kit, "*.part", SearchOption.AllDirectories));
         Assert.Equal("KIT-OPL", Path.GetFileName(Assert.Single(Directory.GetFileSystemEntries(Stick))));

@@ -39,7 +39,7 @@
 
 ¿Guardar de todos modos?</value></data>
   <data name="Art_SaveFailed" xml:space="preserve"><value>No pude guardar: {0}. Comprueba la conexión a internet y que la memoria USB esté conectada. Si la imagen es de la computadora, mira si se abre en Windows o elige otra. Luego inténtalo de nuevo.</value></data>
-  <data name="Games_ChooseDriveFirst" xml:space="preserve"><value>Elige la memoria USB en la cuadro de arriba antes de agregar juegos.</value></data>
+  <data name="Games_ChooseDriveFirst" xml:space="preserve"><value>Elige la memoria USB en el cuadro de arriba antes de agregar juegos.</value></data>
   <data name="Games_InstalledHeader" xml:space="preserve"><value>En la memoria USB ({0})</value></data>
   <data name="Games_ScanFailed" xml:space="preserve"><value>No pude leer la memoria USB. Comprueba que esté conectada y haz clic en Actualizar.</value></data>
   <data name="Games_DuplicatesOnDrive" xml:space="preserve"><value>Código repetido en la memoria USB: {0}. El OPL muestra la misma carátula para esos juegos.</value></data>
@@ -954,16 +954,16 @@ Detalles técnicos: {3}</value></data>
   <data name="Reason_ClientNotReady" xml:space="preserve"><value>Todavía falta algo antes de empezar.</value></data>
   <data name="Reason_ClientChooseBackup" xml:space="preserve"><value>Elige dónde guardar la copia de seguridad.</value></data>
   <data name="Reason_ClientConfirm" xml:space="preserve"><value>Confirma el formateo como lo pide la pantalla.</value></data>
-  <data name="Games_InstalledEmptyNoDrive" xml:space="preserve"><value>Elige la memoria USB en la cuadro de arriba para ver sus juegos.</value></data>
+  <data name="Games_InstalledEmptyNoDrive" xml:space="preserve"><value>Elige la memoria USB en el cuadro de arriba para ver sus juegos.</value></data>
   <data name="Games_InstalledEmpty" xml:space="preserve"><value>No hay ningún juego en la memoria USB. Usa “Elegir ISOs…” o arrastra ISOs a esta ventana.</value></data>
   <data name="Games_PendingEmpty" xml:space="preserve"><value>No hay ningún juego en la lista. Arrastra ISOs o una carpeta hasta aquí, o usa “Elegir ISOs…”.</value></data>
   <data name="Apps_StickEmpty" xml:space="preserve"><value>No hay ninguna app en la memoria USB. Elige una en la lista “Instalar” de abajo.</value></data>
-  <data name="Apps_StickEmptyNoDrive" xml:space="preserve"><value>Elige la memoria USB en la cuadro de arriba para ver sus apps.</value></data>
+  <data name="Apps_StickEmptyNoDrive" xml:space="preserve"><value>Elige la memoria USB en el cuadro de arriba para ver sus apps.</value></data>
   <data name="Client_ResultsEmptyNoLibrary" xml:space="preserve"><value>No hay ningún juego en la colección. Elige la carpeta de la colección en Configuración.</value></data>
   <data name="Client_ResultsEmptyQuery" xml:space="preserve"><value>Ningún juego coincide con la búsqueda. Prueba con otra palabra.</value></data>
   <data name="Client_ResultsEmptyFilter" xml:space="preserve"><value>No hay ningún juego que mostrar con este filtro.</value></data>
   <data name="Client_KeepEmpty" xml:space="preserve"><value>No hay ningún juego en la memoria USB.</value></data>
-  <data name="Main_JogosEPendrivesDe" xml:space="preserve"><value>Juegos y memorias USB de PS2</value></data>
+  <data name="Main_JogosEPendrivesDe" xml:space="preserve"><value>Juegos y USB para PS2</value></data>
   <data name="Main_Jogos" xml:space="preserve"><value>Juegos</value></data>
   <data name="Main_Formatar" xml:space="preserve"><value>Formatear</value></data>
   <data name="Main_Unidade" xml:space="preserve"><value>Unidad:</value></data>
@@ -1620,4 +1620,18 @@ Si ya tienes el archivo de la lista, haz clic en No para elegir el archivo.</val
   <data name="Snes_StateNotOriginal" xml:space="preserve"><value>diferente del original</value></data>
   <data name="Snes_ListSummary" xml:space="preserve"><value>De las {0} ROMs, {1} son iguales a un cartucho original (lista de No-Intro).</value></data>
   <data name="Snes_ListDifferent" xml:space="preserve"><value>{0} son diferentes: es normal en una traducción o un hack; en una ROM que debería ser original, puede ser una copia defectuosa.</value></data>
+  <data name="AppSummary_opl" xml:space="preserve"><value>Abre los juegos de PS2 desde la memoria USB o el disco duro.</value></data>
+  <data name="AppSummary_wlaunchelf" xml:space="preserve"><value>Gestor de archivos de la PS2.</value></data>
+  <data name="AppSummary_wlaunchelf_isr" xml:space="preserve"><value>Gestor de archivos de la PS2, en la variante que también lee memorias USB en exFAT.</value></data>
+  <data name="AppSummary_nhddl" xml:space="preserve"><value>Otra forma de abrir juegos desde la memoria USB: NHDDL muestra la lista y Neutrino abre el juego.</value></data>
+  <data name="AppSummary_neutrino" xml:space="preserve"><value>Abre el juego que NHDDL muestra.</value></data>
+  <data name="AppSummary_cheatdevice" xml:space="preserve"><value>Aplica códigos de trucos en los juegos.</value></data>
+  <data name="AppSummary_snes9x" xml:space="preserve"><value>Abre juegos de Super Nintendo. Instalado solo, muestra la lista de juegos de la carpeta snes9x/roms (el modo simple).</value></data>
+  <data name="AppSource_opl" xml:space="preserve"><value>github.com/ps2homebrew/Open-PS2-Loader (licencia AFL-3.0)</value></data>
+  <data name="AppSource_wlaunchelf" xml:space="preserve"><value>github.com/ps2homebrew/wLaunchELF (sin licencia declarada)</value></data>
+  <data name="AppSource_wlaunchelf_isr" xml:space="preserve"><value>github.com/israpps/wLaunchELF_ISR (sin licencia declarada)</value></data>
+  <data name="AppSource_nhddl" xml:space="preserve"><value>github.com/pcm720/nhddl (licencia AFL-3.0)</value></data>
+  <data name="AppSource_neutrino" xml:space="preserve"><value>github.com/ps2max32/neutrino (licencia AFL-3.0)</value></data>
+  <data name="AppSource_cheatdevice" xml:space="preserve"><value>github.com/root670/CheatDevicePS2 (licencia GPL-3.0)</value></data>
+  <data name="AppSource_snes9x" xml:space="preserve"><value>github.com/MrSlopster/snes9x-ps2 (licencia Snes9x, uso no comercial)</value></data>
 </root>
