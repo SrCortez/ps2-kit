@@ -26,7 +26,8 @@ public static class OplKit
         "4. Volte, entre em mc0:/ e escolha Colar. Se perguntar, aceite substituir.",
         "5. Desligue e ligue o PS2 de novo.",
         "Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL).",
-        "Para abrir o wLaunchELF, segure R2 ao ligar o PS2 (vale para o atalho do FreeMcBoot ou do PS2BBL que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente).",
+        "Em console com chip (Matrix e parecidos), o OPL continua abrindo como antes, ao ligar ou segurando R1: o chip abre o BOOT.ELF da pasta BOOT, que agora é o OPL novo.",
+        "Para abrir o wLaunchELF depois: no OPL, vá à lista de apps e escolha uLaunchelf. Com FreeMcBoot ou PS2BBL, também dá para segurar R2 ao ligar o PS2 (vale para o atalho que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente).",
     ];
 
     public static bool Exists(string root) => Directory.Exists(Path.Combine(root, FolderName));

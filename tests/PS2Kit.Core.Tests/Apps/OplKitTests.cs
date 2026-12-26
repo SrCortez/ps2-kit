@@ -85,6 +85,8 @@ public class OplKitTests : IDisposable
         Assert.StartsWith("Como atualizar o OPL do memory card\r\n1. Ligue o PS2 com este pendrive e abra o wLaunchELF.\r\n", text);
         Assert.Contains("2. Entre em mass:/KIT-OPL/.\r\n", text);
         Assert.Contains("Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL).\r\n", text);
+        Assert.Contains("Em console com chip (Matrix e parecidos), o OPL continua abrindo como antes", text);
+        Assert.Contains("no OPL, vá à lista de apps e escolha uLaunchelf.", text);
         Assert.EndsWith("Para o OPL em português: no OPL, vá em Configurações de Tela (Display Settings) > Idioma (Language).\r\n", text);
         Assert.DoesNotContain("\n", text.Replace("\r\n", ""));
         Assert.Empty(Directory.GetFiles(kit, "*.part", SearchOption.AllDirectories));

@@ -82,8 +82,12 @@ public sealed partial class GameCopier
                 }
                 else
                 {
-                    await using var iso = OpenChecked(disc);
-                    await WriteZsoAsync(iso, tmpPath, maxFile, progress, ct);
+                    string isoMd5;
+                    await using (var iso = OpenChecked(disc))
+                        isoMd5 = (await WriteZsoAsync(iso, tmpPath, maxFile, progress, ct)).IsoMd5;
+                    // Read back from the device and decompressed: must be the game that was read from the computer.
+                    if (await StickConverter.Md5OfIsoAsync(tmpPath, asZso: true, progress, ct) != isoMd5)
+                        throw new WriteNotKeptException();
                 }
             }
             else
@@ -156,17 +160,21 @@ public sealed partial class GameCopier
     /// the SHA-256 (lowercase hex) of what was read. Throws <see cref="EndOfStreamException"/> when the source size
     /// is not <paramref name="expectedSize"/>. Leaves the partial destination for the caller to delete.
     /// </summary>
+    /// <param name="verify">
+    /// True (a drive that goes to the console): the destination is read back from the device and must be what was
+    /// written, or <see cref="WriteNotKeptException"/>. False only for a copy to the computer's own disk.
+    /// </param>
     internal static async Task<string> CopyBytesAsync(string source, string destination, long expectedSize,
-        IProgress<CopyProgress>? progress, string stage, CancellationToken ct)
+        IProgress<CopyProgress>? progress, string stage, CancellationToken ct, bool verify = true)
     {
         await using var src = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read,
             BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        return await CopyBytesAsync(src, destination, expectedSize, progress, stage, ct);
+        return await CopyBytesAsync(src, destination, expectedSize, progress, stage, ct, verify);
     }
 
     /// <summary>Same as the path overload, reading from an already open stream (the caller disposes it).</summary>
     internal static async Task<string> CopyBytesAsync(Stream src, string destination, long expectedSize,
-        IProgress<CopyProgress>? progress, string stage, CancellationToken ct)
+        IProgress<CopyProgress>? progress, string stage, CancellationToken ct, bool verify = true)
     {
         var clock = Stopwatch.StartNew();
         long lastReportMs = -ReportEveryMs;
@@ -190,7 +198,9 @@ public sealed partial class GameCopier
                 throw new EndOfStreamException(Texts.GameCopier_CopyBytesAsync);
             dst.Flush(true);
         }
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
+        var sha = Convert.ToHexStringLower(hash.GetHashAndReset());
+        if (verify && expectedSize > 0) await WrittenCheck.VerifyAsync(destination, sha, progress, ct);
+        return sha;
     }
 
     /// <summary>

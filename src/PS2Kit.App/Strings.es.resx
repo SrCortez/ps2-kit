@@ -89,6 +89,7 @@
   <data name="Games_NeedTitle" xml:space="preserve"><value>Ponle un nombre al juego antes de copiar.</value></data>
   <data name="Games_CopyingNofM" xml:space="preserve"><value>Copiando {0} de {1}: {2}</value></data>
   <data name="Games_Copying" xml:space="preserve"><value>Copiando…</value></data>
+  <data name="Games_Checking" xml:space="preserve"><value>Comprobando…</value></data>
   <data name="Games_Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
   <data name="Games_CopyFailed" xml:space="preserve"><value>No pude copiar este juego.</value></data>
   <data name="Games_QueueCancelled" xml:space="preserve"><value>Copia cancelada. El juego que se estaba copiando no quedó en la memoria USB.</value></data>

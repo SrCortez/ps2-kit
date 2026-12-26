@@ -22,7 +22,7 @@ public sealed record AppsSnapshot(IReadOnlyList<StickApp> OnStick, IReadOnlyList
 /// <paramref name="superNintendo"/>: the Super Nintendo section is on (stage 14, hidden until the test on a PS2). Off, the emulator
 /// recipe is not in the catalog, cannot be installed nor fetched, and the stick's Super Nintendo games are listed as plain apps, as before.
 public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeOffset> now, AppRecipeSet? recipes = null, Func<bool>? newest = null,
-    bool superNintendo = false)
+    bool superNintendo = false, IAppCoverMaker? covers = null)
 {
     /// <summary>
     /// The downloads fill the progress up to this fraction; at or above it the stick is being written. Only the downloads can be
@@ -53,6 +53,8 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     private readonly AppRecipeSet _recipes = recipes ?? AppRecipeSet.LoadDefault();
     private readonly ReleaseClient _releases = new(http, Path.Combine(cacheRoot, "releases.json"), now);
     private readonly AppDownloader _downloader = new(http, cacheRoot);
+    /// <summary>Null when nothing draws covers (tests of the Core): then no cover is written.</summary>
+    private readonly AppCovers? _covers = covers is null ? null : new AppCovers(http, cacheRoot, covers);
 
     /// <summary>
     /// How long the whole version lookup of <see cref="ReadAsync"/> may take. A network that accepts the connection and never
@@ -210,6 +212,9 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
             if (language is not null && languagePackage is not null)
                 await AppInstaller.InstallAsync(root, language, languagePackage, CancellationToken.None).ConfigureAwait(false);
         }).ConfigureAwait(false);
+        // The cover beside the app in the OPL list: after everything else, and never a reason for the install to fail.
+        if (_covers is not null && recipe.Boot is { } bootFile)
+            await _covers.TryWriteAsync(root, recipe.Title, bootFile, recipe.Logo, CancellationToken.None).ConfigureAwait(false);
         progress?.Report(1);
 
         var text = package.FromCache
@@ -228,7 +233,10 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     public async Task<string> InstallLocalAsync(string root, string elfPath, string name, CancellationToken ct)
     {
         await OnStickAsync(root, WriteFailText, () => AppInstaller.InstallLocalAsync(root, elfPath, name, CancellationToken.None)).ConfigureAwait(false);
-        return TextFormat.With(Texts.AppCenter_InstallLocalAsync, name.Replace("\r", "").Replace("\n", "").Trim());
+        var title = name.Replace("\r", "").Replace("\n", "").Trim();
+        if (_covers is not null)
+            await _covers.TryWriteAsync(root, title, AppNames.FileName(Path.GetFileName(elfPath)), null, CancellationToken.None).ConfigureAwait(false);
+        return TextFormat.With(Texts.AppCenter_InstallLocalAsync, title);
     }
 
     public void Remove(string root, StickApp app)
@@ -238,6 +246,9 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         {
             throw new StickEditException(Directory.Exists(root) ? RemoveFailText : StickGameEdits.StickMissingText);
         }
+        // The cover goes with the app, unless another app on the stick has a boot file of the same name (OPL shows one cover for both).
+        if (app.Folder is not null && Path.GetFileName(app.Boot) is { Length: > 0 } boot && !AnotherAppBootsWith(root, boot))
+            AppCovers.TryRemove(root, boot);
     }
 
     /// <summary>Said when the leftover folder of an app could not be deleted (open in a window, protected stick).</summary>
@@ -382,6 +393,16 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         {
             throw new StickEditException(Directory.Exists(root) ? failText : StickGameEdits.StickMissingText);
         }
+    }
+
+    private static bool AnotherAppBootsWith(string root, string boot)
+    {
+        try
+        {
+            var apps = Path.Combine(root, "APPS");
+            return Directory.Exists(apps) && Directory.EnumerateDirectories(apps).Any(d => File.Exists(Path.Combine(d, boot)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }   // cannot tell: the cover stays
     }
 
     private static void RequireStick(string root)

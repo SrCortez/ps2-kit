@@ -309,7 +309,7 @@ public sealed partial class BackupWriter
                 var p = progress is null ? null : new Offset(progress, before, total);
                 string sha;
                 await using (var src = OpenOnStick(Path.Combine(stickRoot, relatives[i])))
-                    sha = await GameCopier.CopyBytesAsync(src, tmp, sizes[i], p, CopyStage, ct);
+                    sha = await GameCopier.CopyBytesAsync(src, tmp, sizes[i], p, CopyStage, ct, verify: false);
                 ct.ThrowIfCancellationRequested();
                 File.Move(tmp, finalPath, overwrite: true);
                 created.Remove(tmp);

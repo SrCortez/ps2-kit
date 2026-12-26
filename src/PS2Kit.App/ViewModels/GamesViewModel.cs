@@ -835,6 +835,8 @@ public sealed partial class GamesViewModel : ObservableObject
             ProgressPercent = p.BytesTotal > 0 ? 100.0 * p.BytesDone / p.BytesTotal : 0;
             SpeedText = Format.Speed(p.BytesPerSecond);
             StageText = p.Stage;
+            // The row says what is going on: the read-back after the copy is not "Copiando".
+            if (item.IsWorking && !item.IsDone && p.Stage == PS2Kit.Core.Texts.WrittenCheck_Stage) item.Result = Strings.Games_Checking;
             ReportQueue(op, p.BytesTotal > 0 ? (double)p.BytesDone / p.BytesTotal : 0);
         });
         var result = await _backend.AddAsync(item.Model, target, enabled, progress, ct, _copyAllowed);

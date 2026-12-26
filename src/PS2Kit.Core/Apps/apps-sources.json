@@ -11,12 +11,17 @@
       "ReleaseApi": "https://api.github.com/repos/ps2homebrew/Open-PS2-Loader/releases/tags/latest",
       "Asset": "OPNPS2LD.ELF",
       "Files": ["OPNPS2LD.ELF"],
+      "Logo": {
+        "Url": "https://raw.githubusercontent.com/ps2homebrew/Open-PS2-Loader/05caa00843b2596a12afc8bd575b2e95966c57d9/gfx/logo.png",
+        "Size": 3424,
+        "Sha256": "B0F16F4A02535217709D51994E9DBDE2A508BC022026E25349F609DC9E493937"
+      },
       "Tested": {
         "Version": "1.2.0 Beta 2271",
-        "Date": "2026-12-03T16:08:38+00:00",
+        "Date": "2026-12-23T05:39:20+00:00",
         "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD.ELF",
-        "Size": 1364708,
-        "Sha256": "E6009FF229B4A5984B768400AEA565EC2077534E7EE8BDDEE44574806BC7CEAF"
+        "Size": 1365220,
+        "Sha256": "9F778C97844EF1432A8E57802A8C3A9A69809F39A6C5AF7BA6B1307CFE236BAA"
       }
     },
     {
@@ -32,10 +37,10 @@
       "Files": ["lang_Portuguese_BR.lng", "font_Portuguese_BR.ttf"],
       "Tested": {
         "Version": "1.2.0 Beta 2271",
-        "Date": "2026-12-03T16:08:38+00:00",
+        "Date": "2026-12-23T05:39:20+00:00",
         "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD-LANGS.7z",
-        "Size": 3403929,
-        "Sha256": "44EC4FEC5FDEA410B9DF1453A06C61DFFB27D3A1A371F1E28C714D5C360BB64B"
+        "Size": 3403908,
+        "Sha256": "CD696CD4B2A7FC89AC599E027924597B11F1EB58F11DAF3B7DD649CA3126FE7A"
       }
     },
     {
@@ -51,10 +56,10 @@
       "Files": ["lang_Spanish.lng", "font_Spanish.ttf"],
       "Tested": {
         "Version": "1.2.0 Beta 2271",
-        "Date": "2026-12-03T16:08:38+00:00",
+        "Date": "2026-12-23T05:39:20+00:00",
         "Url": "https://github.com/ps2homebrew/Open-PS2-Loader/releases/download/latest/OPNPS2LD-LANGS.7z",
-        "Size": 3403929,
-        "Sha256": "44EC4FEC5FDEA410B9DF1453A06C61DFFB27D3A1A371F1E28C714D5C360BB64B"
+        "Size": 3403908,
+        "Sha256": "CD696CD4B2A7FC89AC599E027924597B11F1EB58F11DAF3B7DD649CA3126FE7A"
       }
     },
     {
@@ -156,7 +161,13 @@
       "Sha256": "3B3D8DA8247A099EE3200F46F78BB556019FD31F197144C819915188E30B7F84",
       "Version": "1.7.5",
       "Files": ["cheatdevice.elf", "CheatDatabase.zip", "CheatDevicePS2.ini"],
-      "Ini": { "File": "CheatDevicePS2.ini", "Key": "boot1", "Value": "mass:APPS/OPL/OPNPS2LD.ELF" }
+      "Ini": { "File": "CheatDevicePS2.ini", "Key": "boot1", "Value": "mass:APPS/OPL/OPNPS2LD.ELF" },
+      "Logo": {
+        "Url": "https://raw.githubusercontent.com/root670/CheatDevicePS2/453a06facb0b426832203d82b1b60c30e76747b2/resources/background.png",
+        "Size": 281554,
+        "Sha256": "E7576D2D386CC76AD3A414FA8106D8F9DAF028B522396792BE06041ADDC819F0",
+        "Crop": [150, 12, 340, 46]
+      }
     },
     {
       "Id": "snes9x",

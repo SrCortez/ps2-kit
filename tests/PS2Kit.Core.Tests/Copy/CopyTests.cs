@@ -210,7 +210,7 @@ public sealed class CopyTests : IDisposable
         var progress = new SyncProgress(p =>
         {
             reports++;
-            Assert.Equal("Copiando o jogo", p.Stage);
+            Assert.Contains(p.Stage, new[] { "Copiando o jogo", "Conferindo o que foi gravado" });
             if (p.BytesDone < p.BytesTotal)
             {
                 if (File.Exists(finalPath)) sawFinalEarly = true;

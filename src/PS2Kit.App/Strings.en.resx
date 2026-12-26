@@ -89,6 +89,7 @@ Save anyway?</value></data>
   <data name="Games_NeedTitle" xml:space="preserve"><value>Give the game a name before copying.</value></data>
   <data name="Games_CopyingNofM" xml:space="preserve"><value>Copying {0} of {1}: {2}</value></data>
   <data name="Games_Copying" xml:space="preserve"><value>Copying…</value></data>
+  <data name="Games_Checking" xml:space="preserve"><value>Checking…</value></data>
   <data name="Games_Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
   <data name="Games_CopyFailed" xml:space="preserve"><value>Could not copy this game.</value></data>
   <data name="Games_QueueCancelled" xml:space="preserve"><value>Copy cancelled. The game that was being copied was not left on the USB drive.</value></data>

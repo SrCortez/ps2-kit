@@ -13,7 +13,8 @@ Apps/OplKit.cs | 4. Volte, entre em mc0:/ e escolha Colar. Se perguntar, aceite 
 Apps/OplKit.cs | 5. Desligue e ligue o PS2 de novo. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
 Apps/OplKit.cs | Atenção: copiar a pasta OPL troca o conf_apps.cfg do memory card (a lista de apps do OPL). | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
 Apps/OplKit.cs | Como atualizar o OPL do memory card | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
-Apps/OplKit.cs | Para abrir o wLaunchELF, segure R2 ao ligar o PS2 (vale para o atalho do FreeMcBoot ou do PS2BBL que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente). | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Em console com chip (Matrix e parecidos), o OPL continua abrindo como antes, ao ligar ou segurando R1: o chip abre o BOOT.ELF da pasta BOOT, que agora é o OPL novo. | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
+Apps/OplKit.cs | Para abrir o wLaunchELF depois: no OPL, vá à lista de apps e escolha uLaunchelf. Com FreeMcBoot ou PS2BBL, também dá para segurar R2 ao ligar o PS2 (vale para o atalho que usa BOOT2.ELF; se o atalho for outro, o OPL abre normalmente). | conteúdo do LEIA-ME gravado no KIT-OPL do pendrive (fica em português nesta versão)
 Apps/ReleaseClient.cs | ^.+-v(?<v>\\d+(?:\\.\\d+)+)(?:-(?<t>[A-Za-z]+))?(?:-(?<b>\\d+))?(?:-[0-9a-f]{7,})?\\.[^.]+$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
 Art/ArtInstaller.cs | ^[A-Z]{4}_[0-9]{3}\\.[0-9]{2}_(COV|COV2|ICO|LAB|LGO|SCR|SCR2|BG)\\.(jpg|png)$ | não é texto: endereço, expressão regular, GUID ou bytes gravados no disco
 Capacity/FolderTestStore.cs | Not a test file name: {name} | já em inglês, só para o registro técnico (não chega à tela)

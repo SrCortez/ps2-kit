@@ -67,10 +67,13 @@ public sealed class WpfArtConverterTests : IDisposable
     }
 
     [Fact]
-    public void A_very_wide_picture_gets_black_bars_in_a_cover_and_clear_bars_in_a_logo()
+    public void A_very_wide_picture_gets_clear_bars_in_a_cover_and_in_a_logo_and_black_ones_in_a_background()
     {
         var wide = Draw("larga.png", 1600, 400, (_, _) => 0xFFFF0000);
         var (w, h, px) = Convert(wide, ArtType.COV);
+        Assert.Equal(0, A(px[0]));
+        Assert.Equal(0xFFFF0000, px[h / 2 * w + w / 2]);
+        (w, h, px) = Convert(wide, ArtType.BG);
         Assert.Equal(0xFF000000, px[0]);
         Assert.Equal(0xFFFF0000, px[h / 2 * w + w / 2]);
         (w, h, px) = Convert(wide, ArtType.LGO);

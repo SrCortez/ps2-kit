@@ -1104,4 +1104,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>Deshice la corrección anterior, pero la nueva no entró: la carpeta del juego no estaba como la mostraba la ventana. Elige la corrección de nuevo y comprueba lo que va a cambiar.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (carpeta {1}) se quedó: es igual al de la corrección, pero la copia de tu archivo antiguo (.antes-da-correcao) ya no está allí. Si no quieres ese archivo, bórralo a mano.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>La carpeta {0} no volvió a lo que era.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>La memoria USB no guardó el juego tal como se grabó: al leerlo de vuelta, el contenido salió distinto. El juego no quedó en la memoria. Intenta grabarlo de nuevo; si se repite, la memoria está defectuosa: usa otra o ejecuta &quot;Probar si es falsa&quot; después de formatear.</value></data>
+  <data name="WrittenCheck_Stage" xml:space="preserve"><value>Comprobando lo que se grabó</value></data>
 </root>

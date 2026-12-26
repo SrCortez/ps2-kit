@@ -30,7 +30,7 @@ public static class ErrorText
 
     /// <summary>True when the exception's message is already ours, in Portuguese, and says what to do.</summary>
     internal static bool HasOwnText(Exception e) =>
-        e is StickEditException or CheckFixException or AppDownloadException or ThemeLabException or ZsoTooLargeException or DiscReadException or ArtConvertException or InvalidIsoException or InvalidZsoException or InvalidCsoException or PackageException or RedumpListException or PS2Kit.Core.Copy.SourceChangedException
+        e is StickEditException or CheckFixException or AppDownloadException or ThemeLabException or ZsoTooLargeException or DiscReadException or ArtConvertException or InvalidIsoException or InvalidZsoException or InvalidCsoException or PackageException or RedumpListException or PS2Kit.Core.Copy.SourceChangedException or PS2Kit.Core.Copy.WriteNotKeptException
         || e is PS2Kit.Core.Snes.TranslationException or PS2Kit.Core.Snes.TranslationCatalogException
         || (e is InvalidOperationException or InvalidDataException or IOException && !string.IsNullOrWhiteSpace(e.Message) && ThrownByOurCode(e));
 

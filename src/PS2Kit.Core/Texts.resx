@@ -1104,4 +1104,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>Desfiz a correção anterior, mas a nova não entrou: a pasta do jogo não ficou como a janela mostrava. Escolha a correção de novo e confira o que vai mudar.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (pasta {1}) ficou: é igual ao da correção, mas a cópia do seu arquivo antigo (.antes-da-correcao) não está mais lá. Se não quiser esse arquivo, apague-o à mão.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>A pasta {0} não voltou ao que era.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>O pendrive não guardou o jogo como foi gravado: lido de volta, o conteúdo veio diferente. O jogo não ficou no pendrive. Tente gravar de novo; se repetir, o pendrive está com defeito: troque de pendrive ou use &quot;Testar se é falsificado&quot;, depois de formatar.</value></data>
+  <data name="WrittenCheck_Stage" xml:space="preserve"><value>Conferindo o que foi gravado</value></data>
 </root>

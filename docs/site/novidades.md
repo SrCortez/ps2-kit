@@ -1,5 +1,27 @@
 # Novidades do PS2 Kit
 
+## 0.17.0 — 26/12/2026 (versão de testes)
+
+### Conferência depois de gravar
+- Ao pôr um jogo no pendrive (inteiro, em partes ou comprimido), o programa agora **lê o jogo de volta direto do
+  pendrive** e compara com o que gravou. Se o pendrive não guardou direito, o jogo não fica lá e o programa diz o que
+  fazer.
+- A gravação demora mais, porque o jogo é lido uma vez a mais. Enquanto isso, a linha do jogo diz **Conferindo…**.
+- Veio de um caso real: um jogo gravado sem nenhum erro tinha um trecho em branco e travava no PS2.
+
+### Capas
+- **Capa para os apps:** ao instalar um app pela aba **Apps**, o programa põe uma capa para ele aparecer com imagem na
+  lista do OPL. O OPL e o Cheat Device usam o logo deles mesmos, baixado da fonte oficial na hora; os outros ganham uma
+  capa com o nome. Uma capa que você já tenha posto nunca é trocada. Ainda não conferido num PS2.
+- **Capas deitadas sem faixa preta:** a capa mais larga que o quadro do OPL fica com as sobras transparentes, mostrando
+  o fundo do tema. Ainda não conferido num PS2.
+
+### OPL
+- **OPL de 23/12/2026 testado num PS2** (SCPH-90006), em português: o aviso de "versão testada saiu do ar" não aparece
+  mais ao instalar o OPL e o idioma.
+- **Kit do OPL:** o `LEIA-ME-ATUALIZAR.txt` explica o caso do console com chip e diz onde fica o wLaunchELF depois da
+  atualização.
+
 ## 0.16.1 — 25/12/2026 (versão de testes)
 
 ### Acertos no inglês e no espanhol

@@ -68,7 +68,10 @@ public sealed class WpfArtConverter : IArtConverter
         image.CopyPixels(from, gotWidth * 4, 0);
 
         var canvas = new uint[width * height];
-        if (type is not (ArtType.ICO or ArtType.LGO)) Array.Fill(canvas, 0xFF000000);
+        // A cover that goes in whole (a lying-down Super Nintendo box in the standing frame of OPL) gets clear bars, so the
+        // theme shows behind it; backgrounds and screenshots keep black ones, because they must cover everything.
+        bool clearBars = type is ArtType.ICO or ArtType.LGO || (fit == ArtFit.Padded && type is ArtType.COV or ArtType.COV2);
+        if (!clearBars) Array.Fill(canvas, 0xFF000000);
         int left = (width - drawnWidth) / 2, top = (height - drawnHeight) / 2;
         for (int y = 0; y < drawnHeight; y++)
             for (int x = 0; x < drawnWidth; x++)

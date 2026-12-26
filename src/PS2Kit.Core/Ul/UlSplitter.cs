@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using PS2Kit.Core.Copy;
 using PS2Kit.Core.Games;
 
@@ -52,6 +53,8 @@ public sealed class UlSplitter
         var buffer = new byte[BufferSize];
         var clock = Stopwatch.StartNew();
         long done = 0;
+        var written = new List<(string Path, string Sha256)>();
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         try
         {
             await using var src = OpenSource(disc.IsoPath);
@@ -74,6 +77,7 @@ public sealed class UlSplitter
                         int got = await ReadFullyAsync(src, buffer, want, ct);
                         if (got < want)
                             throw new EndOfStreamException(Texts.UlSplitter_SplitAsync4);
+                        hash.AppendData(buffer, 0, want);
                         await dst.WriteAsync(buffer.AsMemory(0, want), ct);
                         left -= want;
                         done += want;
@@ -81,7 +85,11 @@ public sealed class UlSplitter
                     }
                     dst.Flush(true);
                 }
+                written.Add((tmpPath, Convert.ToHexStringLower(hash.GetHashAndReset())));
             }
+
+            // Read every part back from the device: a drive that did not keep the bytes must not get the game registered.
+            await WrittenCheck.VerifyAsync(written, progress, ct);
 
             // All parts are complete: rename them (fast), then register the game.
             ct.ThrowIfCancellationRequested();

@@ -1104,4 +1104,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>The earlier fix was undone, but the new one did not go in: the game folder was not as the window showed. Choose the fix again and check what will change.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (folder {1}) stayed: it is the same as the fix file, but the copy of your old file (.antes-da-correcao) is no longer there. If you do not want this file, delete it by hand.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>The folder {0} did not go back to what it was.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>The USB drive did not keep the game as it was written: read back, the content came out different. The game was not left on the drive. Try saving it again; if it happens again, the drive is faulty: use another drive, or run &quot;Test if it is fake&quot; after formatting.</value></data>
+  <data name="WrittenCheck_Stage" xml:space="preserve"><value>Checking what was written</value></data>
 </root>

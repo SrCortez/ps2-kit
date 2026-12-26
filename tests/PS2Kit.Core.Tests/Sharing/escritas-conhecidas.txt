@@ -8,12 +8,17 @@ src/PS2Kit.App/Services/ArtService.cs	File.Move	1
 src/PS2Kit.App/Services/IShellService.cs	Directory.CreateDirectory	1
 src/PS2Kit.App/Services/RecycleBin.cs	SHFileOperation	2
 src/PS2Kit.App/Services/SnesBackend.cs	Directory.CreateDirectory	1
+src/PS2Kit.App/Services/WpfAppCoverMaker.cs	File.WriteAllBytes	1
 src/PS2Kit.App/Services/WpfArtConverter.cs	File.WriteAllBytes	1
 src/PS2Kit.Core/Apps/AppArchive.cs	Directory.CreateDirectory	3
 src/PS2Kit.Core/Apps/AppArchive.cs	Directory.Delete	1
 src/PS2Kit.Core/Apps/AppArchive.cs	File.Create	1
 src/PS2Kit.Core/Apps/AppArchive.cs	File.Delete	1
 src/PS2Kit.Core/Apps/AppArchive.cs	File.Move	1
+src/PS2Kit.Core/Apps/AppCover.cs	Directory.CreateDirectory	2
+src/PS2Kit.Core/Apps/AppCover.cs	File.Delete	2
+src/PS2Kit.Core/Apps/AppCover.cs	File.Move	1
+src/PS2Kit.Core/Apps/AppCover.cs	File.WriteAllBytesAsync	1
 src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.CreateDirectory	1
 src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.Delete	2
 src/PS2Kit.Core/Apps/AppDownloader.cs	Directory.Move	2
@@ -87,6 +92,7 @@ src/PS2Kit.Core/Copy/GameCopier.cs	new FileStream	3
 src/PS2Kit.Core/Copy/StickConverter.cs	File.Delete	2
 src/PS2Kit.Core/Copy/StickConverter.cs	File.Move	1
 src/PS2Kit.Core/Copy/StickConverter.cs	new FileStream	1
+src/PS2Kit.Core/Copy/WrittenCheck.cs	new FileStream	1
 src/PS2Kit.Core/Formatting/DiskDevice.cs	WriteFile	2
 src/PS2Kit.Core/Formatting/DiskFormatter.cs	Directory.CreateDirectory	1
 src/PS2Kit.Core/Formatting/DiskFormatter.cs	File.Delete	2

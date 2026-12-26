@@ -7,6 +7,29 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 ## [Ainda não lançado]
 
+## [0.17.0] — 2026-12-26 (versão de testes)
+
+- **Conferência depois de gravar:** ao pôr um jogo no pendrive (inteiro, em partes ou comprimido), o programa agora lê o
+  jogo de volta direto do pendrive e compara com o que gravou. Se o pendrive não guardou direito, o jogo não fica lá e
+  o programa avisa o que fazer. A gravação demora mais (uma leitura a mais do jogo). Veio de um caso real: um jogo
+  gravado sem nenhum erro tinha 2 MB em branco e travava no PS2.
+
+- **Capa para os apps:** ao instalar um app pela aba Apps, o programa põe uma capa para ele aparecer com imagem na lista
+  do OPL. O OPL e o Cheat Device usam o logo deles mesmos, baixado da fonte oficial na hora; os outros ganham uma capa
+  com o nome. Uma capa que você já tenha posto nunca é trocada. Ainda não conferido num PS2.
+
+- **Capas deitadas sem faixa preta:** capa mais larga que o quadro do OPL (as de Super Nintendo, por exemplo) agora fica
+  com as sobras transparentes, mostrando o fundo do tema, em vez de duas faixas pretas. Ainda não conferido num PS2.
+
+- **Lista de jogos:** enquanto o programa confere o que gravou, a linha do jogo diz "Conferindo…" (antes continuava
+  em "Copiando…").
+
+- **OPL de 23/12/2026 testado no PS2:** o aviso de "versão testada saiu do ar" não aparece mais ao instalar o OPL e o
+  idioma. Essa versão rodou num PS2 (SCPH-90006), em português.
+
+- **Kit do OPL:** o `LEIA-ME-ATUALIZAR.txt` agora explica o caso do console com chip (o OPL continua abrindo ao ligar ou
+  com R1) e diz onde fica o wLaunchELF depois da atualização: na lista de apps do OPL, como "uLaunchelf".
+
 ## [0.16.1] — 2026-12-25 (versão de testes)
 
 - **Aba Apps em inglês e em espanhol:** a descrição e a fonte de cada app aparecem no idioma do programa (antes

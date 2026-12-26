@@ -144,7 +144,8 @@ public partial class App : Application
         // The choice between the tested versions (the default) and the newest ones is read from the settings at each action.
         // The Super Nintendo emulator is in its catalog only while that function is shown.
         var appCenter = new AppCenter(http, Path.Combine(AppPaths.CacheDir, "apps"), () => DateTimeOffset.UtcNow,
-            newest: () => client.LoadSettings().NewestApps, superNintendo: pending.SuperNintendo);
+            newest: () => client.LoadSettings().NewestApps, superNintendo: pending.SuperNintendo,
+            covers: new WpfAppCoverMaker());
         var main = new MainViewModel(
             new DriveViewModel(drives, dialogs) { ShowTestFolder = TestFolderAllowed(e.Args), NetworkItem = () => rules.DriveItem() },
             new GamesViewModel(new GamesBackend(titles, catalog, ps1Catalog, installer,

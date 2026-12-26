@@ -260,7 +260,10 @@ card. Grava na pasta `KIT-OPL` do pendrive:
 - `KIT-OPL\OPL\lang_Portuguese_BR.lng`, `font_Portuguese_BR.ttf` e `conf_apps.cfg` com `uLaunchelf=mc0:/BOOT/BOOT2.ELF`;
 - `KIT-OPL\LEIA-ME-ATUALIZAR.txt` (UTF-8 com BOM, quebras do Windows): abrir o wLaunchELF, entrar em `mass:/KIT-OPL/`,
   copiar `BOOT` e `OPL`, colar em `mc0:/` aceitando substituir, voltar e ligar o PS2 de novo. Avisa também que copiar
-  `OPL` troca o `conf_apps.cfg` do memory card (a lista de apps do OPL).
+  `OPL` troca o `conf_apps.cfg` do memory card (a lista de apps do OPL). Desde 26/12/2026 diz também que em console com
+  chip (que abre o `mc0:/BOOT/BOOT.ELF` ao ligar ou com R1) nada muda no jeito de abrir, e que o wLaunchELF fica na lista
+  de apps do OPL como `uLaunchelf`; o atalho R2 é só de FreeMcBoot e PS2BBL. Saiu do teste do dono num PS2 com chip e OPL
+  0.9.4 no memory card: sem gerenciador de arquivos acessível, ele precisou de um segundo memory card para copiar o kit.
 
 Se `KIT-OPL` já existe, pergunta "Trocar o Kit do OPL que já está no pendrive?". O PC **nunca** escreve no memory card.
 Sem ícones (`icon.sys`/`.icn`): não há fonte oficial.

@@ -30,12 +30,13 @@ public sealed record TestedRelease(string Version, DateTimeOffset? Date, string 
 /// <c>Files</c> are exact names, at most one folder deep (<c>config/system.toml</c>, see <see cref="AppNames.CheckRecipePath"/>).
 /// <c>With</c>: the id of a <see cref="AppKind.Part"/> that is downloaded and checked together with this app and written before it.
 /// <c>Leftover</c>: the folder the app itself creates in the root of the stick, which removing the app may offer to delete.
+/// <c>Logo</c>: the app's own picture, for the cover OPL shows beside it (<see cref="AppCovers"/>); without one the cover has only the name.
 /// </summary>
 public sealed record AppRecipe(
     string Id, AppKind Kind, string Title, string Summary, string Source, string Folder,
     string? Boot, string? ReleaseApi, string Asset, string? Url, long? Size, string? Sha256,
     string? Version, string? Inner, IReadOnlyList<string> Files, IniSet? Ini, TestedRelease? Tested = null,
-    string? With = null, AppLeftover? Leftover = null)
+    string? With = null, AppLeftover? Leftover = null, AppLogo? Logo = null)
 {
     /// <summary>True when "Instalar" brings the tested build: its address and checksum are fixed here and GitHub is not asked.</summary>
     public bool IsTestedPin => ReleaseApi is null && Tested is not null;

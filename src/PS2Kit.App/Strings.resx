@@ -89,6 +89,7 @@ Salvar assim mesmo?</value></data>
   <data name="Games_NeedTitle" xml:space="preserve"><value>Dê um nome ao jogo antes de copiar.</value></data>
   <data name="Games_CopyingNofM" xml:space="preserve"><value>Copiando {0} de {1}: {2}</value></data>
   <data name="Games_Copying" xml:space="preserve"><value>Copiando…</value></data>
+  <data name="Games_Checking" xml:space="preserve"><value>Conferindo…</value></data>
   <data name="Games_Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
   <data name="Games_CopyFailed" xml:space="preserve"><value>Não consegui copiar este jogo.</value></data>
   <data name="Games_QueueCancelled" xml:space="preserve"><value>Cópia cancelada. O jogo que estava sendo copiado não ficou no pendrive.</value></data>
