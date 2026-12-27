@@ -187,13 +187,9 @@ public sealed class SnesViewModelTests
     }
 
     [Fact]
-    public void The_switch_is_on_in_debug_off_in_release_and_has_its_own_option()
+    public void The_switch_is_on_in_both_builds_and_has_its_own_option()
     {
-#if DEBUG
-        Assert.True(PendingFeatures.Current.SuperNintendo);
-#else
-        Assert.False(PendingFeatures.Current.SuperNintendo);
-#endif
+        Assert.True(PendingFeatures.Current.SuperNintendo);   // shown in the published program since 27/12/2026
         var hidden = new PendingFeatures(false);
         Assert.Equal("--super-nintendo", PendingFeatures.SuperNintendoSwitch);
         Assert.False(PendingFeatures.For([], hidden).SuperNintendo);

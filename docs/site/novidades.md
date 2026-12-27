@@ -1,5 +1,18 @@
 # Novidades do PS2 Kit
 
+## 0.18.0 — 27/12/2026 (versão de testes)
+
+### Super Nintendo na lista do OPL
+- A aba **Apps** ganhou a seção **Super Nintendo**: você escolhe a pasta das suas ROMs e o programa põe cada jogo no
+  pendrive como um item da lista de Apps do OPL, com nome e capa próprios. O emulador Snes9x é baixado da fonte na hora.
+- **Só as suas ROMs:** o PS2 Kit não traz nem baixa jogo nenhum.
+- **Capas:** o programa procura a capa de cada jogo sozinho, e o botão **Baixar capas que faltam** completa as que
+  ficaram sem.
+- **Tradução:** dá para aplicar um arquivo de tradução seu (`.ips` ou `.bps`) antes de gravar; a ROM original não é
+  alterada.
+- **Saves:** dá para copiar os saves do pendrive para o computador e pôr de volta.
+- Num PS2 já vimos os jogos na lista e as capas. **Se cada jogo abre ainda não foi conferido**, e a seção avisa isso.
+
 ## 0.17.0 — 26/12/2026 (versão de testes)
 
 ### Conferência depois de gravar

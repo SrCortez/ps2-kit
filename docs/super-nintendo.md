@@ -1,7 +1,8 @@
 # Super Nintendo no OPL (Etapa 14)
 
-> **Escondida até o teste num PS2.** Nada desta página foi conferido num PS2. A seção só aparece na compilação Debug
-> ou no programa publicado aberto com `--super-nintendo` (`PendingFeatures.SuperNintendo`). Desligada, não há seção,
+> **À mostra desde 27/12/2026** (decisão do dono), a partir da 0.18.0. Num PS2 foram vistos os jogos na
+> lista de Apps do OPL e as capas; se cada jogo abre ainda não foi conferido, e a seção avisa isso. Até a 0.17.0 a seção
+> só aparece com `--super-nintendo` (`PendingFeatures.SuperNintendo`). Desligada, não há seção,
 > botão nem comando; o emulador não aparece no catálogo da aba Apps nem nos créditos; e as pastas `APPS\SNES - …` de um
 > pendrive aparecem como apps comuns, como antes.
 

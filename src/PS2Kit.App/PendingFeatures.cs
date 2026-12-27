@@ -15,7 +15,8 @@
 /// <param name="NetworkLibrary">The network library (stage 12): a folder of the PC that OPL reads over the network, with its card
 /// in the settings and its item in the drive box. Off: nothing on the screen reaches it, and a library saved while it was on
 /// is ignored, not written and not lost. Its disk stays protected from formatting either way (see UserDataFolders).</param>
-/// <param name="SuperNintendo">Super Nintendo games as items of OPL's Apps list (stage 14), hidden until the test on a PS2. Off: no
+/// <param name="SuperNintendo">Super Nintendo games as items of OPL's Apps list (stage 14). On in the Release build since 27/12/2026 (decision of the maintainer; the list and the covers were seen on a PS2,
+/// whether each game opens was not, and the section says so). Off: no
 /// section, button, command or shortcut reaches it, the emulator is not in the Apps catalog nor in the credits, and the stick's
 /// Super Nintendo games show as plain apps, as before.</param>
 /// <param name="Ps1Fixes">Ready fixes for PS1 games from a pack the person downloaded (stage 16), hidden until the test on a PS2.
@@ -29,7 +30,7 @@ public sealed record PendingFeatures(bool MemoryCardWrites, bool InternalHdd = f
 #if DEBUG
     public static PendingFeatures Current { get; } = new(MemoryCardWrites: true, InternalHdd: true, NetworkLibrary: true, English: true, SuperNintendo: true, Ps1Fixes: true);
 #else
-    public static PendingFeatures Current { get; } = new(MemoryCardWrites: false, InternalHdd: false, NetworkLibrary: false, English: true, SuperNintendo: false, Ps1Fixes: false);
+    public static PendingFeatures Current { get; } = new(MemoryCardWrites: false, InternalHdd: false, NetworkLibrary: false, English: true, SuperNintendo: true, Ps1Fixes: false);
 #endif
 
     /// <summary>The option that shows the goal "HD interno do PS2 (exFAT)" in the distributed program, for the test with a real disk.</summary>

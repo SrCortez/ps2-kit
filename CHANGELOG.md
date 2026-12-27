@@ -7,6 +7,13 @@ O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre
 
 ## [Ainda não lançado]
 
+## [0.18.0] — 2026-12-27 (versão de testes)
+
+- **Super Nintendo à mostra:** a seção Super Nintendo da aba Apps, que só abria com `--super-nintendo`, agora aparece
+  para todos. Ela põe as suas ROMs no pendrive, cada jogo como um item da lista de Apps do OPL, com nome e capa. Num PS2
+  já vimos os jogos na lista e as capas; se cada jogo abre ainda não foi conferido, e a seção avisa isso. O catálogo de
+  traduções continua fechado: por enquanto a tradução é só por arquivo seu.
+
 ## [0.17.0] — 2026-12-26 (versão de testes)
 
 - **Conferência depois de gravar:** ao pôr um jogo no pendrive (inteiro, em partes ou comprimido), o programa agora lê o
