@@ -107,4 +107,17 @@ public class VmcStoreTests : IDisposable
         Assert.False(list[1].Valid);
         Assert.False(list[1].Fragmented);
     }
+
+    [Fact]
+    public async Task A_card_the_drive_did_not_keep_is_refused_and_leaves_nothing()
+    {
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            var e = await Assert.ThrowsAsync<StickEditException>(() => new VmcStore(_ => 1).CreateAsync(_root, "a", 8, CancellationToken.None));
+            Assert.Equal(PS2Kit.Core.Copy.WriteNotKeptException.Text, e.Message);
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "VMC")));
+    }
 }

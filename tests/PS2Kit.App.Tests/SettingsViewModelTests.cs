@@ -480,6 +480,28 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void Check_what_was_written_box_starts_on_saves_at_once_and_says_why_it_matters()
+    {
+        _backend.Settings = new AppSettings(@"D:\Jogos", null, false);
+        var vm = new SettingsViewModel(_backend, _dialogs);
+        Assert.True(vm.VerifyWrites);
+
+        var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
+        vm.PropertyChanged += (_, e) => raised.Enqueue(e.PropertyName);
+        vm.VerifyWrites = false;
+
+        Assert.Contains(nameof(SettingsViewModel.VerifyWrites), raised);
+        Assert.Equal(new AppSettings(@"D:\Jogos", null, false) { SkipWriteCheck = true }, _backend.LoadSettings());
+        Assert.False(new SettingsViewModel(_backend, _dialogs).VerifyWrites);
+
+        vm.VerifyWrites = true;
+        Assert.False(_backend.LoadSettings().SkipWriteCheck);
+
+        Assert.Contains("recomendado", Strings.Settings_VerifyWrites);
+        Assert.Contains("trava no PS2", Strings.Settings_VerifyWritesHint);
+    }
+
+    [Fact]
     public void Newest_apps_box_starts_off_and_saves_at_once_keeping_the_other_settings()
     {
         _backend.Settings = new AppSettings(@"D:\Jogos", null, false);

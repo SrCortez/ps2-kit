@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using PS2Kit.Core.Cache;
+using PS2Kit.Core.Copy;
 using PS2Kit.Core.Games;
 using PS2Kit.Core.Net;
 using PS2Kit.Core.Sharing;
@@ -221,12 +222,12 @@ public sealed partial class ArtInstaller
         if (converter is not null && (redraw || !GoesAsIs(from)))
         {
             ext = ".png";
-            WriteAtomic(Path.Combine(artDir, stem + ext), tmp => converter.Convert(from, slot, tmp), files);
+            WriteAtomic(Path.Combine(artDir, stem + ext), tmp => { converter.Convert(from, slot, tmp); WrittenCheck.VerifyKept(tmp); }, files);
         }
         else
         {
             if (converter is not null) ext = ".png";   // a PNG named .jpg: OPL only opens the .png name
-            WriteAtomic(Path.Combine(artDir, stem + ext), tmp => File.Copy(from, tmp, overwrite: true), files);   // own .part
+            WriteAtomic(Path.Combine(artDir, stem + ext), tmp => { File.Copy(from, tmp, overwrite: true); WrittenCheck.VerifyCopy(from, tmp); }, files);   // own .part
         }
         files.Delete(Path.Combine(artDir, stem + (ext == ".png" ? ".jpg" : ".png")));
     }

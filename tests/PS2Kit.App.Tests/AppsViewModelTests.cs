@@ -792,6 +792,8 @@ public sealed class AppsViewModelTests
         var datedName = new CatalogRow(new CatalogEntry(Recipe("wlaunchelf", "wLaunchELF"), false, null, "03/12/2026", date, Tested: true));
 
         Assert.Equal("Versão 1.2.0 Beta 2271 (de 03/12/2026) · versão testada", tested.VersionText);
+        var rebuilt = new CatalogRow(new CatalogEntry(Recipe("opl", "Open PS2 Loader"), false, null, "1.2.0 Beta 2271", date, Tested: true, Rebuilt: true));
+        Assert.Equal("Versão 1.2.0 Beta 2271 (de 03/12/2026) · mesma versão da testada, publicada de novo pela fonte", rebuilt.VersionText);
         Assert.Equal("Versão 1.2.0 Beta 2280 (de 03/12/2026)", newest.VersionText);
         Assert.Equal("Versão 03/12/2026 · versão testada", datedName.VersionText);
     }

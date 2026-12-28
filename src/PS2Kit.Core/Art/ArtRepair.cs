@@ -66,6 +66,7 @@ public static partial class ArtRepair
             // A .png already there is what OPL shows today: the .jpg is only put aside.
             var convert = isPng || !File.Exists(target);
             if (convert) converter.Convert(file, Enum.Parse<ArtType>(TypeAtTheEnd().Match(file).Groups["type"].Value, ignoreCase: true), part);
+            if (convert) Copy.WrittenCheck.VerifyKept(part);
             KeepOriginal(file, keepDir);
             if (convert) File.Move(part, target, overwrite: true);
             if (!isPng) File.Delete(file);

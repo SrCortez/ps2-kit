@@ -750,6 +750,7 @@
   <data name="AppCenter_LeftoverFailText" xml:space="preserve"><value>No pude borrar la carpeta que la app dejó en la memoria USB. Cierra las ventanas abiertas en ella y bórrala desde Windows.</value></data>
   <data name="AppCenter_BuildKitAsync" xml:space="preserve"><value>Kit del OPL guardado en la carpeta {0} de la memoria USB. La guía paso a paso está en el archivo LEIA-ME-ATUALIZAR.txt.</value></data>
   <data name="AppCenter_KitNewestText" xml:space="preserve"><value>Fue con la versión más nueva, todavía no probada con PS2 Kit, de: {0}.</value></data>
+  <data name="AppCenter_RebuiltText" xml:space="preserve"><value>La fuente volvió a publicar, con el mismo número de versión que la probada, el archivo de: {0}. Ese es el archivo usado.</value></data>
   <data name="AppCenter_CauseText" xml:space="preserve"><value>GitHub limitó las consultas por ahora</value></data>
   <data name="AppCenter_CauseText2" xml:space="preserve"><value>no hay internet</value></data>
   <data name="AppCenter_FromCacheText" xml:space="preserve"><value>GitHub limitó las consultas por ahora: instalé la versión que ya estaba descargada{0}.</value></data>
@@ -1104,6 +1105,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>Deshice la corrección anterior, pero la nueva no entró: la carpeta del juego no estaba como la mostraba la ventana. Elige la corrección de nuevo y comprueba lo que va a cambiar.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (carpeta {1}) se quedó: es igual al de la corrección, pero la copia de tu archivo antiguo (.antes-da-correcao) ya no está allí. Si no quieres ese archivo, bórralo a mano.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>La carpeta {0} no volvió a lo que era.</value></data>
-  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>La memoria USB no guardó el juego tal como se grabó: al leerlo de vuelta, el contenido salió distinto. El juego no quedó en la memoria. Intenta grabarlo de nuevo; si se repite, la memoria está defectuosa: usa otra o ejecuta &quot;Probar si es falsa&quot; después de formatear.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>La memoria USB no guardó lo que se grabó: al leerlo de vuelta, el contenido salió distinto. El archivo defectuoso no quedó en la memoria. Intenta grabarlo de nuevo; si se repite, la memoria está defectuosa: usa otra o ejecuta &quot;Probar si es falsa&quot; después de formatear.</value></data>
   <data name="WrittenCheck_Stage" xml:space="preserve"><value>Comprobando lo que se grabó</value></data>
 </root>

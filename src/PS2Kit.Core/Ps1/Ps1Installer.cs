@@ -74,7 +74,7 @@ public static class Ps1Installer
                 meter.Add(disc.VcdBytes);
                 continue;
             }
-            await WriteVcdAsync(disc, path, meter, ct).ConfigureAwait(false);
+            await WriteVcdAsync(disc, path, meter, progress, ct).ConfigureAwait(false);
         }
 
         var disc1Folder = Path.Combine(pops, FolderName(game, discs[0].Number));
@@ -120,6 +120,7 @@ public static class Ps1Installer
         try
         {
             await File.WriteAllTextAsync(tmp, text, Utf8NoBom, CancellationToken.None).ConfigureAwait(false);
+            await WrittenCheck.VerifyBytesAsync(tmp, Utf8NoBom.GetBytes(text), CancellationToken.None).ConfigureAwait(false);
             File.Move(tmp, path, overwrite: true);
         }
         finally
@@ -139,7 +140,9 @@ public static class Ps1Installer
         var tmp = vmc + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllBytesAsync(tmp, BlankVmc.Create(), ct).ConfigureAwait(false);
+            var blank = BlankVmc.Create();
+            await File.WriteAllBytesAsync(tmp, blank, ct).ConfigureAwait(false);
+            await WrittenCheck.VerifyBytesAsync(tmp, blank, ct).ConfigureAwait(false);
             File.Move(tmp, vmc, overwrite: true);
         }
         finally
@@ -166,10 +169,16 @@ public static class Ps1Installer
         }
     }
 
-    private static async Task WriteVcdAsync(Ps1Disc disc, string path, Meter meter, CancellationToken ct)
+    /// <summary>
+    /// One VCD, written as <c>.part</c> and read back from the device before it takes its name: a drive that did not keep
+    /// what was written (<see cref="WriteNotKeptException"/>) leaves no VCD behind.
+    /// </summary>
+    private static async Task WriteVcdAsync(Ps1Disc disc, string path, Meter meter, IProgress<CopyProgress>? progress,
+        CancellationToken ct)
     {
         var part = path + ".part";
         if (File.Exists(part)) File.Delete(part);
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         try
         {
             switch (disc.Kind)
@@ -183,11 +192,11 @@ public static class Ps1Installer
                     var header = VcdHeader.Build(cue, bins.Select(b => new FileInfo(b).Length).ToList());
                     CheckSize(header.Length + bins.Sum(b => new FileInfo(b).Length), disc);
                     await using var dst = OpenPart(part, disc.VcdBytes);
-                    await WriteAsync(dst, header, meter, ct).ConfigureAwait(false);
+                    await WriteAsync(dst, header, meter, sha, ct).ConfigureAwait(false);
                     foreach (var bin in bins)
                     {
                         await using var src = OpenRead(bin);
-                        await CopyAsync(src, dst, meter, ct).ConfigureAwait(false);
+                        await CopyAsync(src, dst, meter, sha, ct).ConfigureAwait(false);
                     }
                     Finish(dst, disc);
                     break;
@@ -199,14 +208,14 @@ public static class Ps1Installer
                     var header = VcdHeader.Build(cue, bins.Select(b => b.Length).ToList());
                     CheckSize(header.Length + bins.Sum(b => b.Length), disc);
                     await using var dst = OpenPart(part, disc.VcdBytes);
-                    await WriteAsync(dst, header, meter, ct).ConfigureAwait(false);
+                    await WriteAsync(dst, header, meter, sha, ct).ConfigureAwait(false);
                     foreach (var bin in bins)
                     {
                         // The zip may have been damaged since the list read it: the CRC of each BIN is checked before
                         // the VCD gets its final name (a stored entry is not checked by .NET itself).
                         var crc = new Crc32();
                         await using (var src = bin.Open())
-                            await PipelinedCopy.CopyAsync(src, dst, BufferSize, (b, n) => crc.Append(b.AsSpan(0, n)),
+                            await PipelinedCopy.CopyAsync(src, dst, BufferSize, (b, n) => { crc.Append(b.AsSpan(0, n)); sha.AppendData(b, 0, n); },
                                 n => meter.Add(n), ct).ConfigureAwait(false);
                         if (crc.Value != bin.Crc32) throw new InvalidDataException("CRC");
                     }
@@ -218,11 +227,12 @@ public static class Ps1Installer
                     CheckSize(new FileInfo(disc.Path).Length, disc);
                     await using var dst = OpenPart(part, disc.VcdBytes);
                     await using var src = OpenRead(disc.Path);
-                    await CopyAsync(src, dst, meter, ct).ConfigureAwait(false);
+                    await CopyAsync(src, dst, meter, sha, ct).ConfigureAwait(false);
                     Finish(dst, disc);
                     break;
                 }
             }
+            await WrittenCheck.VerifyAsync(part, Convert.ToHexStringLower(sha.GetHashAndReset()), progress, ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             File.Move(part, path, overwrite: true);
         }
@@ -256,15 +266,16 @@ public static class Ps1Installer
         dst.Flush(true);
     }
 
-    private static async Task WriteAsync(Stream dst, byte[] data, Meter meter, CancellationToken ct)
+    private static async Task WriteAsync(Stream dst, byte[] data, Meter meter, IncrementalHash sha, CancellationToken ct)
     {
+        sha.AppendData(data);
         await dst.WriteAsync(data, ct).ConfigureAwait(false);
         meter.Add(data.Length);
     }
 
-    private static async Task CopyAsync(Stream src, Stream dst, Meter meter, CancellationToken ct)
+    private static async Task CopyAsync(Stream src, Stream dst, Meter meter, IncrementalHash sha, CancellationToken ct)
     {
-        await PipelinedCopy.CopyAsync(src, dst, BufferSize, null, n => meter.Add(n), ct).ConfigureAwait(false);
+        await PipelinedCopy.CopyAsync(src, dst, BufferSize, (b, n) => sha.AppendData(b, 0, n), n => meter.Add(n), ct).ConfigureAwait(false);
     }
 
     /// <summary>The game of a zip the list accepted; a zip without one now was swapped after the list was read.</summary>
@@ -328,6 +339,7 @@ public static class Ps1Installer
                 await src.CopyToAsync(dst, ct).ConfigureAwait(false);
                 dst.Flush(true);
             }
+            await WrittenCheck.VerifyAsync(part, Convert.ToHexStringLower(wanted), null, ct).ConfigureAwait(false);
             File.Move(part, destination, overwrite: true);
         }
         catch

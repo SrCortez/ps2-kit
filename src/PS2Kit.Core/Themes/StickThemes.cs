@@ -94,6 +94,7 @@ public static class StickThemes
             TryDeleteFresh(fresh);
             if (e is not (IOException or UnauthorizedAccessException)) throw;
             throw new StickEditException(!Directory.Exists(root) ? StickGameEdits.StickMissingText
+                : e is Copy.WriteNotKeptException ? e.Message
                 : (uint)e.HResult is 0x80070070 or 0x80070027 ? NoRoomText(package.DeclaredBytes(theme)) : WriteFailText);
         }
     }

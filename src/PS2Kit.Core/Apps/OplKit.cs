@@ -1,5 +1,6 @@
 using System.Text;
 using PS2Kit.Core.Client;
+using PS2Kit.Core.Copy;
 
 namespace PS2Kit.Core.Apps;
 
@@ -95,6 +96,7 @@ public static class OplKit
             try { if (movedOld && !Directory.Exists(kit)) Directory.Move(old, kit); }
             catch (Exception back) when (back is IOException or UnauthorizedAccessException) { }
             TryDelete(staging);
+            if (e is WriteNotKeptException) throw new StickEditException(WriteNotKeptException.Text);
             if (e is IOException or UnauthorizedAccessException)
                 throw new StickEditException(Directory.Exists(root) ? WriteFailText : StickGameEdits.StickMissingText);
             throw;
@@ -130,7 +132,11 @@ public static class OplKit
         var part = target + ".part";
         await using (var src = File.OpenRead(source))
         await using (var dst = File.Create(part))
+        {
             await src.CopyToAsync(dst, ct).ConfigureAwait(false);
+            dst.Flush(true);
+        }
+        await WrittenCheck.VerifyCopyAsync(source, part, ct).ConfigureAwait(false);
         File.Move(part, target, overwrite: true);
     }
 
@@ -138,6 +144,7 @@ public static class OplKit
     {
         var part = target + ".part";
         await File.WriteAllBytesAsync(part, bytes, ct).ConfigureAwait(false);
+        await WrittenCheck.VerifyBytesAsync(part, bytes, ct).ConfigureAwait(false);
         File.Move(part, target, overwrite: true);
     }
 }

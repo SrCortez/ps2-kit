@@ -148,7 +148,7 @@ public class TestedVersionTests : IDisposable
         Assert.Contains($"marque \"{AppDownloader.NewestOptionName}\" em Configurações > Apps", e.Message);
         Assert.Contains("versão mais nova do PS2 Kit", e.Message);
         Assert.Empty(Directory.GetFileSystemEntries(Stick));
-        Assert.False(AskedTheApi(http));                                           // a fixed checksum is not "looked up again"
+        Assert.Equal(1, http.Requested.Count(u => u.ToString() == OplApi));        // asked once: is it the tested version built again?
         Assert.Equal(1, http.Requested.Count(u => u.ToString() == OplUrl));
         Assert.False(Directory.Exists(Path.Combine(Cache, "opl")) && Directory.GetDirectories(Path.Combine(Cache, "opl")).Length > 0);
     }
@@ -471,7 +471,7 @@ public class TestedVersionTests : IDisposable
         var center = Center(http);
         await Assert.ThrowsAsync<TestedGoneException>(() => center.InstallAsync(Stick, "opl", true, default));
         Assert.Empty(Directory.GetFileSystemEntries(Stick));
-        Assert.False(AskedTheApi(http));                    // refusing asks nothing of the API
+        Assert.Equal(1, http.Requested.Count(u => u.ToString() == OplApi));   // refusing asks once whether it is the same version
 
         var text = await center.InstallAsync(Stick, "opl", true, default, newestIfTestedGone: true);
 
@@ -551,6 +551,96 @@ public class TestedVersionTests : IDisposable
         Assert.Contains(string.Format(AppCenter.KitNewestText, "Open PS2 Loader, wLaunchELF"), text);
         Assert.Equal(neuOpl, File.ReadAllBytes(Path.Combine(Stick, "KIT-OPL", "BOOT", "BOOT.ELF")));
         Assert.Equal(neuWl, File.ReadAllBytes(Path.Combine(Stick, "KIT-OPL", "BOOT", "BOOT2.ELF")));
+    }
+
+    // ---- the source built the tested version again (a rolling "latest" tag): same number, other bytes, no question
+
+    /// <summary>The OPL release as GitHub announces it after a rebuild: the file names still carry the tested version number.</summary>
+    private static void PublishRebuiltOpl(FakeHttpSource http, byte[] opl)
+    {
+        var lang = Lang7z();
+        http.Respond(OplApi, 200, "{\"assets\":[" + Asset("OPNPS2LD-v1.2.0-Beta-2271-b3a2199.7z", OplUrl + ".7z", opl, "2026-12-06") + ","
+            + Asset("OPNPS2LD.ELF", OplUrl, opl, "2026-12-06") + "," + Asset("OPNPS2LD-LANGS.7z", LangUrl, lang, "2026-12-06") + "]}");
+        http.Respond(OplUrl, 200, opl);
+        http.Respond(LangUrl, 200, lang);
+    }
+
+    [Fact]
+    public async Task The_tested_version_built_again_by_the_source_goes_in_without_a_question_and_the_user_is_told()
+    {
+        var http = new FakeHttpSource();
+        var rebuilt = Elf("opl-recompilado");
+        PublishRebuiltOpl(http, rebuilt);
+
+        var text = await Center(http).InstallAsync(Stick, "opl", false, default);
+
+        Assert.StartsWith("Instalei o Open PS2 Loader (1.2.0 Beta 2271) no pendrive.", text);
+        Assert.Contains(string.Format(AppCenter.RebuiltText, "Open PS2 Loader"), text);
+        Assert.DoesNotContain(AppCenter.NewestInsteadText, text);
+        Assert.Equal(rebuilt, File.ReadAllBytes(Path.Combine(Stick, "APPS", "OPL", "OPNPS2LD.ELF")));
+    }
+
+    [Fact]
+    public async Task The_list_stops_calling_it_tested_once_the_source_is_known_to_have_built_it_again()
+    {
+        var http = new FakeHttpSource();
+        PublishRebuiltOpl(http, Elf("opl-recompilado"));
+        var center = Center(http);
+        Assert.False((await center.ReadAsync(Stick, false, false, default)).Catalog.Single(c => c.Recipe.Id == "opl").Rebuilt);   // nothing known yet
+
+        await center.InstallAsync(Stick, "opl", false, default);
+
+        var entry = (await center.ReadAsync(Stick, false, false, default)).Catalog.Single(c => c.Recipe.Id == "opl");
+        Assert.True(entry.Tested);
+        Assert.True(entry.Rebuilt);
+        Assert.Equal("1.2.0 Beta 2271", entry.Latest);
+    }
+
+    [Fact]
+    public async Task With_the_tested_file_kept_on_this_computer_the_list_still_says_tested()
+    {
+        var http = TestedFiles();
+        var center = Center(http);
+        await center.InstallAsync(Other, "opl", false, default);
+        PublishRebuiltOpl(http, Elf("opl-recompilado"));
+        _newest = true;
+        await center.ReadAsync(Stick, true, true, default);   // the lookup learns of the rebuild
+        _newest = false;
+
+        Assert.False((await center.ReadAsync(Stick, false, false, default)).Catalog.Single(c => c.Recipe.Id == "opl").Rebuilt);
+    }
+
+    [Fact]
+    public async Task In_the_kit_only_the_app_with_another_version_is_asked_about()
+    {
+        var http = new FakeHttpSource();
+        var rebuilt = Elf("opl-recompilado");
+        var neuWl = Elf("wl-novo");
+        Publish(http, rebuilt, neuWl, "2026-12-06");
+        PublishRebuiltOpl(http, rebuilt);
+        var center = Center(http);
+
+        var e = await Assert.ThrowsAsync<TestedGoneException>(() => center.BuildKitAsync(Stick, default));
+
+        Assert.Equal(["wLaunchELF"], e.Apps.Select(a => a.Title).ToArray());   // a date is not a version number: two builds, two versions
+        Assert.Empty(Directory.GetFileSystemEntries(Stick));
+
+        var text = await center.BuildKitAsync(Stick, default, newestIfTestedGone: true);
+
+        Assert.Contains(string.Format(AppCenter.KitNewestText, "wLaunchELF"), text);
+        Assert.Contains(string.Format(AppCenter.RebuiltText, "Open PS2 Loader"), text);
+        Assert.Equal(rebuilt, File.ReadAllBytes(Path.Combine(Stick, "KIT-OPL", "BOOT", "BOOT.ELF")));
+        Assert.Equal(neuWl, File.ReadAllBytes(Path.Combine(Stick, "KIT-OPL", "BOOT", "BOOT2.ELF")));
+    }
+
+    [Fact]
+    public async Task A_lookup_that_fails_is_not_taken_as_the_same_version()
+    {
+        var http = new FakeHttpSource().Respond(OplUrl, 200, Elf("opl-recompilado"));   // the API answers 404
+
+        await Assert.ThrowsAsync<TestedGoneException>(() => Center(http).InstallAsync(Stick, "opl", false, default));
+
+        Assert.Empty(Directory.GetFileSystemEntries(Stick));
     }
 
     [Fact]

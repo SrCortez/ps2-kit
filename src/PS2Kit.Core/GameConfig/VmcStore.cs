@@ -82,6 +82,7 @@ public sealed class VmcStore(Func<string, int> countExtents)
             if (File.Exists(path + ".anterior") || File.Exists(path + ".troca")) throw new InvalidOperationException(KeptCopyText);
             await using (var fs = new FileStream(files.NewFile(part), FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.SequentialScan))
                 await VmcImage.WriteAsync(fs, sizeMb, DateTime.UtcNow, ct);
+            await Task.Run(() => Copy.WrittenCheck.VerifyKept(part), ct);
             files.Move(part, path);
             moved = true;
             if (countExtents(path) > 1)
@@ -102,7 +103,7 @@ public sealed class VmcStore(Func<string, int> countExtents)
             TryDelete(part, files);
             if (moved) TryDelete(path, files);
             if (!Directory.Exists(root)) throw new StickEditException(StickGameEdits.StickMissingText);
-            throw new StickEditException(CreateFailedText);
+            throw new StickEditException(e is Copy.WriteNotKeptException ? e.Message : CreateFailedText);
         }
         catch (Exception ex)
         {

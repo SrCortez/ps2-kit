@@ -612,6 +612,7 @@ Detalles técnicos: {3}</value></data>
   <data name="Delete_AndMore" xml:space="preserve"><value>y {0} archivos más</value></data>
   <data name="Delete_ArtGoes" xml:space="preserve"><value>Las imágenes de este juego también salen.</value></data>
   <data name="Delete_SavesKept" xml:space="preserve"><value>La carpeta {0} se queda, con la memory card, las partidas guardadas y la configuración del juego (CHEATS.TXT), que vuelve a valer si se copia el juego de nuevo.</value></data>
+  <data name="Delete_ExtrasKept" xml:space="preserve"><value>La configuración, los trucos y la memory card virtual de este juego se quedan en la memoria USB y vuelven a valer si se copia el juego de nuevo. Para quitarlos, usa “Limpiar restos…”.</value></data>
   <data name="Delete_Confirm" xml:space="preserve"><value>Borrar</value></data>
   <data name="Delete_Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="Delete_Title" xml:space="preserve"><value>Borrar juego</value></data>
@@ -744,6 +745,7 @@ Detalles técnicos: {3}</value></data>
   <data name="Apps_Version" xml:space="preserve"><value>Versión {0}</value></data>
   <data name="Apps_VersionDated" xml:space="preserve"><value>Versión {0} (del {1})</value></data>
   <data name="Apps_VersionTested" xml:space="preserve"><value>{0} · versión probada</value></data>
+  <data name="Apps_VersionRebuilt" xml:space="preserve"><value>{0} · misma versión que la probada, publicada de nuevo por la fuente</value></data>
   <data name="Apps_TestedGoneQuestion" xml:space="preserve"><value>La versión probada de {0} ya no está disponible en la fuente: el proyecto publicó una versión más nueva en su lugar. ¿Quieres instalar la más nueva? Todavía no se ha probado con el PS2 Kit.</value></data>
   <data name="Apps_TestedGoneQuestionMany" xml:space="preserve"><value>Las versiones probadas de estas apps ya no están disponibles en la fuente, porque los proyectos publicaron versiones más nuevas en su lugar: {0}. ¿Quieres instalar las más nuevas? Todavía no se han probado con el PS2 Kit.</value></data>
   <data name="Apps_TestedGoneDeclined" xml:space="preserve"><value>No instalé nada: la memoria USB sigue como estaba. Para usar la versión probada, busca una versión más nueva del PS2 Kit.</value></data>
@@ -1557,7 +1559,7 @@ No se pierde ninguna imagen: cada original se copia antes de cambiarse. Con much
   <data name="Snes_CreditsReadMe" xml:space="preserve"><value>Léame del archivo:</value></data>
   <data name="Snes_CreditsNoReadMe" xml:space="preserve"><value>El archivo descargado no trajo léame.</value></data>
   <data name="Snes_CreditsNotDownloaded" xml:space="preserve"><value>El léame aparece aquí después de hacer clic en Traducir.</value></data>
-  <data name="Snes_CatalogNote" xml:space="preserve"><value>Traducciones del catálogo de PS2 Kit: el archivo se descarga de la fuente del grupo en el momento y se comprueba antes de usarlo.</value></data>
+  <data name="Snes_CatalogNote" xml:space="preserve"><value>Traducciones del catálogo de PS2 Kit: el programa indica la traducción y la página del grupo que la hizo. Descarga el archivo en “Abrir sitio” y aplícalo con “Traducción…”.</value></data>
   <data name="Reason_SnesDownloading" xml:space="preserve"><value>Espera a que termine la descarga de la traducción, o cancélala.</value></data>
   <data name="Reason_SnesNoTranslation" xml:space="preserve"><value>El catálogo no tiene traducción para esta ROM. Usa “Traducción…” con un archivo de la computadora.</value></data>
   <data name="Reason_SnesOnlySite" xml:space="preserve"><value>PS2 Kit no descarga esta traducción. Haz clic en Abrir sitio y descárgala en el sitio del grupo.</value></data>
@@ -1635,4 +1637,7 @@ Si ya tienes el archivo de la lista, haz clic en No para elegir el archivo.</val
   <data name="AppSource_neutrino" xml:space="preserve"><value>github.com/ps2max32/neutrino (licencia AFL-3.0)</value></data>
   <data name="AppSource_cheatdevice" xml:space="preserve"><value>github.com/root670/CheatDevicePS2 (licencia GPL-3.0)</value></data>
   <data name="AppSource_snes9x" xml:space="preserve"><value>github.com/MrSlopster/snes9x-ps2 (licencia Snes9x, uso no comercial)</value></data>
+  <data name="Settings_WritingTitle" xml:space="preserve"><value>Grabación</value></data>
+  <data name="Settings_VerifyWrites" xml:space="preserve"><value>Comprobar lo que se grabó en la memoria USB (recomendado)</value></data>
+  <data name="Settings_VerifyWritesHint" xml:space="preserve"><value>Marcada: después de grabar, el PS2 Kit lee todo de vuelta directamente de la memoria USB y lo compara con el original. Así descubre la memoria que no dio ningún error pero guardó el archivo dañado; sin esto, solo te enteras cuando el juego se cuelga en la PS2. La comprobación suma más o menos un 60% al tiempo de grabación. Desmárcala solo si tienes prisa y confías en la memoria.</value></data>
 </root>

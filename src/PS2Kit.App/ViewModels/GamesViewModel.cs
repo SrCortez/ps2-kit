@@ -1101,6 +1101,7 @@ public sealed partial class GamesViewModel : ObservableObject
             lines.Add("");
             lines.Add(string.Format(Format.Culture, Strings.Delete_SavesKept, Path.GetRelativePath(root, kept)));
         }
+        if (plan.ExtrasKept && original is null) { lines.Add(""); lines.Add(Strings.Delete_ExtrasKept); }
         return string.Join("\n", lines);
     }
 

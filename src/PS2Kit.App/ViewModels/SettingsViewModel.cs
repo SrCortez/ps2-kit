@@ -40,6 +40,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _newestApps = settings.NewestApps;
         _librarySubfolders = !settings.LibraryTopFolderOnly;
         _checkProgramUpdates = settings.CheckProgramUpdates;
+        _verifyWrites = !settings.SkipWriteCheck;
         LoadNetwork(network, nests);
     }
 
@@ -57,6 +58,24 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (_newestApps == value) return;
             _newestApps = value;
             _backend.SaveSettings(_backend.LoadSettings() with { NewestApps = value });
+            OnPropertyChanged();
+        }
+    }
+
+    private bool _verifyWrites;
+
+    /// <summary>
+    /// The "Conferir o que foi gravado no pendrive" box (ticked by default): unticked, nothing written is read back from the
+    /// device. Changing it saves at once; the program applies it to the next recording.
+    /// </summary>
+    public bool VerifyWrites
+    {
+        get => _verifyWrites;
+        set
+        {
+            if (_verifyWrites == value) return;
+            _verifyWrites = value;
+            _backend.SaveSettings(_backend.LoadSettings() with { SkipWriteCheck = !value });
             OnPropertyChanged();
         }
     }

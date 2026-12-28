@@ -150,6 +150,17 @@
                     </StackPanel>
                 </Border>
 
+                <TextBlock Text="{x:Static app:Strings.Settings_WritingTitle}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox IsChecked="{Binding VerifyWrites}">
+                            <TextBlock Text="{x:Static app:Strings.Settings_VerifyWrites}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="{x:Static app:Strings.Settings_VerifyWritesHint}" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="{x:Static app:Strings.About_Title}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>

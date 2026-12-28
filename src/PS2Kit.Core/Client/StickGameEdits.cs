@@ -13,9 +13,13 @@ public sealed class StickEditException(string message, Exception? inner) : Excep
     public StickEditException(string message) : this(message, null) { }
 }
 
-/// <summary>What <see cref="StickGameEdits.Delete"/> will remove. <c>KeptFolder</c> (the PS1 memory card folder) is never deleted.</summary>
+/// <summary>
+/// What <see cref="StickGameEdits.Delete"/> will remove. <c>KeptFolder</c> (the PS1 memory card folder) is never deleted.
+/// <c>ExtrasKept</c>: the PS2 game leaves its settings, cheats or virtual memory card behind (they go by the code of the game
+/// and only "Limpar sobras" removes them), so the question can say so.
+/// </summary>
 public sealed record DeletePlan(InstalledGame Game, IReadOnlyList<string> Files, IReadOnlyList<string> Folders,
-    IReadOnlyList<string> ArtFiles, string? KeptFolder);
+    IReadOnlyList<string> ArtFiles, string? KeptFolder, bool ExtrasKept = false);
 
 /// <summary>
 /// Renames and deletes one game on the stick. Every path is checked with <see cref="Inside"/> right before it is
@@ -154,7 +158,21 @@ public static class StickGameEdits
             artKey = KeepArt(game, all) ? null : game.Code?.Value;
         }
 
-        return new DeletePlan(game, files, folders, artKey is null ? [] : ArtFilesOf(root, artKey), kept);
+        // Another copy with the same code still uses the settings: then nothing is "left behind".
+        var extras = game.Storage != GameStorage.Ps1 && artKey is not null && HasExtras(root, artKey);
+        return new DeletePlan(game, files, folders, artKey is null ? [] : ArtFilesOf(root, artKey), kept, extras);
+    }
+
+    /// <summary>True when the stick holds settings (<c>CFG</c>), cheats (<c>CHT</c>) or a virtual memory card (<c>VMC</c>) named after the code.</summary>
+    private static bool HasExtras(string root, string code)
+    {
+        try
+        {
+            if (File.Exists(Path.Combine(root, "CFG", code + ".cfg")) || File.Exists(Path.Combine(root, "CHT", code + ".cht"))) return true;
+            var vmc = Path.Combine(root, "VMC");
+            return Directory.Exists(vmc) && Directory.EnumerateFiles(vmc, code + "_*.bin").Any();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
 
     /// <summary>True when the folder holds only this launcher and its own support files (title.cfg, icons); no subfolders.</summary>

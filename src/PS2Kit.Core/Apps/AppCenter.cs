@@ -8,8 +8,12 @@ namespace PS2Kit.Core.Apps;
 /// One catalog app: whether it is on the stick and which version (null when unknown), and the version "Instalar" brings
 /// (<c>Latest</c>, null when no release is known yet). <c>Tested</c>: that version is the one tried with this PS2 Kit.
 /// </summary>
+/// <param name="Rebuilt">
+/// With <paramref name="Tested"/>: the last answer of the source shows the tested version number with other bytes (built again),
+/// and this computer has no copy of the tested file, so "Instalar" brings the rebuilt one. The screen then does not call it "tested".
+/// </param>
 public sealed record CatalogEntry(AppRecipe Recipe, bool OnStick, string? Version, string? Latest = null, DateTimeOffset? LatestDate = null,
-    bool Tested = false);
+    bool Tested = false, bool Rebuilt = false);
 
 /// <summary>What the Apps tab shows: the stick's apps, the catalog, and one notice about the version lookup (or null).</summary>
 public sealed record AppsSnapshot(IReadOnlyList<StickApp> OnStick, IReadOnlyList<CatalogEntry> Catalog, string? Notice);
@@ -137,9 +141,24 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
             var found = onStick.FirstOrDefault(a => r.Id.Equals(a.AppId, StringComparison.OrdinalIgnoreCase));
             releases.TryGetValue(r.Id, out var release);
             return new CatalogEntry(r, found is not null, found?.InstalledVersion,
-                string.IsNullOrWhiteSpace(release?.Version) ? null : release.Version, release?.Date, r.IsTestedPin);
+                string.IsNullOrWhiteSpace(release?.Version) ? null : release.Version, release?.Date, r.IsTestedPin,
+                r.IsTestedPin && RebuiltAtSource(r));
         }).ToList();
         return new AppsSnapshot(onStick, catalog, notice);
+    }
+
+    /// <summary>
+    /// What is already known, with no request: the source last announced the tested version number with another checksum
+    /// (see <see cref="SameVersionPublishedAsync"/>) and the tested file is not kept on this computer.
+    /// </summary>
+    private bool RebuiltAtSource(AppRecipe pinned)
+    {
+        var recipe = _recipes.Apps.FirstOrDefault(a => a.Id.Equals(pinned.Id, StringComparison.OrdinalIgnoreCase));
+        if (recipe is not { ReleaseApi: not null, Tested: { Version.Length: > 0 } tested } || tested.Version.Contains('/')) return false;
+        if (_releases.Cached(recipe) is not { } known || !known.Version.Equals(tested.Version, StringComparison.Ordinal)) return false;
+        var asset = known.Assets.FirstOrDefault(a => a.Name.Equals(recipe.Asset, StringComparison.OrdinalIgnoreCase));
+        if (asset is not { Sha256.Length: > 0 } || asset.Sha256.Equals(tested.Sha256, StringComparison.OrdinalIgnoreCase)) return false;
+        return !_downloader.Known(recipe.Id).Any(k => tested.Sha256.Equals(k.AssetSha256, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Asks GitHub (forced) about the apps that have a tested build and says which ones have another build published now; null when none.</summary>
@@ -227,6 +246,7 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         // The tested build was asked for and this recipe has none: the newest went in, and the user is told.
         if (!newestWanted && !recipe.Pinned().IsTestedPin && recipe.ReleaseApi is not null) text += " " + NoTestedText;
         if (fetch.UsedNewest) text += " " + NewestInsteadText;
+        if (fetch.UsedRebuilt) text += " " + string.Format(RebuiltText, string.Join(", ", fetch.RebuiltTitles));
         return languagePackage is null ? text : text + LanguageSuffix;
     }
 
@@ -293,6 +313,7 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
         var text = TextFormat.With(Texts.AppCenter_BuildKitAsync, OplKit.FolderName);
         var reason = new[] { opl, wl, lang }.FirstOrDefault(p => p is { FromCache: true })?.FallbackReason;
         if (fetch.UsedNewest) text += " " + string.Format(KitNewestText, string.Join(", ", fetch.NewestTitles));
+        if (fetch.UsedRebuilt) text += " " + string.Format(RebuiltText, string.Join(", ", fetch.RebuiltTitles));
         return reason is null ? text : text + " " + reason;
     }
 
@@ -300,16 +321,38 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
     public static string KitNewestText => Texts.AppCenter_KitNewestText;
 
     /// <summary>
+    /// Said when the source published the file of the apps named in {0} again under the tested version number (a rolling
+    /// "latest" tag rebuilt): it went in without a question, and the user is told.
+    /// </summary>
+    public static string RebuiltText => Texts.AppCenter_RebuiltText;
+
+    /// <summary>
+    /// True when what the source publishes now carries the very version number that was tested: the same version built again,
+    /// with other bytes. Asked of GitHub at that moment; any trouble in the lookup is a "no" (the question is asked as before).
+    /// A version that is only a date (no number in the file names) never counts: two builds of one day are not the same build.
+    /// </summary>
+    private async Task<bool> SameVersionPublishedAsync(AppRecipe recipe, CancellationToken ct)
+    {
+        if (recipe.ReleaseApi is null || recipe.Tested is not { Version.Length: > 0 } tested || tested.Version.Contains('/')) return false;
+        var check = await _releases.GetAsync(recipe, true, ct).ConfigureAwait(false);
+        return check.Notice is null && check.Release is { } release && release.Version.Equals(tested.Version, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The downloads of one action. A tested build that is gone from its source does not stop the others: they are all tried,
-    /// so one refusal names every app, or, once the user said yes, each of them gets the newest instead.
+    /// so one refusal names every app, or, once the user said yes, each of them gets the newest instead. The same version
+    /// published again by the source (see <see cref="SameVersionPublishedAsync"/>) is not "gone": it goes in without a question.
     /// </summary>
     private sealed class Fetch(AppCenter center, bool newestWanted, bool newestIfTestedGone, CancellationToken ct)
     {
         private readonly List<(AppRecipe Recipe, TestedGoneException Error)> _gone = new();
         private readonly List<string> _newestTitles = new();
+        private readonly List<string> _rebuiltTitles = new();
 
         public bool UsedNewest => _newestTitles.Count > 0;
         public IReadOnlyList<string> NewestTitles => _newestTitles;
+        public bool UsedRebuilt => _rebuiltTitles.Count > 0;
+        public IReadOnlyList<string> RebuiltTitles => _rebuiltTitles;
 
         /// <summary>The package, or null when the tested build is gone and the newest was not allowed (see <see cref="ThrowIfTestedGone"/>).</summary>
         public async Task<AppPackage?> GetAsync(AppRecipe recipe, IProgress<double>? progress)
@@ -317,14 +360,16 @@ public sealed class AppCenter(IHttpSource http, string cacheRoot, Func<DateTimeO
             try { return await center.DownloadAsync(Effective(recipe, newestWanted), ct, progress).ConfigureAwait(false); }
             catch (TestedGoneException e)
             {
-                if (!newestIfTestedGone)
+                var rebuilt = await center.SameVersionPublishedAsync(recipe, ct).ConfigureAwait(false);
+                if (!rebuilt && !newestIfTestedGone)
                 {
                     _gone.Add((recipe, e));
                     return null;
                 }
                 var package = await center.DownloadAsync(recipe, ct, progress).ConfigureAwait(false);
-                if (recipe.Kind == AppKind.App) _newestTitles.Add(recipe.Title);
-                else if (_newestTitles.Count == 0) _newestTitles.Add(recipe.Title);
+                // The language pack comes from the same place as its app: naming the app is enough.
+                var titles = rebuilt ? _rebuiltTitles : _newestTitles;
+                if (recipe.Kind == AppKind.App || (_rebuiltTitles.Count == 0 && _newestTitles.Count == 0)) titles.Add(recipe.Title);
                 return package;
             }
         }

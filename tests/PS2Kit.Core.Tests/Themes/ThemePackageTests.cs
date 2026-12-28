@@ -183,6 +183,18 @@ public sealed class ThemePackageTests : ThemeTestBase
         public void Report(double value) => report(value);
     }
 
+    [Fact]
+    public void A_theme_file_the_drive_did_not_keep_is_refused()
+    {
+        using var p = ThemePackage.Open(ZipOf("k.zip", ("thm_Azul/conf_theme.cfg", ConfigBytes), ("thm_Azul/a.png", [1, 2, 3])));
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            Assert.Throws<PS2Kit.Core.Copy.WriteNotKeptException>(() => p.CopyTo(p.Themes[0], Path.Combine(Temp, "naoguardou"), null, default));
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+    }
+
     /// <summary>A file that never ends, whatever size it declared.</summary>
     private sealed class Endless : MemoryStream
     {

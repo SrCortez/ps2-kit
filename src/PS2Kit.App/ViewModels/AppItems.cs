@@ -67,6 +67,7 @@ public sealed class CatalogRow(CatalogEntry entry, TargetFileSystem? fileSystem 
                 var text = date is null || Entry.Latest.Contains(date, StringComparison.Ordinal)
                     ? string.Format(Format.Culture, Strings.Apps_Version, Entry.Latest)
                     : string.Format(Format.Culture, Strings.Apps_VersionDated, Entry.Latest, date);
+                if (Entry.Rebuilt) return string.Format(Format.Culture, Strings.Apps_VersionRebuilt, text);
                 return Entry.Tested ? string.Format(Format.Culture, Strings.Apps_VersionTested, text) : text;
             }
             return string.IsNullOrWhiteSpace(Entry.Version) ? null : string.Format(Format.Culture, Strings.Apps_Version, Entry.Version);

@@ -612,6 +612,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Delete_AndMore" xml:space="preserve"><value>e mais {0} arquivos</value></data>
   <data name="Delete_ArtGoes" xml:space="preserve"><value>As artes deste jogo também saem.</value></data>
   <data name="Delete_SavesKept" xml:space="preserve"><value>A pasta {0} fica, com o cartão de memória, os saves e a configuração do jogo (CHEATS.TXT), que volta a valer se ele for copiado de novo.</value></data>
+  <data name="Delete_ExtrasKept" xml:space="preserve"><value>A configuração, os cheats e o memory card virtual deste jogo ficam no pendrive e voltam a valer se ele for copiado de novo. Para tirar, use “Limpar sobras…”.</value></data>
   <data name="Delete_Confirm" xml:space="preserve"><value>Apagar</value></data>
   <data name="Delete_Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="Delete_Title" xml:space="preserve"><value>Apagar jogo</value></data>
@@ -744,6 +745,7 @@ Descartar o trabalho mesmo assim?</value></data>
   <data name="Apps_Version" xml:space="preserve"><value>Versão {0}</value></data>
   <data name="Apps_VersionDated" xml:space="preserve"><value>Versão {0} (de {1})</value></data>
   <data name="Apps_VersionTested" xml:space="preserve"><value>{0} · versão testada</value></data>
+  <data name="Apps_VersionRebuilt" xml:space="preserve"><value>{0} · mesma versão da testada, publicada de novo pela fonte</value></data>
   <data name="Apps_TestedGoneQuestion" xml:space="preserve"><value>A versão testada do {0} não está mais disponível na fonte: o projeto publicou uma versão mais nova no lugar. Quer instalar a mais nova? Ela ainda não foi testada com o PS2 Kit.</value></data>
   <data name="Apps_TestedGoneQuestionMany" xml:space="preserve"><value>As versões testadas destes apps não estão mais disponíveis na fonte, porque os projetos publicaram versões mais novas no lugar: {0}. Quer instalar as mais novas? Elas ainda não foram testadas com o PS2 Kit.</value></data>
   <data name="Apps_TestedGoneDeclined" xml:space="preserve"><value>Não instalei nada: o pendrive continua como estava. Para usar a versão testada, procure uma versão mais nova do PS2 Kit.</value></data>
@@ -1557,7 +1559,7 @@ Nenhuma arte se perde: cada original é copiada antes de ser trocada. Com muitas
   <data name="Snes_CreditsReadMe" xml:space="preserve"><value>Leia-me do arquivo:</value></data>
   <data name="Snes_CreditsNoReadMe" xml:space="preserve"><value>O arquivo baixado não trouxe leia-me.</value></data>
   <data name="Snes_CreditsNotDownloaded" xml:space="preserve"><value>O leia-me aparece aqui depois de clicar em Traduzir.</value></data>
-  <data name="Snes_CatalogNote" xml:space="preserve"><value>Traduções do catálogo do PS2 Kit: o arquivo é baixado da fonte do grupo na hora e conferido antes de ser usado.</value></data>
+  <data name="Snes_CatalogNote" xml:space="preserve"><value>Traduções do catálogo do PS2 Kit: o programa indica a tradução e a página do grupo que a fez. Baixe o arquivo em “Abrir site” e aplique com “Tradução…”.</value></data>
   <data name="Reason_SnesDownloading" xml:space="preserve"><value>Espere o download da tradução terminar, ou cancele.</value></data>
   <data name="Reason_SnesNoTranslation" xml:space="preserve"><value>O catálogo não tem tradução para esta ROM. Use “Tradução…” com um arquivo do computador.</value></data>
   <data name="Reason_SnesOnlySite" xml:space="preserve"><value>Esta tradução não é baixada pelo PS2 Kit. Clique em Abrir site e baixe no site do grupo.</value></data>
@@ -1635,4 +1637,7 @@ Se você já tem o arquivo da lista, clique em Não para escolher o arquivo.</va
   <data name="AppSource_neutrino" xml:space="preserve"><value>github.com/ps2max32/neutrino (licença AFL-3.0)</value></data>
   <data name="AppSource_cheatdevice" xml:space="preserve"><value>github.com/root670/CheatDevicePS2 (licença GPL-3.0)</value></data>
   <data name="AppSource_snes9x" xml:space="preserve"><value>github.com/MrSlopster/snes9x-ps2 (licença Snes9x, uso não comercial)</value></data>
+  <data name="Settings_WritingTitle" xml:space="preserve"><value>Gravação</value></data>
+  <data name="Settings_VerifyWrites" xml:space="preserve"><value>Conferir o que foi gravado no pendrive (recomendado)</value></data>
+  <data name="Settings_VerifyWritesHint" xml:space="preserve"><value>Marcada: depois de gravar, o PS2 Kit lê tudo de volta direto do pendrive e compara com o original. É assim que ele descobre o pendrive que não deu erro nenhum mas guardou o arquivo com defeito; sem isso, você só fica sabendo quando o jogo trava no PS2. A conferência soma mais ou menos 60% ao tempo de gravação. Desmarque só se estiver com pressa e confiar no pendrive.</value></data>
 </root>

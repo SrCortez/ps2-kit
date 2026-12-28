@@ -750,6 +750,7 @@
   <data name="AppCenter_LeftoverFailText" xml:space="preserve"><value>Could not delete the folder the app left on the USB drive. Close the windows open on it and delete it in Windows.</value></data>
   <data name="AppCenter_BuildKitAsync" xml:space="preserve"><value>OPL Kit saved in the folder {0} of the USB drive. The step-by-step guide is in the file LEIA-ME-ATUALIZAR.txt.</value></data>
   <data name="AppCenter_KitNewestText" xml:space="preserve"><value>It went with the newest version, not yet tested with PS2 Kit, of: {0}.</value></data>
+  <data name="AppCenter_RebuiltText" xml:space="preserve"><value>The source republished, under the same version number as the tested one, the file of: {0}. That is the file used.</value></data>
   <data name="AppCenter_CauseText" xml:space="preserve"><value>GitHub limited the queries for now</value></data>
   <data name="AppCenter_CauseText2" xml:space="preserve"><value>there is no internet</value></data>
   <data name="AppCenter_FromCacheText" xml:space="preserve"><value>GitHub limited the queries for now: installed the version already downloaded{0}.</value></data>
@@ -1104,6 +1105,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>The earlier fix was undone, but the new one did not go in: the game folder was not as the window showed. Choose the fix again and check what will change.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (folder {1}) stayed: it is the same as the fix file, but the copy of your old file (.antes-da-correcao) is no longer there. If you do not want this file, delete it by hand.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>The folder {0} did not go back to what it was.</value></data>
-  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>The USB drive did not keep the game as it was written: read back, the content came out different. The game was not left on the drive. Try saving it again; if it happens again, the drive is faulty: use another drive, or run &quot;Test if it is fake&quot; after formatting.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>The USB drive did not keep what was written: read back, the content came out different. The faulty file was not left on the drive. Try saving it again; if it happens again, the drive is faulty: use another drive, or run &quot;Test if it is fake&quot; after formatting.</value></data>
   <data name="WrittenCheck_Stage" xml:space="preserve"><value>Checking what was written</value></data>
 </root>

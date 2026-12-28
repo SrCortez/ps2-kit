@@ -137,6 +137,34 @@ public sealed class StickGameEditsTests : IDisposable
         Assert.True(File.Exists(other));
     }
 
+    [Theory]
+    [InlineData(@"CFG\SLUS_215.03.cfg")]
+    [InlineData(@"CHT\SLUS_215.03.cht")]
+    [InlineData(@"VMC\SLUS_215.03_0.bin")]
+    public void Delete_says_when_settings_cheats_or_card_stay_and_never_removes_them(string extra)
+    {
+        var p = Touch(@"DVD\SLUS_215.03.God Hand.iso");
+        var kept = Touch(extra);
+        var g = Iso(p);
+        var plan = PlanDelete(Root, g, [g]);
+        Assert.True(plan.ExtrasKept);
+        Assert.Empty(Delete(Root, plan));
+        Assert.True(File.Exists(kept));
+    }
+
+    [Fact]
+    public void Delete_says_nothing_stays_when_there_is_nothing_or_another_copy_uses_it()
+    {
+        var p1 = Touch(@"DVD\SLUS_215.03.God Hand.iso");
+        var g = Iso(p1);
+        Assert.False(PlanDelete(Root, g, [g]).ExtrasKept);
+
+        Touch(@"CFG\SLUS_215.03.cfg");
+        Touch(@"CFG\SLUS_999.99.cfg");
+        var other = Iso(Touch(@"DVD\SLUS_215.03.God Hand 2.iso"));
+        Assert.False(PlanDelete(Root, g, [g, other]).ExtrasKept);
+    }
+
     [Fact]
     public void Delete_keeps_art_while_another_copy_has_the_code()
     {

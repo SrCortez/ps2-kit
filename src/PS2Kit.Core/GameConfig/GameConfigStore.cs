@@ -180,7 +180,7 @@ public sealed class GameConfigStore(VmcStore vmcs)
 
     /// <summary>The pt-BR error of a failed write; a refusal of the network library keeps its own text.</summary>
     private static StickEditException WriteFailed(Exception e) =>
-        e is NetworkLibraryException ? new StickEditException(e.Message, e) : new StickEditException(WriteFailedText);
+        e is NetworkLibraryException or Copy.WriteNotKeptException ? new StickEditException(e.Message, e) : new StickEditException(WriteFailedText);
 
     private void KeepCopy(string root, string path, byte[] old)
     {
@@ -202,6 +202,7 @@ public sealed class GameConfigStore(VmcStore vmcs)
         try
         {
             File.WriteAllBytes(part, bytes);
+            Copy.WrittenCheck.VerifyBytes(part, bytes);
             files.Replace(part, path);
         }
         catch

@@ -212,4 +212,20 @@ public sealed class GameConfigStoreTests : IDisposable
         Assert.False(File.Exists(Cfg));
         _store.Remove(_root, Code);
     }
+
+    [Fact]
+    public void A_setting_the_drive_did_not_keep_is_refused_and_the_old_file_stays()
+    {
+        WriteCfg("$Compatibility=2\r\n");
+        var before = File.ReadAllBytes(Cfg);
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            var e = Assert.Throws<StickEditException>(() => _store.Save(_root, Code, new GameSettings { CompatModes = 1 }));
+            Assert.Equal(PS2Kit.Core.Copy.WriteNotKeptException.Text, e.Message);
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+        Assert.Equal(before, File.ReadAllBytes(Cfg));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "CFG"), "*.part"));
+    }
 }

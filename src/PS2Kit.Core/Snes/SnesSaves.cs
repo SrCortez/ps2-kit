@@ -95,6 +95,7 @@ public static class SnesSaves
                 s.Write(bytes);
                 s.Flush(true);
             }
+            Copy.WrittenCheck.VerifyBytes(part, bytes);
             File.Move(part, target, overwrite: true);
         }
         finally

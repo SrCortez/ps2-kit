@@ -97,4 +97,17 @@ public sealed class Snes9xConfigTests : IDisposable
         Assert.Contains("last_dir=mass:/x", File.ReadAllText(File_));
         Assert.Contains("video_mode=0", File.ReadAllText(File_));
     }
+
+    [Fact]
+    public void A_config_the_drive_did_not_keep_is_refused_and_leaves_no_part()
+    {
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            Assert.Throws<PS2Kit.Core.Copy.WriteNotKeptException>(() => Snes9xConfig.Read(_root).Write(_root));
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+        Assert.False(File.Exists(File_));
+        Assert.False(File.Exists(File_ + ".part"));
+    }
 }

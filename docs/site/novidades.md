@@ -1,5 +1,29 @@
 # Novidades do PS2 Kit
 
+## 0.19.0 — 28/12/2026 (versão de testes)
+
+### Conferência em tudo o que vai para o pendrive
+- A leitura de volta, que já valia para os jogos de PS2, agora vale também para os **apps**, o **kit do OPL**, os jogos
+  de **PlayStation 1**, as **capas**, os jogos de **Super Nintendo**, os **temas**, as **configurações e trapaças** por
+  jogo e o **memory card virtual** novo. Se o pendrive não guardou direito, o arquivo com defeito não fica lá e o
+  programa diz o que fazer.
+- Testado num pendrive de verdade de 64 GB. Só o jogo de PlayStation 1 ainda não foi testado em pendrive.
+- **Dá para desligar:** em **Configurações** há a seção nova **Gravação**, com a caixa "Conferir o que foi gravado no
+  pendrive (recomendado)". Vem marcada. Desmarcada, a gravação fica mais rápida, mas um pendrive que guardou o arquivo
+  com defeito só aparece quando o jogo travar no PS2.
+
+### Apps
+- Quando o projeto de um app publica de novo **a mesma versão** que foi testada, o programa instala sem perguntar e
+  avisa na mensagem. A pergunta continua quando a versão é outra.
+
+### Jogos
+- **Apagar jogo:** a pergunta agora avisa quando a configuração, as trapaças ou o memory card virtual do jogo ficam no
+  pendrive, e diz que o **Limpar sobras…** tira.
+
+### Super Nintendo
+- A frase do catálogo de traduções foi corrigida: o programa **indica** a tradução e a página do grupo que a fez; o
+  arquivo você baixa em **Abrir site** e aplica com **Tradução…**.
+
 ## 0.18.0 — 27/12/2026 (versão de testes)
 
 ### Super Nintendo na lista do OPL

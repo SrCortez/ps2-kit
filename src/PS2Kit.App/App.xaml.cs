@@ -193,6 +193,13 @@ public partial class App : Application
 
         // What a screen starts and does not wait for reports its failure at once, on the screen thread.
         main.ReportUnexpected = ShowUnexpected;
+        // "Conferir o que foi gravado" (Settings): applied now and each time the box changes.
+        PS2Kit.Core.Copy.WriteVerification.Skip = client.LoadSettings().SkipWriteCheck;
+        main.Settings.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName == nameof(SettingsViewModel.VerifyWrites))
+                PS2Kit.Core.Copy.WriteVerification.Skip = !main.Settings.VerifyWrites;
+        };
         var updates = new ProgramUpdates(http, Path.Combine(AppPaths.CacheDir, "versao-nova.json"), () => DateTimeOffset.UtcNow);
         main.FindNewerVersion = version => Task.Run(() => updates.NewerThanAsync(version, CancellationToken.None));
         var window = new MainWindow { DataContext = main };

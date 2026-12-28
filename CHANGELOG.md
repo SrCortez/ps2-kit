@@ -5,7 +5,25 @@ programa, fica em [docs/site/novidades.md](docs/site/novidades.md).
 
 O número da versão fica num lugar só: `Directory.Build.props`. A tela **Sobre** (em Configurações) mostra esse número.
 
-## [Ainda não lançado]
+## [0.19.0] — 2026-12-28 (versão de testes)
+
+- **Conferência em tudo o que vai para o pendrive:** a leitura de volta, que já valia para os jogos de PS2, agora vale
+  também para os apps, o kit do memory card, os jogos de PlayStation 1, as capas e imagens, os jogos de Super Nintendo (o
+  jogo, o emulador e os ajustes), os temas, as configurações e trapaças por jogo e o memory card virtual novo. Se o
+  pendrive não guardou direito, o arquivo com defeito não fica lá e o programa avisa o que fazer. Testado num pendrive de
+  verdade de 64 GB em 28/12: app, kit do memory card, capa, Super Nintendo, tema, configuração, trapaças e memory card
+  virtual. Jogo de PlayStation 1 ainda não foi testado em pendrive.
+- **Conferência pode ser desligada:** em Configurações há a seção nova **Gravação**, com a caixa "Conferir o que foi
+  gravado no pendrive (recomendado)". Vem marcada. Desmarcada, o programa grava sem ler de volta: fica mais rápido, mas
+  um pendrive que guardou o arquivo com defeito só aparece quando o jogo travar no PS2; o texto ao lado explica isso.
+  Testado no pendrive de 64 GB com um jogo de 103 MB: marcada, 35 s e o jogo lido de volta; desmarcada, 22 s.
+- **Apps, mesma versão publicada de novo:** quando a fonte só publica de novo a mesma versão que foi testada (mesmo
+  número, arquivo recompilado), o programa instala sem perguntar e avisa na mensagem. A lista deixa de dizer "versão
+  testada" nesse caso e diz que a versão foi publicada de novo. A pergunta continua quando a versão é outra.
+- **Apagar jogo:** a pergunta agora avisa quando a configuração, as trapaças ou o memory card virtual do jogo ficam no
+  pendrive, e aponta o "Limpar sobras…" para tirar.
+- **Texto do catálogo de traduções corrigido (Super Nintendo):** a frase acima da caixa dizia que o programa baixava
+  o arquivo. Hoje ele só indica a tradução e a página do grupo; a frase agora diz isso e aponta os dois botões.
 
 ## [0.18.0] — 2026-12-27 (versão de testes)
 

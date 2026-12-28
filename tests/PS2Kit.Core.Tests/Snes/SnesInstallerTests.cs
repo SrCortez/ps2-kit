@@ -276,4 +276,17 @@ public sealed class SnesInstallerTests : IDisposable
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken ct) => throw Full();
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default) => throw Full();
     }
+
+    [Fact]
+    public async Task A_game_the_drive_did_not_keep_leaves_nothing()
+    {
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            await Assert.ThrowsAsync<PS2Kit.Core.Copy.WriteNotKeptException>(() => Install(Game("ruim.sfc", SnesTestRoms.LoRom("RUIM"))));
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+        Assert.Empty(AllFiles());
+        Assert.False(Directory.Exists(Path.Combine(Stick, "APPS", "SNES - ruim")));
+    }
 }

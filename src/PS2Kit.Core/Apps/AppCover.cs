@@ -47,6 +47,7 @@ public sealed class AppCovers(IHttpSource http, string cacheRoot, IAppCoverMaker
             try
             {
                 maker.Make(new AppCoverRequest(title, logoPath, logo?.Crop), part);
+                Copy.WrittenCheck.VerifyKept(part);
                 File.Move(part, target, overwrite: false);
             }
             finally

@@ -503,4 +503,21 @@ public sealed class ArtTests : IDisposable
         Assert.False(await new ArtInstaller(new TimeoutHttp(), Cache).DownloadToCacheAsync(missing, default));
         Assert.False(File.Exists(missing.CachePath));
     }
+
+    [Fact]
+    public async Task Art_the_drive_did_not_keep_is_not_installed()
+    {
+        var http = WithScreens(2);
+        var o = await new ArtCatalog(http, Cache).GetOptionsAsync(Code, default);
+        var chosen = new Dictionary<ArtType, ArtOption> { [ArtType.SCR] = o[ArtType.SCR][0] };
+        PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = path => { var b = File.ReadAllBytes(path); b[0] ^= 0xFF; return new MemoryStream(b); };
+        try
+        {
+            var r = await new ArtInstaller(http, Cache).InstallAsync(Code, Drive, chosen, default);
+            Assert.Empty(r.Installed);
+            Assert.Equal([ArtType.SCR], r.Failed);
+        }
+        finally { PS2Kit.Core.Copy.WrittenCheck.OpenForTest.Value = null; }
+        Assert.Empty(Directory.GetFiles(Path.Combine(Drive, "ART")));
+    }
 }

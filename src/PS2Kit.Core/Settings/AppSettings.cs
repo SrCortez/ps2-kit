@@ -38,6 +38,12 @@ public sealed record AppSettings(string? LibraryFolder, string? Ps1Folder = null
     /// </summary>
     public string? Ps1FixesFolder { get; init; }
 
+    /// <summary>
+    /// "Conferir o que foi gravado no pendrive" unticked: what is written is not read back from the device (faster, and a
+    /// drive that keeps a file wrong goes unnoticed). False (also for old files) keeps the check, as the owner decided on 28/12/2026.
+    /// </summary>
+    public bool SkipWriteCheck { get; init; }
+
     /// <summary>"pt", "en" or "es" chosen in the About section; null (also for old files) follows Windows. See PS2Kit.App.Language.</summary>
     public string? Language { get; init; }
 

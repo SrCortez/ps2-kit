@@ -1,5 +1,6 @@
 using System.Text;
 using PS2Kit.Core.Client;
+using PS2Kit.Core.Copy;
 
 namespace PS2Kit.Core.Apps;
 
@@ -174,7 +175,11 @@ public static class AppInstaller
         {
             await using (var src = File.OpenRead(source))
             await using (var dst = File.Create(part))
+            {
                 await src.CopyToAsync(dst, ct).ConfigureAwait(false);
+                dst.Flush(true);
+            }
+            await WrittenCheck.VerifyCopyAsync(source, part, ct).ConfigureAwait(false);
             File.Move(part, target, overwrite: true);
         }
         catch
@@ -190,6 +195,7 @@ public static class AppInstaller
         try
         {
             await File.WriteAllBytesAsync(part, bytes, ct).ConfigureAwait(false);
+            await WrittenCheck.VerifyBytesAsync(part, bytes, ct).ConfigureAwait(false);
             File.Move(part, target, overwrite: true);
         }
         catch

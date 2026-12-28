@@ -750,6 +750,7 @@
   <data name="AppCenter_LeftoverFailText" xml:space="preserve"><value>Não consegui apagar a pasta que o app deixou no pendrive. Feche as janelas abertas nela e apague pelo Windows.</value></data>
   <data name="AppCenter_BuildKitAsync" xml:space="preserve"><value>Kit do OPL gravado na pasta {0} do pendrive. O passo a passo está no arquivo LEIA-ME-ATUALIZAR.txt.</value></data>
   <data name="AppCenter_KitNewestText" xml:space="preserve"><value>Foi com a versão mais nova, ainda não testada com o PS2 Kit, de: {0}.</value></data>
+  <data name="AppCenter_RebuiltText" xml:space="preserve"><value>A fonte publicou de novo, com o mesmo número de versão da testada, o arquivo de: {0}. Foi esse o arquivo usado.</value></data>
   <data name="AppCenter_CauseText" xml:space="preserve"><value>o GitHub limitou as consultas por agora</value></data>
   <data name="AppCenter_CauseText2" xml:space="preserve"><value>não há internet</value></data>
   <data name="AppCenter_FromCacheText" xml:space="preserve"><value>O GitHub limitou as consultas por agora: instalei a versão que já estava baixada{0}.</value></data>
@@ -1104,6 +1105,6 @@
   <data name="Ps1FixStore_ReplaceUndoneText" xml:space="preserve"><value>Desfiz a correção anterior, mas a nova não entrou: a pasta do jogo não ficou como a janela mostrava. Escolha a correção de novo e confira o que vai mudar.</value></data>
   <data name="Ps1FixStore_KeptText" xml:space="preserve"><value>{0} (pasta {1}) ficou: é igual ao da correção, mas a cópia do seu arquivo antigo (.antes-da-correcao) não está mais lá. Se não quiser esse arquivo, apague-o à mão.</value></data>
   <data name="Ps1FixStore_FolderText" xml:space="preserve"><value>A pasta {0} não voltou ao que era.</value></data>
-  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>O pendrive não guardou o jogo como foi gravado: lido de volta, o conteúdo veio diferente. O jogo não ficou no pendrive. Tente gravar de novo; se repetir, o pendrive está com defeito: troque de pendrive ou use &quot;Testar se é falsificado&quot;, depois de formatar.</value></data>
+  <data name="WriteNotKeptException_Text" xml:space="preserve"><value>O pendrive não guardou o que foi gravado: lido de volta, o conteúdo veio diferente. O arquivo com defeito não ficou no pendrive. Tente gravar de novo; se repetir, o pendrive está com defeito: troque de pendrive ou use &quot;Testar se é falsificado&quot;, depois de formatar.</value></data>
   <data name="WrittenCheck_Stage" xml:space="preserve"><value>Conferindo o que foi gravado</value></data>
 </root>

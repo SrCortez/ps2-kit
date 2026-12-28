@@ -2,7 +2,7 @@
 
 > **À mostra desde 27/12/2026** (decisão do dono), a partir da 0.18.0. Num PS2 foram vistos os jogos na
 > lista de Apps do OPL e as capas; se cada jogo abre ainda não foi conferido, e a seção avisa isso. Até a 0.17.0 a seção
-> só aparece com `--super-nintendo` (`PendingFeatures.SuperNintendo`). Desligada, não há seção,
+> só aparecia com `--super-nintendo` (`PendingFeatures.SuperNintendo`). Desligada, não há seção,
 > botão nem comando; o emulador não aparece no catálogo da aba Apps nem nos créditos; e as pastas `APPS\SNES - …` de um
 > pendrive aparecem como apps comuns, como antes.
 
@@ -77,7 +77,7 @@ nenhum pedido é feito.
 
 **Quando o programa pergunta.** Só quando a seção tem ROMs na lista (pasta escolhida com pelo menos uma), nunca ao abrir o
 programa. Uma vez por execução (`SnesBackend.TranslationsAsync` guarda a resposta, boa ou ruim); o arquivo fica em
-`cache\traducoes\catalogo.json` por um dia. Sem internet, com resposta 404 (o repositório ainda é privado) ou com o
+`cache\traducoes\catalogo.json` por um dia. Sem internet, com resposta 404 ou com o
 download indo parar fora dos hosts permitidos, a seção fica como na etapa 14, sem aviso nem erro; com uma lista velha
 no cache, ela é usada. Só há aviso (texto cinza na seção) quando a pessoa pode fazer algo: catálogo de formato mais novo
 ("Atualize o PS2 Kit") ou catálogo com defeito. A busca roda à parte: a tela, as outras abas e a gravação não esperam por

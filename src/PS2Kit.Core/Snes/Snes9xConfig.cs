@@ -123,13 +123,15 @@ public sealed class Snes9xConfig
         foreach (var (key, value) in _values) now._values[key] = value;
 
         var part = file + ".part";
+        var sent = Bytes.GetBytes(now.ToText());
         try
         {
             using (var s = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                s.Write(Bytes.GetBytes(now.ToText()));
+                s.Write(sent);
                 s.Flush(true);
             }
+            Copy.WrittenCheck.VerifyBytes(part, sent);
             File.Move(part, file, overwrite: true);
         }
         finally

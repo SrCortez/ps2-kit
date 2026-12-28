@@ -13,6 +13,7 @@ public sealed class WrittenCheckTests : IDisposable
     public void Dispose()
     {
         WrittenCheck.OpenForTest.Value = null;
+        WrittenCheck.SkipForTest.Value = null;
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 
@@ -32,6 +33,22 @@ public sealed class WrittenCheckTests : IDisposable
         if (at < bytes.Length) bytes[at] ^= 0xFF;
         return new MemoryStream(bytes);
     };
+
+    [Fact]
+    public async Task With_the_check_switched_off_nothing_is_read_back_and_a_lying_drive_goes_unnoticed()
+    {
+        var file = Source(4096);
+        var sha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)));
+        var opened = 0;
+        WrittenCheck.OpenForTest.Value = path => { opened++; return Lying(10)(path); };
+
+        WrittenCheck.SkipForTest.Value = true;
+        await WrittenCheck.VerifyAsync(file, sha, null, CancellationToken.None);
+        Assert.Equal(0, opened);
+
+        WrittenCheck.SkipForTest.Value = false;
+        await Assert.ThrowsAsync<WriteNotKeptException>(() => WrittenCheck.VerifyAsync(file, sha, null, CancellationToken.None));
+    }
 
     [Theory]
     [InlineData(1)]
@@ -124,6 +141,81 @@ public sealed class WrittenCheckTests : IDisposable
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WrittenCheck.VerifyAsync(a, "00", null, cts.Token));
+    }
+
+    // ---- the small files and the PS1 games go through the same read-back ----
+
+    private static byte[] Elf(string tag) => [0x7F, 0x45, 0x4C, 0x46, .. System.Text.Encoding.ASCII.GetBytes(tag)];
+
+    private PS2Kit.Core.Apps.AppPackage Pack(string id, params (string Name, byte[] Data)[] files)
+    {
+        var map = new Dictionary<string, string>();
+        foreach (var (n, d) in files)
+        {
+            var path = Path.Combine(_dir, id + "-" + n);
+            File.WriteAllBytes(path, d);
+            map[n] = path;
+        }
+        return new PS2Kit.Core.Apps.AppPackage(id, "v", null, map, false);
+    }
+
+    [Fact]
+    public async Task An_app_the_drive_did_not_keep_is_not_installed()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_dir, "stick")).FullName;
+        var recipe = PS2Kit.Core.Apps.AppRecipeSet.LoadDefault().Get("opl");
+        var pkg = Pack("opl", recipe.Files.Select(n => (n, Elf("v1"))).ToArray());
+
+        WrittenCheck.OpenForTest.Value = Lying(2);
+        await Assert.ThrowsAsync<WriteNotKeptException>(() =>
+            PS2Kit.Core.Apps.AppInstaller.InstallAsync(root, recipe, pkg, default));
+        Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+
+        WrittenCheck.OpenForTest.Value = null;
+        var folder = await PS2Kit.Core.Apps.AppInstaller.InstallAsync(root, recipe, pkg, default);
+        Assert.Equal(Elf("v1"), File.ReadAllBytes(Path.Combine(folder, "OPNPS2LD.ELF")));
+    }
+
+    [Fact]
+    public async Task A_memory_card_kit_the_drive_did_not_keep_is_refused_and_leaves_nothing()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_dir, "stick")).FullName;
+        var opl = Pack("opl", ("OPNPS2LD.ELF", Elf("o")));
+        var wl = Pack("wlaunchelf", ("BOOT.ELF", Elf("w")));
+
+        WrittenCheck.OpenForTest.Value = Lying(1);
+        var e = await Assert.ThrowsAsync<PS2Kit.Core.Client.StickEditException>(() =>
+            PS2Kit.Core.Apps.OplKit.WriteAsync(root, opl, wl, null, default, PS2Kit.Core.Apps.OplLanguage.Portuguese));
+        Assert.Equal(WriteNotKeptException.Text, e.Message);
+        Assert.Empty(Directory.GetFileSystemEntries(root));
+    }
+
+    [Fact]
+    public async Task A_ps1_game_the_drive_did_not_keep_leaves_no_vcd()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_dir, "stick")).FullName;
+        string Asset(string name)
+        {
+            var p = Path.Combine(_dir, name);
+            File.WriteAllText(p, "conteudo de " + name);
+            return p;
+        }
+        var assets = new PS2Kit.Core.Ps1.Ps1AssetSet(Asset("POPSTARTER.ELF"), Asset("POPS_IOX.PAK"), Asset("usbd.irx"), Asset("usbhdfsd.irx"));
+        var vcd = Source(PS2Kit.Core.Ps1.VcdHeader.SectorSize * 40, seed: 3);
+        var disc = new PS2Kit.Core.Ps1.Ps1Disc(1, PS2Kit.Core.Ps1.Ps1SourceKind.Vcd, vcd, new FileInfo(vcd).Length, DateTime.UtcNow);
+        var game = new PS2Kit.Core.Ps1.Ps1Game(vcd, "Jogo", PS2Kit.Core.Ps1.Ps1Names.OplTitle("Jogo"), [disc], new GameCode("SLUS_007.94"), null);
+
+        // Only the VCD comes back wrong.
+        WrittenCheck.OpenForTest.Value = path => path.EndsWith(".VCD.part", StringComparison.OrdinalIgnoreCase)
+            ? Lying(1000)(path) : new MemoryStream(File.ReadAllBytes(path));
+        await Assert.ThrowsAsync<WriteNotKeptException>(() =>
+            PS2Kit.Core.Ps1.Ps1Installer.InstallAsync(game, root, assets, _ => 1, null, CancellationToken.None));
+        Assert.Empty(Directory.GetFiles(Path.Combine(root, "POPS")));
+        Assert.False(Directory.Exists(Path.Combine(root, "APPS")));
+
+        WrittenCheck.OpenForTest.Value = null;
+        await PS2Kit.Core.Ps1.Ps1Installer.InstallAsync(game, root, assets, _ => 1, null, CancellationToken.None);
+        Assert.Equal(File.ReadAllBytes(vcd), File.ReadAllBytes(Directory.GetFiles(Path.Combine(root, "POPS"), "*.VCD").Single()));
     }
 
     private sealed class Sync(List<CopyProgress> into) : IProgress<CopyProgress>

@@ -724,6 +724,19 @@ public sealed class GamesPanelTests
     }
 
     [Fact]
+    public async Task Delete_says_that_settings_cheats_and_card_stay()
+    {
+        _backend.OnDrive.Add(Ps2("God Hand", "SLUS_215.03"));
+        var vm = await WithDrive();
+        vm.Selected = vm.Shown.Single();
+        _backend.PlanFor = g => new DeletePlan(g, [g.Path], [], [], null, ExtrasKept: true);
+
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        Assert.EndsWith(Strings.Delete_ExtrasKept, _dialogs.DangerQuestions.Single());
+    }
+
+    [Fact]
     public async Task Delete_lists_five_files_and_counts_the_rest()
     {
         _backend.OnDrive.Add(Ps2("Big"));

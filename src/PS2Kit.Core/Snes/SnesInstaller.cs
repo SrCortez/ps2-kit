@@ -276,6 +276,7 @@ public static class SnesInstaller
                 if (s is FileStream fs) fs.Flush(true);
                 else await s.FlushAsync(ct).ConfigureAwait(false);
             }
+            await Copy.WrittenCheck.VerifyBytesAsync(part, bytes, ct).ConfigureAwait(false);
             File.Move(part, path, overwrite);
         }
         catch

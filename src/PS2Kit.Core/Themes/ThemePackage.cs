@@ -238,22 +238,28 @@ public sealed partial class ThemePackage : IDisposable
 
     internal static void CopyCapped(Stream from, string to, ref long total, string themeName, Action<long> copied, CancellationToken ct)
     {
-        using var output = new FileStream(to, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        var buffer = new byte[81920];
-        long file = 0;
-        int read;
-        while ((read = from.Read(buffer, 0, buffer.Length)) > 0)
+        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        using (var output = new FileStream(to, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
-            ct.ThrowIfCancellationRequested();
-            file += read;
-            total += read;
-            if (file > MaxFileBytes)
-                throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped, themeName));
-            if (total > MaxThemeBytes)
-                throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped2, themeName));
-            output.Write(buffer, 0, read);
-            copied(read);
+            var buffer = new byte[81920];
+            long file = 0;
+            int read;
+            while ((read = from.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                file += read;
+                total += read;
+                if (file > MaxFileBytes)
+                    throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped, themeName));
+                if (total > MaxThemeBytes)
+                    throw new StickEditException(TextFormat.With(Texts.ThemePackage_CopyCapped2, themeName));
+                output.Write(buffer, 0, read);
+                sha.AppendData(buffer, 0, read);
+                copied(read);
+            }
+            output.Flush(true);
         }
+        Copy.WrittenCheck.VerifyAsync(to, Convert.ToHexStringLower(sha.GetHashAndReset()), null, ct).GetAwaiter().GetResult();
     }
 
     public void Dispose() => _zip?.Dispose();

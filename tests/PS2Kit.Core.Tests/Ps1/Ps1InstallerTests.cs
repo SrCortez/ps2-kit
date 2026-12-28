@@ -103,8 +103,13 @@ public sealed class Ps1InstallerTests : IDisposable
 
         Assert.Equal(new Ps1Written("XX.Game (USA).ELF", apps, Code, false), r);
         Assert.NotEmpty(reports);
-        Assert.All(reports, p => Assert.Equal("Convertendo o jogo", p.Stage));
+        // First the conversion, then the read-back of the VCD from the drive.
+        var converting = reports.Where(p => p.Stage == "Convertendo o jogo").ToList();
+        Assert.NotEmpty(converting);
+        Assert.All(reports.Except(converting), p => Assert.Equal("Conferindo o que foi gravado", p.Stage));
         Assert.All(reports, p => Assert.Equal(vcd.Length, p.BytesTotal));
+        Assert.Equal(vcd.Length, converting[^1].BytesDone);
+        Assert.Equal("Conferindo o que foi gravado", reports[^1].Stage);
         Assert.Equal(vcd.Length, reports[^1].BytesDone);
     }
 
@@ -388,7 +393,7 @@ public sealed class Ps1InstallerTests : IDisposable
         Assert.All(File.ReadAllBytes(done), b => Assert.Equal(0xEE, b));
         Assert.Equal(vcd2, File.ReadAllBytes(Path.Combine(Pops, "D2_Game.VCD")));
         Assert.False(File.Exists(Path.Combine(Pops, "D2_Game.VCD.part")));
-        Assert.Equal(vcd1.Length + vcd2.Length, reports[^1].BytesDone);
+        Assert.Equal(vcd1.Length + vcd2.Length, reports.Last(p => p.Stage == "Convertendo o jogo").BytesDone);
     }
 
     [Fact]

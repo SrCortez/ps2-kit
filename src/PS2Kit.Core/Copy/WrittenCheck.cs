@@ -17,6 +17,15 @@ public sealed class WriteNotKeptException() : IOException(Text)
 /// Reads a file just written straight from the device (never from the Windows cache, which would answer with the bytes
 /// that were sent) and compares its SHA-256 with the one of what was written.
 /// </summary>
+public static class WriteVerification
+{
+    /// <summary>
+    /// True while the person has unticked "Conferir o que foi gravado" in the settings: nothing written is read back.
+    /// The program sets it when it opens and when the box changes.
+    /// </summary>
+    public static bool Skip { get; set; }
+}
+
 internal static class WrittenCheck
 {
     private const int BufferSize = 4 * 1024 * 1024;
@@ -24,6 +33,9 @@ internal static class WrittenCheck
 
     /// <summary>Test seam: opens the written file in place of the uncached read (flows with the async call).</summary>
     internal static readonly AsyncLocal<Func<string, Stream>?> OpenForTest = new();
+
+    /// <summary>Test seam: stands in for <see cref="WriteVerification.Skip"/> without touching the other tests.</summary>
+    internal static readonly AsyncLocal<bool?> SkipForTest = new();
 
     public static Task VerifyAsync(string path, string sha256, IProgress<CopyProgress>? progress, CancellationToken ct) =>
         VerifyAsync([(path, sha256)], progress, ct);
@@ -35,6 +47,7 @@ internal static class WrittenCheck
     public static Task VerifyAsync(IReadOnlyList<(string Path, string Sha256)> files, IProgress<CopyProgress>? progress,
         CancellationToken ct)
     {
+        if (SkipForTest.Value ?? WriteVerification.Skip) return Task.CompletedTask;
         var open = OpenForTest.Value ?? OpenUncached;
         return Task.Run(() =>
         {
@@ -67,6 +80,38 @@ internal static class WrittenCheck
                     throw new WriteNotKeptException();
             }
         }, ct);
+    }
+
+    /// <summary>A small file just written from <paramref name="sent"/> (a setting, a blank card): the device must give the same bytes back.</summary>
+    public static Task VerifyBytesAsync(string path, byte[] sent, CancellationToken ct) =>
+        VerifyAsync(path, Convert.ToHexStringLower(SHA256.HashData(sent)), null, ct);
+
+    /// <summary>A file just copied from <paramref name="source"/> (an app, a launcher): the device must give the same bytes back.</summary>
+    public static async Task VerifyCopyAsync(string source, string written, CancellationToken ct)
+    {
+        string sha;
+        await using (var src = File.OpenRead(source))
+            sha = Convert.ToHexStringLower(await SHA256.HashDataAsync(src, ct).ConfigureAwait(false));
+        await VerifyAsync(written, sha, null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary><see cref="VerifyBytesAsync"/> for the code that writes without <c>await</c> (a setting, a save).</summary>
+    public static void VerifyBytes(string path, byte[] sent) =>
+        VerifyBytesAsync(path, sent, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary><see cref="VerifyCopyAsync"/> for the code that copies without <c>await</c> (a cover).</summary>
+    public static void VerifyCopy(string source, string written) =>
+        VerifyCopyAsync(source, written, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// A file other code has just written (a picture drawn, a blank card): what Windows still holds of it, which is what was
+    /// sent, against what the device gives back.
+    /// </summary>
+    public static void VerifyKept(string path)
+    {
+        string sha;
+        using (var sent = File.OpenRead(path)) sha = Convert.ToHexStringLower(SHA256.HashData(sent));
+        VerifyAsync(path, sha, null, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     /// <summary>Straight from the device; where the file system refuses that kind of read, an ordinary one.</summary>
